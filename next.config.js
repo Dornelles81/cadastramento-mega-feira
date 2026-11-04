@@ -31,6 +31,13 @@ const nextConfig = {
         ],
       },
       {
+        // Página do QR Code: dados do participante, sem login
+        source: '/verificar/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
+      {
         source: '/(.*)',
         headers: [
           {

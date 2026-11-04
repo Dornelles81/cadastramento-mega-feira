@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import RedirecionamentosLegados from '../components/institucional/RedirecionamentosLegados'
 import './institucional.css'
@@ -22,6 +23,12 @@ import './institucional.css'
  * start_url aponta para onde o cadastro passar a morar, ou o app instalado abre
  * a institucional.
  */
+
+// Fica aqui e não no layout raiz: lá seria herdado por todas as rotas, que
+// passariam a se declarar cópias da home.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
 
 export default function HomePage() {
   return (

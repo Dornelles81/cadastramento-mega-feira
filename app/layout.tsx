@@ -11,6 +11,7 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://megacredenciamento.com.br'),
   // Título e descrição do SITE, herdados por toda rota que não define os seus.
   // Trocados em 07/09/2026: diziam "Mega Feira - Cadastro Facial", que era o que
   // aparecia na aba do navegador na página institucional.
