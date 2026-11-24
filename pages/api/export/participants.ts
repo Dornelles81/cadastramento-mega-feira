@@ -82,13 +82,26 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     // For Excel and PDF, get all records (no pagination)
     const isPaginatedFormat = !['excel', 'pdf'].includes(format as string)
 
-    let participants = await prisma.participant.findMany({
+    // Excel/PDF são planilhas de texto: não carregam faceData (~82 KB/pessoa)
+    // nem decriptam fotos. Com milhares de credenciados, carregar e decriptar
+    // todas as faces estourava memória/tempo da função na Vercel (erro 500).
+    const exportSelect = {
+      id: true, name: true, cpf: true, email: true, phone: true, eventCode: true,
+      employeeNo: true, customData: true, faceInterocularPx: true, createdAt: true,
+      consentAccepted: true, deviceInfo: true, consentIp: true,
+      stand: { select: { code: true, name: true } }
+    } as const
+
+    const baseArgs = {
       where,
-      include: { stand: { select: { code: true, name: true } } },
       skip: isPaginatedFormat ? (parseInt(page as string) - 1) * parseInt(limit as string) : undefined,
       take: isPaginatedFormat ? parseInt(limit as string) : undefined,
-      orderBy: { createdAt: 'desc' }
-    })
+      orderBy: { createdAt: 'desc' as const }
+    }
+
+    let participants: any[] = isPaginatedFormat
+      ? await prisma.participant.findMany({ ...baseArgs, include: { stand: { select: { code: true, name: true } } } })
+      : await prisma.participant.findMany({ ...baseArgs, select: exportSelect })
 
     // Filter by stand(s) if provided (client-side filtering since it's in customData JSON field)
     // Support both 'stand' (single) and 'stands' (comma-separated list)
@@ -106,10 +119,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     // URL. Cadastros novos guardam a imagem criptografada (GCM) em faceData e
     // faceImageUrl=null — decripta server-side para que o export inclua a foto
     // independentemente do formato de armazenamento (e null nos expurgados).
-    participants = participants.map(p => ({
-      ...p,
-      faceImageUrl: tryGetFaceImageDataUrl(p, { participantId: p.id, where: 'export/participants' })
-    }))
+    if (isPaginatedFormat) {
+      participants = participants.map(p => ({
+        ...p,
+        faceImageUrl: tryGetFaceImageDataUrl(p, { participantId: p.id, where: 'export/participants' })
+      }))
+    }
 
     // Get total count - use filtered participants length if stand filter is applied
     const totalCount = standFilter ? participants.length : await prisma.participant.count({ where })
@@ -156,6 +171,7 @@ function exportAsExcel(participants: any[], res: NextApiResponse) {
 
     return {
       'ID': p.id,
+      'Código no terminal': p.employeeNo || '-',
       'Nome': p.name,
       'CPF': p.cpf,
       'Email': p.email || '-',
