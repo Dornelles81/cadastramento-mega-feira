@@ -1,4 +1,8 @@
 import { PrismaClient } from '@prisma/client'
+import { assertPreviewDbSeguro } from './preview-db-guard'
+
+// No-op fora de VERCEL_ENV === 'preview' (ver lib/preview-db-guard.ts).
+assertPreviewDbSeguro()
 
 const globalForPrisma = global as unknown as {
   prisma: PrismaClient | undefined
