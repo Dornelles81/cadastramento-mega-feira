@@ -8,6 +8,11 @@
     }
   },
   "regions": ["gru1"],
+  "git": {
+    "deploymentEnabled": {
+      "i18n-espanhol": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/lgpd-purge",
