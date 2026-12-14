@@ -1,0 +1,15 @@
+{
+  "Layout": {
+    "title": "Megacredenciamento — controle de acesso e credenciamento facial para eventos",
+    "description": "Credenciamento facial, bilheteria e estacionamento para feiras, shows, casas de eventos e grandes públicos.",
+    "appTitle": "Mega Feira",
+    "installPrompt": "Instale este app para melhor experiência",
+    "install": "Instalar",
+    "dismiss": "Agora não"
+  },
+  "SeletorIdioma": {
+    "label": "Idioma",
+    "pt": "Português",
+    "es": "Español"
+  }
+}

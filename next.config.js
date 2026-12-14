@@ -1,3 +1,8 @@
+// next-intl no modo SEM prefixo na URL: só registra o arquivo de configuração
+// por requisição (i18n/request.ts). Não cria rotas nem middleware.
+const createNextIntlPlugin = require('next-intl/plugin')
+const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Development optimization
@@ -105,4 +110,4 @@ const nextConfig = {
   },
 }
 
-module.exports = nextConfig
+module.exports = withNextIntl(nextConfig)

@@ -4,6 +4,8 @@
  *
  * Uso:
  *   node scripts/demo.js dev        # next dev contra o banco da demo
+ *   node scripts/demo.js build      # next build contra o banco da demo
+ *   node scripts/demo.js start      # next start (depois do build)
  *   node scripts/demo.js migrate    # prisma migrate deploy no banco da demo
  *   node scripts/demo.js status     # prisma migrate status no banco da demo
  *   node scripts/demo.js check      # só confere o alvo e sai
@@ -95,13 +97,15 @@ function conferir(vars) {
 
 const COMANDOS = {
   dev: ['npx', ['next', 'dev']],
+  build: ['npx', ['next', 'build']],
+  start: ['npx', ['next', 'start']],
   migrate: ['npx', ['prisma', 'migrate', 'deploy']],
   status: ['npx', ['prisma', 'migrate', 'status']],
   check: null
 }
 
 const acao = process.argv[2]
-if (!(acao in COMANDOS)) falhar('use: node scripts/demo.js dev | migrate | status | check')
+if (!(acao in COMANDOS)) falhar('use: node scripts/demo.js dev | build | start | migrate | status | check')
 
 const vars = lerArquivo()
 const hosts = conferir(vars)
