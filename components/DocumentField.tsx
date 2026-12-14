@@ -2,6 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { resizeDrawableToJpegDataUrl, compressImageFile } from '../lib/image/resize'
+import { useTranslations } from 'next-intl'
 
 interface DocumentFieldProps {
   documentType: string
@@ -28,6 +29,7 @@ export default function DocumentField({
   onChange,
   onOCRExtract
 }: DocumentFieldProps) {
+  const t = useTranslations('Anexo')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -52,7 +54,7 @@ export default function DocumentField({
     try {
       // Check if browser supports getUserMedia
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Seu navegador não suporta acesso à câmera')
+        throw new Error(t('noCameraSupport'))
       }
 
       console.log('📷 Solicitando acesso à câmera...')
@@ -74,15 +76,15 @@ export default function DocumentField({
         console.log('✅ Stream conectado ao vídeo')
       } else {
         console.error('❌ videoRef.current is null')
-        throw new Error('Erro ao inicializar visualização da câmera')
+        throw new Error(t('initViewError'))
       }
     } catch (err: any) {
       console.error('❌ Camera error:', err)
       const errorMessage = err.name === 'NotAllowedError'
-        ? 'Permissão para acessar a câmera foi negada. Por favor, permita o acesso à câmera nas configurações do navegador.'
+        ? t('permissionDeniedLong')
         : err.name === 'NotFoundError'
-        ? 'Nenhuma câmera foi encontrada neste dispositivo.'
-        : err.message || 'Não foi possível acessar a câmera'
+        ? t('noCamera')
+        : err.message || t('cannotAccess')
 
       setError(errorMessage)
       alert(errorMessage) // Show immediate feedback
@@ -147,7 +149,7 @@ export default function DocumentField({
       // Check file size
       const sizeMB = file.size / (1024 * 1024)
       if (sizeMB > maxSizeMB) {
-        setError(`Arquivo muito grande. Máximo: ${maxSizeMB}MB`)
+        setError(t('fileTooBig', { max: maxSizeMB }))
         return
       }
 
@@ -155,7 +157,7 @@ export default function DocumentField({
       if (normalizedFormats.length > 0) {
         const extension = file.name.split('.').pop()?.toLowerCase()
         if (extension && !normalizedFormats.includes(extension)) {
-          setError(`Formato não aceito. Use: ${normalizedFormats.join(', ')}`)
+          setError(t('formatNotAccepted', { formats: normalizedFormats.join(', ') }))
           return
         }
       }
@@ -184,7 +186,7 @@ export default function DocumentField({
           }
         } catch (err) {
           console.error('Erro ao processar arquivo:', err)
-          setError('Não foi possível processar a imagem. Tente outra foto.')
+          setError(t('processFailed'))
         }
       })()
     }
@@ -294,7 +296,7 @@ export default function DocumentField({
             onClick={captureFromCamera}
             className="flex-1 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
           >
-            📸 Capturar
+            {t('capture')}
           </button>
           
           <button
@@ -302,7 +304,7 @@ export default function DocumentField({
             onClick={cancelCamera}
             className="flex-1 py-2 bg-gray-200 text-gray-800 rounded-lg font-medium hover:bg-gray-300 transition-colors"
           >
-            Cancelar
+            {t('cancel')}
           </button>
         </div>
       </div>
@@ -335,9 +337,9 @@ export default function DocumentField({
           {ocrResult && !isProcessing && (
             <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white p-2 text-xs">
               {ocrResult.is_valid ? (
-                <span className="text-green-400">✅ Documento válido</span>
+                <span className="text-green-400">{t('validDocument')}</span>
               ) : (
-                <span className="text-yellow-400">⚠️ Verificação manual necessária</span>
+                <span className="text-yellow-400">{t('manualCheck')}</span>
               )}
             </div>
           )}
@@ -348,7 +350,7 @@ export default function DocumentField({
           onClick={removeDocument}
           className="w-full py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors"
         >
-          🗑️ Remover Documento
+          {t('removeDocument')}
         </button>
       </div>
     )
@@ -377,7 +379,7 @@ export default function DocumentField({
           onClick={startCamera}
           className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
         >
-          📷 Câmera
+          {t('camera')}
         </button>
 
         <button
@@ -385,7 +387,7 @@ export default function DocumentField({
           onClick={() => fileInputRef.current?.click()}
           className="flex-1 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
         >
-          📁 Arquivo
+          {t('file')}
         </button>
       </div>
 
@@ -398,7 +400,7 @@ export default function DocumentField({
       />
 
       <div className="text-xs text-gray-500 text-center">
-        {normalizedFormats.length > 0 ? `Formatos: ${normalizedFormats.join(', ').toUpperCase()} • ` : ''}Máx: {maxSizeMB}MB
+        {normalizedFormats.length > 0 ? t('formats', { list: normalizedFormats.join(', ').toUpperCase() }) : ''}{t('maxSize', { max: maxSizeMB })}
       </div>
     </div>
   )

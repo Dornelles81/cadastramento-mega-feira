@@ -63,7 +63,7 @@ export default async function handler(
       ? event.eventConfigs!.consentTermVersion!
       : null
     const consentTerm = activeTermVersion
-      ? renderConsent(activeTermVersion, buildConsentVars(event))
+      ? renderConsent(activeTermVersion, buildConsentVars(event, undefined, activeTermVersion))
       : null
 
     // Return public event data
@@ -99,6 +99,10 @@ export default async function handler(
           successMessage: event.eventConfigs?.successMessage?.includes('Aguardamos')
             ? 'Cadastro realizado com sucesso! Retire sua credencial na secretaria.'
             : (event.eventConfigs?.successMessage || 'Cadastro realizado com sucesso! Retire sua credencial na secretaria.'),
+          // true quando o texto acima é o PADRÃO em português, e não um texto que
+          // o organizador escreveu. A página fora do pt usa o padrão do idioma.
+          successMessageIsDefault:
+            !event.eventConfigs?.successMessage || event.eventConfigs.successMessage.includes('Aguardamos'),
           consentText: event.eventConfigs?.consentText,
           // Termo versionado (ativo só se o evento apontou uma versão válida)
           consentTermVersion: activeTermVersion,

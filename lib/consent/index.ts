@@ -39,6 +39,8 @@ export interface ConsentVars {
 
 interface ConsentTemplate {
   version: string
+  /** Idioma do corpo — decide os valores padrão das variáveis (buildConsentVars). */
+  lang: 'pt' | 'es'
   /** Corpo fixo com placeholders `{{chave}}`. */
   body: string
 }
@@ -56,6 +58,7 @@ const TEMPLATES: Record<string, ConsentTemplate> = {
   // (quebraria a prova do snapshot). Dados fixos da Controladora estão no corpo.
   '1.0': {
     version: '1.0',
+    lang: 'pt',
     body: `TERMO DE CONSENTIMENTO PARA COLETA E TRATAMENTO DE DADO BIOMÉTRICO FACIAL
 
 Controle de Acesso por Reconhecimento Facial — {{evento}}
@@ -103,6 +106,64 @@ A revogação do consentimento ou a recusa em fornecer o dado biométrico não i
 7. Consentimento livre e informado
 
 Ao marcar a opção de aceite e prosseguir com o cadastro, você declara que: leu e compreendeu este termo; tem 18 anos ou mais; e consente, de forma livre, informada e específica, com a coleta e o tratamento do seu dado biométrico facial para a finalidade descrita no item 3, no contexto do evento {{evento}}.`,
+  },
+
+  // v1.0-es — SÓ PARA DEMONSTRAÇÃO (cliente no Paraguai, 12/2026). Não é tradução
+  // jurídica da 1.0: a 1.0 cita a LGPD, que não vale fora do Brasil, e este texto
+  // NÃO cita lei de país nenhum — usa redação genérica de proteção de dados.
+  // Antes de uso real precisa de revisão jurídica no país do evento; o próprio
+  // corpo avisa isso na última linha. Mesma regra da 1.0: nunca editar depois
+  // que alguém aceitar — criar 1.1-es.
+  '1.0-es': {
+    version: '1.0-es',
+    lang: 'es',
+    body: `DECLARACIÓN DE CONSENTIMIENTO PARA LA RECOLECCIÓN Y EL TRATAMIENTO DE DATOS BIOMÉTRICOS FACIALES
+
+Control de acceso por reconocimiento facial — {{evento}}
+
+1. Quién trata sus datos
+
+Sus datos personales son tratados por el organizador del evento {{evento}}, con el soporte de la plataforma Megacredenciamento, que actúa por cuenta del organizador.
+
+Esta recolección corresponde al evento {{evento}}, realizado en {{local}}, del {{dataInicio}} al {{dataFim}}.
+
+2. Qué datos se recolectan
+
+Se recolectará su imagen facial (fotografía del rostro) y, a partir de ella, un modelo biométrico (representación matemática de los rasgos de su rostro) para fines de reconocimiento facial.
+
+La imagen facial y el modelo biométrico son datos personales sensibles y reciben protección reforzada.
+
+También se recolectan los datos de identificación informados en la inscripción: {{camposColetados}}.
+
+3. Para qué se usarán sus datos (finalidad)
+
+Su dato biométrico facial se usará exclusivamente para el control de acceso al evento {{evento}}: permitir y registrar su ingreso mediante reconocimiento facial, sin necesidad de credencial física.
+
+{{finalidadesAdicionais}}
+
+Su dato biométrico no se usará para una finalidad distinta de la informada, no se venderá ni se compartirá con terceros con fines comerciales o de marketing.
+
+4. Cómo se protegen sus datos
+
+Su imagen facial se almacena cifrada (estándar AES-256-GCM), nunca en texto abierto. El acceso a los datos es restringido y controlado. El modelo biométrico enviado a los terminales de acceso se transmite de forma protegida.
+
+5. Por cuánto tiempo se conservan sus datos
+
+Su dato biométrico facial se conservará hasta la finalización del evento {{evento}} y por hasta {{retencaoDias}} días después de su término. Cumplido ese plazo, se eliminará de forma definitiva de nuestros sistemas y de los terminales de acceso.
+
+6. Sus derechos
+
+En cualquier momento y sin costo, usted puede: revocar este consentimiento y solicitar la eliminación inmediata de su dato biométrico; confirmar si tratamos sus datos y acceder a ellos; corregir datos incompletos o desactualizados; solicitar la eliminación de los datos; obtener información sobre con quién compartimos sus datos.
+
+Para ejercer cualquiera de estos derechos, escriba a: {{contato}}.
+
+La revocación del consentimiento o la negativa a entregar el dato biométrico no impide su acceso al evento: se le ofrecerá un medio alternativo de acreditación: {{meioAlternativo}}.
+
+7. Consentimiento libre e informado
+
+Al marcar la opción de aceptación y continuar con la inscripción, usted declara que: leyó y comprendió esta declaración; es mayor de edad; y consiente, de forma libre, informada y específica, la recolección y el tratamiento de su dato biométrico facial para la finalidad descrita en el punto 3, en el contexto del evento {{evento}}.
+
+Texto de demostración, sujeto a revisión legal según la normativa de protección de datos aplicable en el lugar del evento.`,
   },
 }
 
@@ -155,6 +216,24 @@ const DEFAULT_MEIO_ALTERNATIVO = 'crachá com QR code, retirado na secretaria do
 const DEFAULT_CAMPOS_COLETADOS = 'nome, CPF, e-mail e telefone'
 const DEFAULT_FINALIDADES_ADICIONAIS = '' // vazio = só controle de acesso (entrada)
 
+/** Padrões das variáveis por idioma do TEMPLATE (não do navegador de quem lê). */
+const PADROES_POR_IDIOMA: Record<ConsentTemplate['lang'], {
+  tagData: string; meioAlternativo: string; camposColetados: string; localPadrao: string
+}> = {
+  pt: {
+    tagData: 'pt-BR',
+    meioAlternativo: DEFAULT_MEIO_ALTERNATIVO,
+    camposColetados: DEFAULT_CAMPOS_COLETADOS,
+    localPadrao: 'local do evento',
+  },
+  es: {
+    tagData: 'es-PY',
+    meioAlternativo: 'credencial con código QR, retirada en la secretaría del evento',
+    camposColetados: 'nombre, número de documento, correo electrónico y teléfono',
+    localPadrao: 'lugar del evento',
+  },
+}
+
 /**
  * Campos variáveis do termo por evento. Hoje vêm de defaults sensatos; quando
  * houver UI de configuração do termo por evento, estes overrides serão lidos
@@ -202,26 +281,31 @@ export function resolveConsentStamp(
     : null
   if (!active) return { consentTermVersion: null, consentText: null }
   if (clientVersion !== active) throw new ConsentVersionMismatch(active, clientVersion)
-  return { consentTermVersion: active, consentText: renderConsent(active, buildConsentVars(event, opts)) }
+  return { consentTermVersion: active, consentText: renderConsent(active, buildConsentVars(event, opts, active)) }
 }
 
-/** Monta as variáveis do termo a partir de um evento (fonte da verdade = DB). */
-export function buildConsentVars(ev: EventLike, opts?: ConsentVarsOpts): ConsentVars {
+/**
+ * Monta as variáveis do termo a partir de um evento (fonte da verdade = DB).
+ * `version` escolhe o idioma dos padrões (data, meio alternativo, campos,
+ * local); sem ela — ou com versão em pt — o resultado é o de sempre.
+ */
+export function buildConsentVars(ev: EventLike, opts?: ConsentVarsOpts, version?: string | null): ConsentVars {
+  const padroes = PADROES_POR_IDIOMA[getConsentTemplate(version)?.lang ?? 'pt']
   // timeZone UTC: as datas do evento são guardadas como meia-noite; sem fixar o
   // fuso, toLocaleDateString desloca um dia (servidor UTC vs. local UTC-3).
   const fmt = (d: Date | string) =>
-    new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+    new Date(d).toLocaleDateString(padroes.tagData, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
   const cidadeUf = ev.venueCity && ev.venueState ? `${ev.venueCity}/${ev.venueState}` : null
   const local =
-    [ev.venueName, cidadeUf || ev.venueAddress].filter(Boolean).join(' — ') || 'local do evento'
+    [ev.venueName, cidadeUf || ev.venueAddress].filter(Boolean).join(' — ') || padroes.localPadrao
   return {
     evento: ev.name,
     dataInicio: fmt(ev.startDate),
     dataFim: fmt(ev.endDate),
     local,
     retencaoDias: opts?.retentionDays ?? DEFAULT_RETENTION_DAYS,
-    meioAlternativo: opts?.meioAlternativo ?? DEFAULT_MEIO_ALTERNATIVO,
-    camposColetados: opts?.camposColetados ?? DEFAULT_CAMPOS_COLETADOS,
+    meioAlternativo: opts?.meioAlternativo ?? padroes.meioAlternativo,
+    camposColetados: opts?.camposColetados ?? padroes.camposColetados,
     finalidadesAdicionais: opts?.finalidadesAdicionais ?? DEFAULT_FINALIDADES_ADICIONAIS,
     contato: ev.organizerEmail || DEFAULT_CONTATO,
   }

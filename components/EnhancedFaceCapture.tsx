@@ -4,7 +4,8 @@ import { useRef, useState, useEffect, useCallback, memo, type RefObject } from '
 import { detectFace as mpDetectFace, decideFromReads, nextGateState, GATE_ENTER_PX, GATE_BIG_EXIT_PX, INTEROCULAR_MAX, isDetectorExhausted, resetDetectorRecovery, type FaceReason } from '../lib/face/detector'
 import { computePose, type Pose } from '../lib/face/pose'
 import { decideCapture, DEFAULT_FRAMING_THRESHOLDS, type CaptureReason } from '../lib/face/gate'
-import { compressCanvasToLimit, FACE_TOO_LARGE_MESSAGE } from '../lib/face/size-limit'
+import { compressCanvasToLimit } from '../lib/face/size-limit'
+import { useTranslations } from 'next-intl'
 
 interface EnhancedFaceCaptureProps {
   onCapture: (imageData: string, faceData?: any) => void
@@ -156,6 +157,7 @@ function waitForVideoReady(video: HTMLVideoElement, timeoutMs: number, forceFail
 }
 
 export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceCaptureProps) {
+  const t = useTranslations('Captura')
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null) // overlay (oval)
   const frameCanvasRef = useRef<HTMLCanvasElement | null>(null) // offscreen ~800px (submissão + detecção)
@@ -307,15 +309,17 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
 
   // Texto do indicador por reason (tabela da Fase C). turn* → frase NEUTRA (achado
   // MIRROR: não arriscar direção).
-  const captureMsg = (r: CaptureReason): string =>
-    r === 'ok' ? 'Rosto OK ✓'
-      : r === 'tooSmall' ? 'Aproxime o rosto'
-        : r === 'tooBig' ? 'Afaste um pouco o rosto'
-        : r === 'tilt' ? 'Endireite a cabeça'
-          : (r === 'turnLeft' || r === 'turnRight') ? 'Vire o rosto para frente'
-            : r === 'cutOff' ? 'Enquadre o rosto no círculo'
-              : r === 'offCenter' ? 'Centralize o rosto'
-                : 'Centralize seu rosto'
+  // A chave é a mesma para o indicador (status.*) e para o botão (button.*).
+  const chaveReason = (r: CaptureReason) =>
+    r === 'ok' ? 'ok'
+      : r === 'tooSmall' ? 'tooSmall'
+        : r === 'tooBig' ? 'tooBig'
+        : r === 'tilt' ? 'tilt'
+          : (r === 'turnLeft' || r === 'turnRight') ? 'turn'
+            : r === 'cutOff' ? 'cutOff'
+              : r === 'offCenter' ? 'offCenter'
+                : 'noFace'
+  const captureMsg = (r: CaptureReason): string => t(`status.${chaveReason(r)}`)
 
   // Loop de detecção ao vivo: mede no frame redimensionado, suaviza (mediana +
   // histerese) e atualiza o estado do gate + o oval. Sem heurística de pele.
@@ -339,7 +343,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
       // ao CAM-3). Só entra DEPOIS dos MAX_REINITS falharem; se o re-init recuperar, nunca entra.
       if (isDetectorExhausted() && mountedRef.current) {
         stopCamera() // para o stream + o loop (clearInterval)
-        setError('❌ Não foi possível usar a câmera.\n\nToque abaixo para enviar uma foto.')
+        setError(t('errors.detectorExhausted'))
         setShowUploadOption(true)
         setCameraFailed(true)
         return
@@ -439,7 +443,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
       if (!streamRef.current) return // câmera parada (CAM-3/erro já cuidou) → nada a fazer
       if (Date.now() - lastFaceAtRef.current > NOFACE_OFFER_MS) {
         setShowUploadOption(true)
-        setUploadHint('Está com dificuldade com a câmera? Toque no botão abaixo para enviar uma foto.')
+        setUploadHint(t('uploadHint'))
         // uma vez revelado, para de checar (o botão fica; a câmera segue tentando)
         if (watchdogIntervalRef.current) { clearInterval(watchdogIntervalRef.current); watchdogIntervalRef.current = undefined }
       }
@@ -469,9 +473,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
         window.location.hostname !== '127.0.0.1'
 
       if (isHttp) {
-        setError('📱 Use a câmera do seu celular!\n\n' +
-          '👇 Toque no botão abaixo para tirar sua foto.\n\n' +
-          '💡 O botão abrirá a câmera nativa do seu smartphone.')
+        setError(t('errors.httpInfo'))
         setShowUploadOption(true)
         return
       }
@@ -518,14 +520,13 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
       if (attempt < 1) return startCamera(attempt + 1)
 
       // Falhou mesmo após o retry → erro terminal + fallback pro upload (reusa o C3).
-      setError('❌ Não foi possível iniciar a câmera.\n\n' +
-        'Toque em "Tentar novamente" — ou abra este link no navegador (Chrome/Safari), não no WhatsApp.')
+      setError(t('errors.startFailed'))
       setShowUploadOption(true)
       setCameraFailed(true)
     } catch (err: any) {
       console.error('Camera error:', err)
       if (!alive()) return
-      setError('❌ Erro ao acessar câmera.\n\nUse o upload de foto abaixo.')
+      setError(t('errors.accessError'))
       setShowUploadOption(true)
     }
   }
@@ -547,15 +548,15 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
     const file = input.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setError('❌ Por favor, selecione um arquivo de imagem.'); input.value = ''; return
+      setError(t('errors.notImage')); input.value = ''; return
     }
     if (file.size > 10 * 1024 * 1024) {
-      setError('❌ Imagem muito grande. Máximo 10MB.'); input.value = ''; return
+      setError(t('errors.fileTooBig')); input.value = ''; return
     }
     const reader = new FileReader()
     // [UP-min] Sem este handler, uma falha de leitura morria em silêncio (nada acontecia).
     reader.onerror = () => {
-      setError('❌ Não consegui ler essa foto. Tire a foto novamente pela câmera.')
+      setError(t('errors.readFailed'))
       if (typeof window !== 'undefined') window.scrollTo(0, 0)
       input.value = ''
     }
@@ -565,7 +566,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
       // [UP-min] Sem este handler, formato não-decodificável (ex.: HEIC de iPhone/Android)
       // fazia img.onload NUNCA disparar → foto sumia sem mensagem (o pior desfecho de UX).
       img.onerror = () => {
-        setError('❌ Não consegui abrir essa foto (formato não suportado). Tire a foto novamente pela câmera.')
+        setError(t('errors.decodeFailed'))
         if (typeof window !== 'undefined') window.scrollTo(0, 0)
         input.value = ''
       }
@@ -633,8 +634,8 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
         if (!v.ok) {
           // BLOQUEIO TOTAL: NÃO chama onCapture; mostra o motivo; limpa o input.
           setError(v.reason === 'noFace'
-            ? '❌ Não detectei seu rosto na foto. Tire outra com o rosto bem visível e centralizado.'
-            : '❌ Rosto muito pequeno/distante. Aproxime o rosto — chegue mais perto na próxima foto.')
+            ? t('errors.uploadNoFace')
+            : t('errors.uploadTooSmall'))
           if (typeof window !== 'undefined') window.scrollTo(0, 0) // garante mensagem visível
           input.value = ''
           return
@@ -662,8 +663,8 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
           // garante que a caixa de erro apareça (ela renderiza no fluxo rolável, podia cair
           // atrás do rodapé fixo).
           setError(multiFace
-            ? '❌ Detectamos mais de um rosto na foto. Envie uma foto só do seu rosto, de frente e bem iluminada.'
-            : '❌ Não detectamos um rosto nítido na foto. Envie outra foto do rosto, de frente e bem iluminada.')
+            ? t('errors.multiFace')
+            : t('errors.notSharp'))
           if (typeof window !== 'undefined') window.scrollTo(0, 0)
           input.value = ''
           return
@@ -674,7 +675,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
         // mesmo caminho produziu 201 KB no celular, e o device recusa.
         const comprimido = compressCanvasToLimit(canvas)
         if (!comprimido.ok) {
-          setError('❌ ' + FACE_TOO_LARGE_MESSAGE)
+          setError(t('errors.tooLarge'))
           if (typeof window !== 'undefined') window.scrollTo(0, 0)
           input.value = ''
           return
@@ -713,8 +714,8 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
 
   // Mensagem amigável por motivo (sem jargão técnico)
   const friendly = (reason: FaceReason) =>
-    reason === 'noFace' ? 'Não detectei seu rosto. Centralize no oval.'
-      : reason === 'tooSmall' ? 'Aproxime o rosto e tente de novo.'
+    reason === 'noFace' ? t('errors.friendlyNoFace')
+      : reason === 'tooSmall' ? t('errors.friendlyTooSmall')
         : ''
 
   // Captura: SÓ procede com decideFromReads.ok. Não há "capturar mesmo assim".
@@ -752,7 +753,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
     if (!v.ok) {
       // NÃO captura — feedback e volta ao preview
       setError(v.reason === 'noFace'
-        ? 'Não detectei seu rosto. Centralize no oval e tente de novo.'
+        ? t('errors.captureNoFace')
         : friendly(v.reason))
       setIsCapturing(false)
       startDetectionLoop()
@@ -785,7 +786,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
     // Teto de TAMANHO — mesmo helper do caminho de upload (fonte única).
     const comprimido = compressCanvasToLimit(frame)
     if (!comprimido.ok) {
-      setError('❌ ' + FACE_TOO_LARGE_MESSAGE)
+      setError(t('errors.tooLarge'))
       setIsCapturing(false)
       startDetectionLoop()
       return
@@ -832,7 +833,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
       // Vídeo virou preto (videoWidth 0): não há frame p/ capturar. Para a câmera →
       // isStreaming false → o layout cai no fallback de câmera-preta (upload da nativa).
       stopCamera()
-      setError('❌ A câmera parou de funcionar. Toque em "Enviar uma foto do celular" abaixo.')
+      setError(t('errors.cameraStopped'))
       setShowUploadOption(true)
       return
     }
@@ -841,7 +842,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
     // para o sync, longe de quem poderia tirar outra foto.
     const comprimido = compressCanvasToLimit(frame)
     if (!comprimido.ok) {
-      setError('❌ ' + FACE_TOO_LARGE_MESSAGE)
+      setError(t('errors.tooLarge'))
       return
     }
     const imageData = comprimido.dataUrl
@@ -942,7 +943,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
             {isStreaming && !okState && (
               <div className="absolute bottom-4 left-0 right-0 text-center">
                 <span className="bg-black bg-opacity-50 text-white px-3 py-1 rounded text-sm">
-                  {liveReason === 'tooSmall' ? 'Aproxime um pouco' : liveReason === 'tooBig' ? 'Afaste um pouco' : 'Enquadre o rosto no oval, sem colar'}
+                  {liveReason === 'tooSmall' ? t('guide.tooSmall') : liveReason === 'tooBig' ? t('guide.tooBig') : t('guide.default')}
                 </span>
               </div>
             )}
@@ -970,7 +971,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
               <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
                 <div className="bg-white rounded-lg p-4 text-center">
                   <div className="text-4xl mb-2">{poseOnly ? '📐' : '✅'}</div>
-                  <p className="text-lg font-semibold text-gray-800">{poseOnly ? 'Pose medida (nada salvo)' : 'Foto capturada!'}</p>
+                  <p className="text-lg font-semibold text-gray-800">{poseOnly ? 'Pose medida (nada salvo)' : t('captured')}</p>
                 </div>
               </div>
             )}
@@ -985,11 +986,10 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
         <div className="space-y-3">
           <div className="bg-verde-agua/10 border border-verde-agua/30 p-3 rounded-xl">
             <p className="text-sm text-white/90 font-semibold">
-              ✅ Rosto reconhecido nesta foto
+              {t('confirmTitle')}
             </p>
             <p className="text-xs text-white/70 mt-1">
-              Confira acima: o rosto precisa estar <strong>inteiro</strong>, de frente e bem
-              iluminado. Esta é a foto que vai abrir a entrada do evento.
+              {t.rich('confirmText', { strong: (c) => <strong>{c}</strong> })}
             </p>
           </div>
           <button
@@ -1000,7 +1000,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
             }}
             className="w-full py-4 bg-verde-agua text-white rounded-xl font-semibold text-base hover:bg-verde-agua-dark transition-all duration-200 shadow-md active:scale-95"
           >
-            ✅ Usar esta foto
+            {t('useThis')}
           </button>
           <button
             onClick={() => {
@@ -1016,7 +1016,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
             }}
             className="w-full py-3 bg-white/10 text-white rounded-xl font-medium text-base hover:bg-white/20 transition-all duration-200"
           >
-            🔄 Tirar outra
+            {t('takeAnother')}
           </button>
         </div>
       )}
@@ -1030,10 +1030,10 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
             onClick={captureAnyway}
             className="w-full py-4 bg-amber-500 text-white rounded-xl font-semibold text-base hover:bg-amber-600 transition-all duration-200 shadow-md active:scale-95"
           >
-            📷 Tirar foto mesmo assim
+            {t('anyway')}
           </button>
           <p className="text-sm text-white/70 text-center px-2">
-            A câmera não conseguiu reconhecer seu rosto, mas você pode tirar a foto assim mesmo.
+            {t('anywayExplain')}
           </p>
           {/* Escape secundário (câmera-preta): nativa como LINK discreto, não botão */}
           <div className="text-center pt-1">
@@ -1049,7 +1049,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
               onClick={() => fileInputRef.current?.click()}
               className="text-sm text-white/60 underline hover:text-white/90 transition-colors"
             >
-              Ainda com dificuldade? Enviar uma foto do celular
+              {t('stillTrouble')}
             </button>
           </div>
           {onBack && (
@@ -1059,7 +1059,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
                 disabled={isCapturing}
                 className="text-sm text-white/50 hover:text-white/80 transition-colors"
               >
-                ← Voltar
+                {t('back')}
               </button>
             </div>
           )}
@@ -1071,15 +1071,15 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
           "Capturar" pra baixo da dobra na caixa retrato (mais alta). */}
       {!capturedImage && !isStreaming && (
         <div className="bg-white/10 backdrop-blur-sm p-4 rounded-xl border border-white/20">
-          <h3 className="font-semibold text-white text-sm mb-2">📝 Dicas para melhor foto:</h3>
+          <h3 className="font-semibold text-white text-sm mb-2">{t('tipsTitle')}</h3>
           <ul className="text-sm text-white/80 space-y-1">
-            <li>• Enquadre o rosto no oval — <strong>sem colar</strong> (distância confortável, um braço)</li>
-            <li>• Procure um local com boa iluminação</li>
-            <li>• Evite contraluz (janela atrás)</li>
-            <li>• Mantenha expressão neutra</li>
+            <li>• {t.rich('tip1', { strong: (c) => <strong>{c}</strong> })}</li>
+            <li>• {t('tip2')}</li>
+            <li>• {t('tip3')}</li>
+            <li>• {t('tip4')}</li>
           </ul>
           <p className="text-xs text-verde-agua mt-2 font-semibold">
-            💡 O botão libera quando o oval ficar verde.
+            {t('tipButton')}
           </p>
         </div>
       )}
@@ -1087,7 +1087,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
       {/* Erro/Info */}
       {error && (
         <div className={`px-4 py-3 rounded-xl ${
-          error.includes('Use a câmera do seu celular')
+          error === t('errors.httpInfo') // aviso informativo (http), não erro
             ? 'bg-white/10 backdrop-blur-sm border border-azul-medio/40 text-white/90'
             : 'bg-red-900/30 backdrop-blur-sm border border-red-400/40 text-red-200'
         }`}>
@@ -1124,15 +1124,9 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
                     : 'bg-white/10 text-white/30 cursor-not-allowed'
                 }`}
               >
-                {isCapturing ? '⏳ Capturando...' :
-                  okState ? '📸 Capturar Foto' :
-                    liveReason === 'tooSmall' ? '👤 Aproxime o rosto' :
-                      liveReason === 'tooBig' ? '👤 Afaste um pouco o rosto' :
-                      liveReason === 'tilt' ? '🙂 Endireite a cabeça' :
-                        (liveReason === 'turnLeft' || liveReason === 'turnRight') ? '🙂 Vire o rosto pra frente' :
-                          liveReason === 'cutOff' ? '👤 Enquadre o rosto no círculo' :
-                            liveReason === 'offCenter' ? '👤 Centralize o rosto' :
-                              '👤 Centralize seu rosto'}
+                {isCapturing ? t('button.capturing') :
+                  okState ? t('button.capture') :
+                    t(`button.${chaveReason(liveReason)}`)}
               </button>
             )}
 
@@ -1142,7 +1136,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
                 onClick={() => startCamera(0)}
                 className="w-full py-4 bg-azul-medio text-white rounded-xl font-semibold hover:bg-azul-medio-dark transition-all duration-200"
               >
-                🔄 Tentar novamente
+                {t('retry')}
               </button>
             )}
 
@@ -1171,13 +1165,13 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full py-4 bg-verde-agua text-white rounded-xl font-semibold text-base hover:bg-verde-agua-dark transition-all duration-200 shadow-md active:scale-95 glow-verde-agua"
                   >
-                    📸 Abrir Câmera e Tirar Foto
+                    {t('openNative')}
                   </button>
                 </div>
 
                 <div className="bg-verde-agua/10 p-3 rounded-xl text-center border border-verde-agua/20">
                   <p className="text-xs text-white/80">
-                    ✅ Este botão abrirá a câmera nativa do seu celular para tirar a foto
+                    {t('nativeInfo')}
                   </p>
                 </div>
               </>
@@ -1189,7 +1183,7 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
                 disabled={isCapturing}
                 className="w-full py-4 bg-white/10 text-white border border-white/20 rounded-xl font-semibold hover:bg-white/20 transition-all duration-200"
               >
-                ← Voltar
+                {t('back')}
               </button>
             )}
           </>
@@ -1199,9 +1193,9 @@ export default function EnhancedFaceCapture({ onCapture, onBack }: EnhancedFaceC
               onClick={retryCapture}
               className="w-full py-4 bg-azul-medio text-white rounded-xl font-semibold hover:bg-azul-medio-dark transition-all duration-200"
             >
-              🔄 Tirar Nova Foto
+              {t('newPhoto')}
             </button>
-            <p className="text-center text-sm text-white/60">{poseOnly ? 'Modo debug de pose — nada foi salvo' : 'Processando... Aguarde'}</p>
+            <p className="text-center text-sm text-white/60">{poseOnly ? 'Modo debug de pose — nada foi salvo' : t('processing')}</p>
           </>
         )}
         </div>

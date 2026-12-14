@@ -6,10 +6,13 @@ import DynamicForm from '../../../components/DynamicForm'
 import UniversalFaceCapture from '../../../components/UniversalFaceCapture'
 import MegaFeiraLogo from '../../../components/MegaFeiraLogo'
 import { formatTextWithMarkdown } from '../../../utils/formatText'
+import { useLocale, useTranslations } from 'next-intl'
+import { TAG_FORMATACAO, isLocale } from '../../../i18n/config'
 
 // Helper function to format date without timezone conversion issues
 // This extracts the date part from ISO string directly to avoid UTC->local conversion problems
-const formatEventDate = (dateString: string): string => {
+// dd/mm/aaaa vale para pt-BR e es-PY; só o fallback depende do idioma.
+const formatEventDate = (dateString: string, tag = 'pt-BR'): string => {
   if (!dateString) return ''
   // If it's an ISO string, extract the date part directly (YYYY-MM-DD)
   // This avoids the timezone conversion that causes dates to shift
@@ -19,7 +22,25 @@ const formatEventDate = (dateString: string): string => {
     return `${day}/${month}/${year}`
   }
   // Fallback to standard formatting
-  return new Date(dateString).toLocaleDateString('pt-BR')
+  return new Date(dateString).toLocaleDateString(tag)
+}
+
+// Tipo do erro da página. Antes o ícone e o título eram escolhidos por
+// `eventError.includes('esgotadas')` etc. — o que quebra no momento em que a
+// mensagem é traduzida. Agora o tipo decide; a mensagem só é exibida.
+type TipoErroEvento =
+  | 'notFound' | 'loadFailed' | 'delegated' | 'ended' | 'notStarted' | 'closed' | 'full'
+  | 'raw' // mensagem crua de exceção (ex.: falha de rede no fetch)
+
+interface ErroEvento {
+  tipo: TipoErroEvento
+  date?: string
+  max?: number
+  raw?: string
+}
+
+class ErroCarregamento extends Error {
+  constructor(public tipo: 'notFound' | 'loadFailed') { super(tipo) }
 }
 
 interface EventConfig {
@@ -42,6 +63,7 @@ interface EventConfig {
     accentColor?: string
     welcomeMessage?: string
     successMessage?: string
+    successMessageIsDefault?: boolean // o successMessage é o padrão pt da API, não texto do evento
     consentText?: string
     consentTermVersion?: string | null // versão do termo ativo neste evento (null = fluxo antigo)
     consentTerm?: string | null // termo já renderizado (corpo + variáveis do evento)
@@ -67,10 +89,11 @@ function StepIndicator({ current, requireFace = true }: {
   current: 'consent' | 'personal' | 'capture'
   requireFace?: boolean
 }) {
+  const t = useTranslations('Cadastro.steps')
   const allSteps = [
-    { id: 'consent', label: 'Termos' },
-    { id: 'personal', label: 'Dados' },
-    { id: 'capture', label: 'Foto' },
+    { id: 'consent', label: t('consent') },
+    { id: 'personal', label: t('personal') },
+    { id: 'capture', label: t('capture') },
   ]
   const steps = requireFace ? allSteps : allSteps.slice(0, 2)
   const currentIndex = steps.findIndex(s => s.id === current)
@@ -101,15 +124,58 @@ function StepIndicator({ current, requireFace = true }: {
   )
 }
 
+// Termo ANTIGO, sem versão — usado só por evento sem `consentTermVersion`.
+// Mesma marcação de antes; o texto vem de messages/*.json. O contato é dado
+// da empresa, não texto, e fica fora da tradução.
+function TermoLegado() {
+  const t = useTranslations('Cadastro.legacyTerms')
+  const itens = (k: string) => (t.raw(k) as string[]).map((item) => <li key={item}>{item}</li>)
+  const secao = (n: number) => (
+    <section key={n}>
+      <h3 className="font-semibold text-verde-agua mb-2">{t(`s${n}Title`)}</h3>
+      <p>{t(`s${n}Intro`)}</p>
+      <ul className="list-disc pl-5 space-y-1 mt-2">{itens(`s${n}Items`)}</ul>
+    </section>
+  )
+  return (
+    <div className="space-y-4 text-sm text-white/90">
+      <section>
+        <h3 className="font-semibold text-verde-agua mb-2">{t('s1Title')}</h3>
+        <p className="mb-2">{t('s1Intro')}</p>
+        <ul className="list-disc pl-5 space-y-1">{itens('s1Items')}</ul>
+      </section>
+      {[2, 3, 4, 5, 6].map(secao)}
+      <section>
+        <h3 className="font-semibold text-verde-agua mb-2">{t('s7Title')}</h3>
+        <p>{t('s7Body')}</p>
+      </section>
+      <section>
+        <h3 className="font-semibold text-verde-agua mb-2">{t('s8Title')}</h3>
+        <p>{t('s8Intro')}</p>
+        <p className="mt-2">
+          <strong>{t('emailLabel')}</strong> megafeira@megafeira.com.br<br/>
+          <strong>{t('phoneLabel')}</strong> (51) 99977-5388
+        </p>
+      </section>
+      <div className="mt-6 pt-4 border-t border-white/20">
+        <p className="text-xs text-white/60 text-center">{t('lastUpdate')}</p>
+      </div>
+    </div>
+  )
+}
+
 export default function EventoPage() {
   const params = useParams()
   const router = useRouter()
   const slug = params?.slug as string
+  const t = useTranslations('Cadastro')
+  const localeAtual = useLocale()
+  const tagData = TAG_FORMATACAO[isLocale(localeAtual) ? localeAtual : 'pt']
 
   // Event state
   const [event, setEvent] = useState<EventConfig | null>(null)
   const [eventLoading, setEventLoading] = useState(true)
-  const [eventError, setEventError] = useState('')
+  const [eventError, setEventError] = useState<ErroEvento | null>(null)
 
   // Registration flow state
   const [currentStep, setCurrentStep] = useState<'loading' | 'consent' | 'personal' | 'capture' | 'success'>('loading')
@@ -128,10 +194,10 @@ export default function EventoPage() {
   const [participantId, setParticipantId] = useState<string>('')
   // Edição self-service por token (Grupo D): identidade vem do token, não do id
   const [editToken, setEditToken] = useState<string>('')
-  const [textConfig, setTextConfig] = useState({
-    successText: 'Acesso Liberado!\n\nSeu cadastro foi realizado com sucesso.\nGuarde seu comprovante de registro.',
-    instructionsText: 'Como Usar\n\n1. Leia e aceite os termos\n2. Preencha seus dados pessoais\n3. Capture sua foto\n4. Aguarde a confirmacao'
-  })
+  const [textConfig, setTextConfig] = useState(() => ({
+    successText: t('defaultSuccessText'),
+    instructionsText: t('defaultInstructionsText')
+  }))
   const [showInstructions, setShowInstructions] = useState(false)
 
   // Load event data on mount
@@ -173,9 +239,9 @@ export default function EventoPage() {
 
       if (!response.ok) {
         if (response.status === 404) {
-          throw new Error('Evento nao encontrado')
+          throw new ErroCarregamento('notFound')
         }
-        throw new Error('Erro ao carregar evento')
+        throw new ErroCarregamento('loadFailed')
       }
 
       const data = await response.json()
@@ -218,29 +284,40 @@ export default function EventoPage() {
       if (updateMode) {
         setCurrentStep('consent')
       } else if (eventData.delegatedStandAccess) {
-        setEventError('O cadastro deste evento agora é feito pelo link enviado ao responsável do seu stand. Solicite o link a ele ou à organização do evento.')
+        setEventError({ tipo: 'delegated' })
       } else if (eventData.status !== 'active') {
         if (isExpired) {
-          setEventError('Este evento ja foi encerrado.')
+          setEventError({ tipo: 'ended' })
         } else if (notStarted) {
-          setEventError(`As inscricoes para este evento abrem em ${formatEventDate(eventData.startDate)}.`)
+          setEventError({ tipo: 'notStarted', date: formatEventDate(eventData.startDate, tagData) })
         } else {
-          setEventError('Este evento nao esta aceitando cadastros no momento.')
+          setEventError({ tipo: 'closed' })
         }
       } else if (isFull) {
-        setEventError(`Vagas esgotadas. Atingimos a capacidade maxima de ${eventData.maxCapacity} participantes.`)
+        setEventError({ tipo: 'full', max: eventData.maxCapacity })
       } else {
         // Event is valid, proceed to consent
         setCurrentStep('consent')
       }
     } catch (err: any) {
-      setEventError(err.message)
+      setEventError(err instanceof ErroCarregamento ? { tipo: err.tipo } : { tipo: 'raw', raw: err?.message })
     } finally {
       setEventLoading(false)
     }
   }
 
   const loadTextConfig = async () => {
+    // Os textos GLOBAIS de /api/public/text-config estão gravados no banco em
+    // português e não têm versão por idioma. Fora do pt eles NÃO são usados:
+    // ficam os padrões do idioma (messages/*.json). A mensagem de sucesso do
+    // PRÓPRIO evento continua valendo — quem configura um evento no Paraguai a
+    // escreve no idioma do evento.
+    if (localeAtual !== 'pt') {
+      if (event?.config?.successMessage && !event.config.successMessageIsDefault) {
+        setTextConfig(prev => ({ ...prev, successText: event.config.successMessage as string }))
+      }
+      return
+    }
     try {
       const response = await fetch('/api/public/text-config')
       if (response.ok) {
@@ -275,11 +352,11 @@ export default function EventoPage() {
         setConsentChecked(true)
         setCurrentStep('personal')
       } else {
-        alert('Link de edição inválido ou expirado. Peça um novo à organização.')
+        alert(t('alerts.editInvalid'))
       }
     } catch (error) {
       console.error('Error loading participant data (token):', error)
-      alert('Erro ao carregar dados. Tente novamente.')
+      alert(t('alerts.loadDataFailed'))
     }
   }
 
@@ -368,16 +445,18 @@ export default function EventoPage() {
         setCurrentStep('success')
       } else {
         let errorData: any = {}
-        let errorMessage = 'Erro desconhecido'
+        let errorMessage = t('alerts.unknownError')
 
+        // A mensagem da API ainda vem do servidor sem tradução (Etapa 6).
+        // As checagens abaixo leem o texto da API, não o traduzido.
         try {
           errorData = await response.json()
-          errorMessage = errorData.message || errorData.error || 'Erro desconhecido'
+          errorMessage = errorData.message || errorData.error || t('alerts.unknownError')
         } catch (jsonError) {
-          errorMessage = `Erro no servidor (${response.status})`
+          errorMessage = t('alerts.serverError', { status: response.status })
         }
 
-        alert(`Erro no cadastro: ${errorMessage}`)
+        alert(t('alerts.registrationError', { message: errorMessage }))
 
         if (errorData.error === 'CPF already registered' || errorMessage.includes('CPF ja')) {
           setIsSubmitting(false)
@@ -395,7 +474,7 @@ export default function EventoPage() {
       }
     } catch (error) {
       console.error('Registration error:', error)
-      alert('Erro de conexao. Verifique sua internet e tente novamente.')
+      alert(t('alerts.connectionError'))
       setIsSubmitting(false)
       setCurrentStep('personal')
     }
@@ -434,7 +513,7 @@ export default function EventoPage() {
       <div className="min-h-screen gradient-hero flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4 animate-pulse">⏳</div>
-          <p className="text-white/80 text-lg">Carregando evento...</p>
+          <p className="text-white/80 text-lg">{t('loading')}</p>
         </div>
       </div>
     )
@@ -442,27 +521,34 @@ export default function EventoPage() {
 
   // Error state
   if (eventError || !event) {
+    const tipo = eventError?.tipo
+    const mensagemErro =
+      !eventError ? ''
+      : eventError.tipo === 'raw' ? (eventError.raw || '')
+      : eventError.tipo === 'notStarted' ? t('errors.notStarted', { date: eventError.date ?? '' })
+      : eventError.tipo === 'full' ? t('errors.full', { max: eventError.max ?? 0 })
+      : t(`errors.${eventError.tipo}`)
     return (
       <div className="min-h-screen gradient-hero flex items-center justify-center p-4">
         <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-sm p-8 max-w-md text-center border border-white/20">
           <div className="text-6xl mb-4">
-            {eventError?.includes('responsável do seu stand') ? '🔗' :
-             eventError?.includes('esgotadas') ? '🎫' : eventError?.includes('encerrado') ? '⚠️' : '❌'}
+            {tipo === 'delegated' ? '🔗' :
+             tipo === 'full' ? '🎫' : tipo === 'ended' ? '⚠️' : '❌'}
           </div>
           <h1 className="text-2xl font-bold text-white mb-2">
-            {eventError?.includes('responsável do seu stand') ? 'Cadastro pelo Link do Stand' :
-             eventError?.includes('esgotadas') ? 'Vagas Esgotadas' :
-             eventError?.includes('encontrado') ? 'Evento Nao Encontrado' :
-             'Cadastro Indisponivel'}
+            {tipo === 'delegated' ? t('errorTitles.delegated') :
+             tipo === 'full' ? t('errorTitles.full') :
+             tipo === 'notFound' ? t('errorTitles.notFound') :
+             t('errorTitles.unavailable')}
           </h1>
           <p className="text-white/70 mb-6">
-            {eventError || 'O evento que voce esta procurando nao existe ou nao esta mais disponivel.'}
+            {mensagemErro || t('errorFallback')}
           </p>
           <a
             href="/admin"
             className="inline-block px-6 py-3 bg-cinza text-white rounded-lg font-semibold hover:bg-cinza-dark transition-colors"
           >
-            Area Administrativa
+            {t('adminAreaPlain')}
           </a>
         </div>
       </div>
@@ -510,7 +596,7 @@ export default function EventoPage() {
                 <p className="text-sm text-white/70 mb-1">{event.description}</p>
               )}
               <div className="text-xs text-white/50">
-                {formatEventDate(event.startDate)} – {formatEventDate(event.endDate)}
+                {formatEventDate(event.startDate, tagData)} – {formatEventDate(event.endDate, tagData)}
               </div>
             </div>
 
@@ -518,9 +604,9 @@ export default function EventoPage() {
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-4 border border-white/20">
               <div className="space-y-2.5">
                 {[
-                  { icon: '⚡', label: 'Entrada ágil', desc: 'Sem filas, sem papel' },
-                  { icon: '🔒', label: 'Segurança LGPD', desc: 'Dados criptografados' },
-                  { icon: '📱', label: '100% Mobile', desc: 'Direto no seu celular' },
+                  { icon: '⚡', label: t('benefits.fastLabel'), desc: t('benefits.fastDesc') },
+                  { icon: '🔒', label: t('benefits.securityLabel'), desc: t('benefits.securityDesc') },
+                  { icon: '📱', label: t('benefits.mobileLabel'), desc: t('benefits.mobileDesc') },
                 ].map(item => (
                   <div key={item.label} className="flex items-center gap-3">
                     <span className="text-xl w-7 text-center flex-shrink-0">{item.icon}</span>
@@ -537,8 +623,8 @@ export default function EventoPage() {
             {isUpdateMode && (
               <div className="bg-azul-medio/20 border-2 border-azul-medio rounded-xl p-4 mb-4 backdrop-blur-sm text-center">
                 <div className="text-2xl mb-1">🔄</div>
-                <h3 className="text-base font-bold text-white mb-1">Modo de Atualização</h3>
-                <p className="text-xs text-white/80">Você está atualizando um cadastro existente.</p>
+                <h3 className="text-base font-bold text-white mb-1">{t('updateModeTitle')}</h3>
+                <p className="text-xs text-white/80">{t('updateModeText')}</p>
               </div>
             )}
 
@@ -548,8 +634,8 @@ export default function EventoPage() {
               onClick={() => setShowInstructions(!showInstructions)}
               className="w-full flex items-center justify-between px-4 py-3 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20 mb-2 text-white text-sm font-medium hover:bg-white/15 transition-colors"
             >
-              <span>📋 Como funciona o cadastro</span>
-              <span className="text-white/50 text-xs">{showInstructions ? '▲ fechar' : '▼ ver'}</span>
+              <span>{t('howItWorks')}</span>
+              <span className="text-white/50 text-xs">{showInstructions ? t('toggleClose') : t('toggleOpen')}</span>
             </button>
             {showInstructions && (
               <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-3 border border-white/20">
@@ -571,7 +657,7 @@ export default function EventoPage() {
                   onChange={(e) => setConsentChecked(e.target.checked)}
                 />
                 <span className="text-sm text-white/90 select-none leading-relaxed">
-                  Li e aceito os termos de uso e política de privacidade
+                  {t('consentLabel')}
                 </span>
               </label>
               <div className="mt-2 pl-8 flex items-center gap-2">
@@ -580,10 +666,10 @@ export default function EventoPage() {
                   onClick={() => setShowTerms(true)}
                   className="text-xs text-verde-agua hover:text-verde-agua-light underline"
                 >
-                  Ler termos completos
+                  {t('readTerms')}
                 </button>
                 {event.config.consentTermVersion && (
-                  <span className="text-[10px] text-white/50">Termo v{event.config.consentTermVersion}</span>
+                  <span className="text-[10px] text-white/50">{t('termVersionShort', { version: event.config.consentTermVersion })}</span>
                 )}
               </div>
             </div>
@@ -606,7 +692,7 @@ export default function EventoPage() {
                   : 'bg-white/10 text-white/40 cursor-not-allowed'
               }`}
             >
-              {consentChecked ? 'Aceitar e Continuar →' : 'Marque a caixa acima para continuar'}
+              {consentChecked ? t('acceptContinue') : t('checkToContinue')}
             </button>
           </div>
         </div>
@@ -617,10 +703,10 @@ export default function EventoPage() {
             <div className="bg-azul-marinho rounded-lg max-w-2xl w-full max-h-[80vh] overflow-hidden border border-white/20">
               <div className="p-6 border-b border-white/20">
                 <h2 className="text-lg font-bold text-white">
-                  Termos de Uso e Politica de Privacidade
+                  {t('termsTitle')}
                 </h2>
                 {event.config.consentTermVersion && (
-                  <p className="text-xs text-white/50 mt-1">Versão {event.config.consentTermVersion}</p>
+                  <p className="text-xs text-white/50 mt-1">{t('termVersion', { version: event.config.consentTermVersion })}</p>
                 )}
               </div>
 
@@ -631,82 +717,7 @@ export default function EventoPage() {
                     {event.config.consentTerm}
                   </div>
                 ) : (
-                <div className="space-y-4 text-sm text-white/90">
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">1. COLETA DE DADOS</h3>
-                    <p className="mb-2">Para garantir seu acesso rapido e seguro ao evento, coletamos:</p>
-                    <ul className="list-disc pl-5 space-y-1">
-                      <li>Nome completo e CPF para identificacao</li>
-                      <li>Telefone e e-mail para comunicacao</li>
-                      <li>Foto facial para reconhecimento biometrico</li>
-                      <li>Documentos quando solicitados pelo organizador</li>
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">2. USO DOS DADOS</h3>
-                    <p>Seus dados sao utilizados exclusivamente para:</p>
-                    <ul className="list-disc pl-5 space-y-1 mt-2">
-                      <li>Controle de acesso ao evento via reconhecimento facial</li>
-                      <li>Comunicacao sobre o evento</li>
-                      <li>Seguranca dos participantes</li>
-                      <li>Estatisticas internas (dados anonimizados)</li>
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">3. PROTECAO E SEGURANCA</h3>
-                    <p>Implementamos medidas tecnicas e organizacionais para proteger seus dados:</p>
-                    <ul className="list-disc pl-5 space-y-1 mt-2">
-                      <li>Criptografia de dados sensiveis</li>
-                      <li>Acesso restrito e controlado</li>
-                      <li>Servidores seguros com backup</li>
-                      <li>Conformidade com a LGPD (Lei 13.709/2018)</li>
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">4. COMPARTILHAMENTO</h3>
-                    <p>Seus dados NAO sao vendidos ou compartilhados com terceiros para fins comerciais. Compartilhamos apenas quando:</p>
-                    <ul className="list-disc pl-5 space-y-1 mt-2">
-                      <li>Exigido por lei ou ordem judicial</li>
-                      <li>Necessario para a seguranca do evento</li>
-                      <li>Com seu consentimento explicito</li>
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">5. RETENCAO E EXCLUSAO</h3>
-                    <p>Seus dados sao mantidos apenas pelo tempo necessario:</p>
-                    <ul className="list-disc pl-5 space-y-1 mt-2">
-                      <li>Dados do evento: 90 dias apos o termino</li>
-                      <li>Exclusao automatica apos o periodo</li>
-                      <li>Voce pode solicitar exclusao a qualquer momento</li>
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">6. SEUS DIREITOS</h3>
-                    <p>Conforme a LGPD, voce tem direito a:</p>
-                    <ul className="list-disc pl-5 space-y-1 mt-2">
-                      <li>Acessar seus dados pessoais</li>
-                      <li>Corrigir dados incorretos</li>
-                      <li>Solicitar exclusao dos dados</li>
-                      <li>Revogar consentimento</li>
-                      <li>Portabilidade dos dados</li>
-                    </ul>
-                  </section>
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">7. CONSENTIMENTO</h3>
-                    <p>Ao aceitar estes termos, voce autoriza expressamente a coleta e o tratamento dos seus dados pessoais e biometricos para as finalidades descritas. Este consentimento pode ser revogado a qualquer momento.</p>
-                  </section>
-                  <section>
-                    <h3 className="font-semibold text-verde-agua mb-2">8. CONTATO</h3>
-                    <p>Para duvidas ou solicitacoes sobre seus dados:</p>
-                    <p className="mt-2">
-                      <strong>E-mail:</strong> megafeira@megafeira.com.br<br/>
-                      <strong>Telefone:</strong> (51) 99977-5388
-                    </p>
-                  </section>
-                  <div className="mt-6 pt-4 border-t border-white/20">
-                    <p className="text-xs text-white/60 text-center">Ultima atualizacao: 18/08/2025</p>
-                  </div>
-                </div>
+                <TermoLegado />
                 )}
               </div>
 
@@ -715,7 +726,7 @@ export default function EventoPage() {
                   onClick={() => setShowTerms(false)}
                   className="w-full py-3 bg-verde-agua text-white rounded-lg font-semibold hover:bg-verde-agua-dark transition-colors"
                 >
-                  Entendi
+                  {t('understood')}
                 </button>
               </div>
             </div>
@@ -733,9 +744,12 @@ export default function EventoPage() {
           <div className="max-w-md mx-auto">
             <StepIndicator current="personal" requireFace={event.config.requireFace} />
             <div className="text-center mb-4">
-              <h1 className="text-xl font-bold text-white">Dados Pessoais</h1>
+              <h1 className="text-xl font-bold text-white">{t('personalTitle')}</h1>
               <p className="text-sm text-white/70">
-                Cadastro em <strong className="text-verde-agua">{event.name}</strong>
+                {t.rich('personalSubtitle', {
+                  event: event.name,
+                  strong: (c) => <strong className="text-verde-agua">{c}</strong>
+                })}
               </p>
             </div>
 
@@ -768,8 +782,8 @@ export default function EventoPage() {
           <div className="max-w-md mx-auto">
             <StepIndicator current="capture" requireFace={event.config.requireFace} />
             <div className="text-center mb-3">
-              <h1 className="text-xl font-bold text-white">Foto para Credencial</h1>
-              <p className="text-sm text-white/70">Posicione seu rosto e tire a foto</p>
+              <h1 className="text-xl font-bold text-white">{t('captureTitle')}</h1>
+              <p className="text-sm text-white/70">{t('captureSubtitle')}</p>
             </div>
 
             <UniversalFaceCapture
@@ -795,13 +809,16 @@ export default function EventoPage() {
             <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-verde-agua/30 mb-6">
               <div className="text-6xl mb-3">{isUpdateMode ? '🔄' : '🎉'}</div>
               <h1 className="text-2xl font-bold text-verde-agua mb-2">
-                {isUpdateMode ? 'Cadastro Atualizado!' : 'Cadastro Realizado!'}
+                {isUpdateMode ? t('successUpdated') : t('successDone')}
               </h1>
               <p className="text-sm text-white/80 mb-5">
-                Olá, <strong className="text-white">{registrationData.name}</strong>!<br/>
+                {t.rich('successHello', {
+                  name: registrationData.name,
+                  strong: (c) => <strong className="text-white">{c}</strong>
+                })}<br/>
                 {isUpdateMode
-                  ? 'Seus dados foram atualizados com sucesso.'
-                  : `Seu cadastro para ${event.name} foi concluído.`}
+                  ? t('successUpdatedText')
+                  : t('successDoneText', { event: event.name })}
               </p>
 
               <div className="bg-verde-agua/10 rounded-xl p-4 border border-verde-agua/20">
@@ -816,14 +833,14 @@ export default function EventoPage() {
               onClick={handleNewRegistration}
               className="w-full py-4 bg-verde-agua text-white rounded-xl font-semibold text-base hover:bg-verde-agua-dark transition-all duration-200 shadow-lg glow-verde-agua active:scale-95 mb-4"
             >
-              Novo Cadastro
+              {t('newRegistration')}
             </button>
 
             <a
               href="/admin"
               className="block text-xs text-white/40 hover:text-white/60 transition-colors"
             >
-              Área Administrativa
+              {t('adminArea')}
             </a>
           </div>
         </div>

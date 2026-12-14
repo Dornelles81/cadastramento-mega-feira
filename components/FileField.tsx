@@ -2,6 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { resizeDrawableToJpegDataUrl, compressImageFile } from '../lib/image/resize'
+import { useTranslations } from 'next-intl'
 
 interface FileFieldProps {
   fieldName: string
@@ -24,6 +25,7 @@ export default function FileField({
   value,
   onChange
 }: FileFieldProps) {
+  const t = useTranslations('Anexo')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -43,7 +45,7 @@ export default function FileField({
   const initializeCameraStream = async () => {
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Seu navegador não suporta acesso à câmera')
+        throw new Error(t('noCameraSupport'))
       }
 
       console.log('📷 Solicitando acesso à câmera...')
@@ -63,15 +65,15 @@ export default function FileField({
         videoRef.current.srcObject = mediaStream
         setStream(mediaStream)
       } else {
-        throw new Error('Erro ao inicializar visualização da câmera')
+        throw new Error(t('initViewError'))
       }
     } catch (err: any) {
       console.error('❌ Camera error:', err)
       const errorMessage = err.name === 'NotAllowedError'
-        ? 'Permissão para acessar a câmera foi negada.'
+        ? t('permissionDenied')
         : err.name === 'NotFoundError'
-        ? 'Nenhuma câmera foi encontrada neste dispositivo.'
-        : err.message || 'Não foi possível acessar a câmera'
+        ? t('noCamera')
+        : err.message || t('cannotAccess')
 
       setError(errorMessage)
       alert(errorMessage)
@@ -132,7 +134,7 @@ export default function FileField({
       // Check file size
       const sizeMB = file.size / (1024 * 1024)
       if (sizeMB > maxSizeMB) {
-        setError(`Arquivo muito grande. Máximo: ${maxSizeMB}MB`)
+        setError(t('fileTooBig', { max: maxSizeMB }))
         return
       }
 
@@ -140,7 +142,7 @@ export default function FileField({
       if (normalizedFormats.length > 0) {
         const extension = file.name.split('.').pop()?.toLowerCase()
         if (extension && !normalizedFormats.some(f => f.includes(extension))) {
-          setError(`Formato não aceito. Use: ${normalizedFormats.join(', ')}`)
+          setError(t('formatNotAccepted', { formats: normalizedFormats.join(', ') }))
           return
         }
       }
@@ -166,7 +168,7 @@ export default function FileField({
           })
         } catch (err) {
           console.error('Erro ao processar arquivo:', err)
-          setError('Não foi possível processar a imagem. Tente outra foto.')
+          setError(t('processFailed'))
         }
       })()
     }
@@ -226,7 +228,7 @@ export default function FileField({
             onClick={captureFromCamera}
             className="flex-1 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors"
           >
-            📸 Capturar
+            {t('capture')}
           </button>
 
           <button
@@ -234,7 +236,7 @@ export default function FileField({
             onClick={cancelCamera}
             className="flex-1 py-2 bg-gray-200 text-gray-800 rounded-lg font-medium hover:bg-gray-300 transition-colors"
           >
-            Cancelar
+            {t('cancel')}
           </button>
         </div>
       </div>
@@ -257,7 +259,7 @@ export default function FileField({
           />
 
           <div className="absolute top-2 right-2 bg-green-500 text-white px-2 py-1 rounded text-xs font-medium">
-            ✓ Anexado
+            {t('attached')}
           </div>
         </div>
 
@@ -272,7 +274,7 @@ export default function FileField({
           onClick={removeFile}
           className="w-full py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 transition-colors"
         >
-          🗑️ Remover Arquivo
+          {t('removeFile')}
         </button>
       </div>
     )
@@ -301,7 +303,7 @@ export default function FileField({
           onClick={startCamera}
           className="flex-1 py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
         >
-          📷 Câmera
+          {t('camera')}
         </button>
 
         <button
@@ -309,7 +311,7 @@ export default function FileField({
           onClick={() => fileInputRef.current?.click()}
           className="flex-1 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
         >
-          📁 Arquivo
+          {t('file')}
         </button>
       </div>
 
@@ -322,8 +324,8 @@ export default function FileField({
       />
 
       <div className="text-xs text-gray-500 text-center">
-        {normalizedFormats.length > 0 && `Formatos: ${normalizedFormats.join(', ').toUpperCase()} • `}
-        Máx: {maxSizeMB}MB
+        {normalizedFormats.length > 0 && t('formats', { list: normalizedFormats.join(', ').toUpperCase() })}
+        {t('maxSize', { max: maxSizeMB })}
       </div>
     </div>
   )

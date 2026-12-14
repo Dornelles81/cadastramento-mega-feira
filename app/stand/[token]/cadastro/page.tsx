@@ -151,7 +151,7 @@ export default async function StandCadastroPage({
       })
     : null
   const consentTerm = activeTermVersion && fullEvent
-    ? renderConsent(activeTermVersion, buildConsentVars(fullEvent))
+    ? renderConsent(activeTermVersion, buildConsentVars(fullEvent, undefined, activeTermVersion))
     : null
 
   return (

@@ -9,6 +9,10 @@
  *   node scripts/demo.js migrate    # prisma migrate deploy no banco da demo
  *   node scripts/demo.js status     # prisma migrate status no banco da demo
  *   node scripts/demo.js check      # só confere o alvo e sai
+ *   node scripts/demo.js script scripts/demo/<arquivo>.ts
+ *                                   # roda um script tsx contra o banco da demo
+ *                                   # (só os de scripts/demo/ — nunca um script
+ *                                   # qualquer do repo, que pode ser de produção)
  *
  * Como funciona: lê o .env.demo.local (fora do Git) e injeta TODAS as suas
  * variáveis no ambiente do processo filho. Next (@next/env) e Prisma (dotenv)
@@ -101,11 +105,23 @@ const COMANDOS = {
   start: ['npx', ['next', 'start']],
   migrate: ['npx', ['prisma', 'migrate', 'deploy']],
   status: ['npx', ['prisma', 'migrate', 'status']],
-  check: null
+  check: null,
+  script: null // montado abaixo, depois de validar o caminho
 }
 
 const acao = process.argv[2]
-if (!(acao in COMANDOS)) falhar('use: node scripts/demo.js dev | build | start | migrate | status | check')
+if (!(acao in COMANDOS)) falhar('use: node scripts/demo.js dev | build | start | migrate | status | check | script <arquivo>')
+
+if (acao === 'script') {
+  // Só scripts de scripts/demo/: os demais scripts do repo foram escritos para
+  // produção ou para o banco de testes, e alguns carregam o próprio .env.
+  const alvo = path.resolve(RAIZ, process.argv[3] || '')
+  const pastaDemo = path.join(RAIZ, 'scripts', 'demo') + path.sep
+  if (!alvo.startsWith(pastaDemo) || !alvo.endsWith('.ts') || !fs.existsSync(alvo)) {
+    falhar('script: informe um .ts existente dentro de scripts/demo/')
+  }
+  COMANDOS.script = ['npx', ['tsx', path.relative(RAIZ, alvo)]]
+}
 
 const vars = lerArquivo()
 const hosts = conferir(vars)
@@ -116,7 +132,7 @@ console.log('  DIRECT_URL   -> ' + hosts.DIRECT_URL)
 console.log('  variáveis    : ' + Object.keys(vars).join(', '))
 console.log('')
 
-if (!COMANDOS[acao]) process.exit(0)
+if (!COMANDOS[acao]) process.exit(0) // check
 
 const [cmd, args] = COMANDOS[acao]
 console.log('> ' + cmd + ' ' + args.join(' '))

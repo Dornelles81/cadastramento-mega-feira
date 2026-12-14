@@ -240,13 +240,37 @@ export function nomeDoPais(codigo: string): string {
   return p ? p.nome : c
 }
 
-/** Os destaques, na ordem em que devem aparecer no topo do seletor. */
-export function paisesDestaque(): Pais[] {
-  return PAISES_DESTAQUE.map((c) => PORCODIGO.get(c)).filter(Boolean) as Pais[]
+// ── OUTROS IDIOMAS ───────────────────────────────────────────────────────────
+// Os nomes em português acima são a lista de sempre e continuam sendo a fonte
+// em pt. Para outro idioma o NOME sai de `Intl.DisplayNames` a partir do mesmo
+// código — ninguém traduz país à mão. A lista de CÓDIGOS é a mesma nos dois
+// idiomas: o idioma muda só o que se lê, nunca o que se grava.
+
+/** Nome do país no idioma pedido; em pt (ou sem suporte do Intl), o nome fixo. */
+function nomeNoIdioma(p: Pais, locale: string): string {
+  if (locale === 'pt') return p.nome
+  try {
+    const nome = new Intl.DisplayNames([locale], { type: 'region' }).of(p.codigo)
+    return nome && nome !== p.codigo ? nome : p.nome
+  } catch {
+    return p.nome
+  }
 }
 
-/** Todos os demais, já ordenados por nome. */
-export function paisesRestantes(): Pais[] {
+function traduzir(lista: Pais[], locale: string): Pais[] {
+  return locale === 'pt' ? lista : lista.map((p) => ({ codigo: p.codigo, nome: nomeNoIdioma(p, locale) }))
+}
+
+/** Os destaques, na ordem em que devem aparecer no topo do seletor. */
+export function paisesDestaque(locale = 'pt'): Pais[] {
+  return traduzir(PAISES_DESTAQUE.map((c) => PORCODIGO.get(c)).filter(Boolean) as Pais[], locale)
+}
+
+/** Todos os demais, já ordenados por nome (no idioma pedido). */
+export function paisesRestantes(locale = 'pt'): Pais[] {
   const destaque = new Set<string>(PAISES_DESTAQUE as readonly string[])
-  return PAISES.filter((p) => !destaque.has(p.codigo))
+  const restantes = PAISES.filter((p) => !destaque.has(p.codigo))
+  if (locale === 'pt') return restantes
+  const ordem = new Intl.Collator(locale)
+  return traduzir(restantes, locale).sort((a, b) => ordem.compare(a.nome, b.nome))
 }

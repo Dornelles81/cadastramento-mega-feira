@@ -74,9 +74,17 @@ export function digitosDoTelefone(valor?: string | null): string {
   return d
 }
 
+/**
+ * Identifica QUAL problema o telefone tem, para a tela poder dizer isso no
+ * idioma do participante. A `mensagem` (pt) continua sendo a que o servidor
+ * devolve; o código é só um rótulo dela — nenhuma regra depende dele.
+ */
+export type CodigoTelefone =
+  | 'padrao' | 'incompleto' | 'digitosDemais' | 'dddInvalido' | 'celularSem9' | 'faltaDigito'
+
 export type ResultadoTelefone =
   | { ok: true; digitos: string }
-  | { ok: false; mensagem: string }
+  | { ok: false; mensagem: string; codigo: CodigoTelefone }
 
 /**
  * Valida um telefone PREENCHIDO. Vazio é decisão de quem chama: no formulário,
@@ -87,18 +95,19 @@ export type ResultadoTelefone =
 export function validarTelefone(valor?: string | null): ResultadoTelefone {
   const d = digitosDoTelefone(valor)
 
-  if (!d) return { ok: false, mensagem: MENSAGEM_TELEFONE }
+  if (!d) return { ok: false, mensagem: MENSAGEM_TELEFONE, codigo: 'padrao' }
   if (d.length < 10) {
-    return { ok: false, mensagem: `Telefone incompleto. ${MENSAGEM_TELEFONE}` }
+    return { ok: false, mensagem: `Telefone incompleto. ${MENSAGEM_TELEFONE}`, codigo: 'incompleto' }
   }
   if (d.length > 11) {
     return {
       ok: false,
-      mensagem: 'Telefone com dígitos demais. Informe DDD + número (10 ou 11 dígitos).'
+      mensagem: 'Telefone com dígitos demais. Informe DDD + número (10 ou 11 dígitos).',
+      codigo: 'digitosDemais'
     }
   }
   if (d[1] === '0') {
-    return { ok: false, mensagem: 'DDD inválido. Informe os dois dígitos do DDD (ex.: 55).' }
+    return { ok: false, mensagem: 'DDD inválido. Informe os dois dígitos do DDD (ex.: 55).', codigo: 'dddInvalido' }
   }
 
   const primeiroDoNumero = d[2]
@@ -107,14 +116,16 @@ export function validarTelefone(valor?: string | null): ResultadoTelefone {
       ok: false,
       mensagem:
         'Número inválido: celular começa com 9 depois do DDD. ' +
-        'Telefone fixo tem 8 dígitos depois do DDD.'
+        'Telefone fixo tem 8 dígitos depois do DDD.',
+      codigo: 'celularSem9'
     }
   }
   if (d.length === 10 && !'2345'.includes(primeiroDoNumero)) {
     // O caso que a regra antiga deixava passar: celular com um dígito a menos.
     return {
       ok: false,
-      mensagem: 'Parece faltar um dígito: celular tem 9 dígitos depois do DDD (ex.: (55) 99999-9999).'
+      mensagem: 'Parece faltar um dígito: celular tem 9 dígitos depois do DDD (ex.: (55) 99999-9999).',
+      codigo: 'faltaDigito'
     }
   }
 

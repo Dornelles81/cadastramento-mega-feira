@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import DocumentField from './DocumentField'
 import FileField from './FileField'
 import { isValidCPF } from '../lib/participants/documento'
-import { formatarTelefone, validarTelefone, MENSAGEM_TELEFONE } from '../lib/participants/telefone'
+import { formatarTelefone, validarTelefone } from '../lib/participants/telefone'
 import { paisesDestaque, paisesRestantes, ehCodigoPaisValido } from '../lib/participants/paises'
+import { useLocale, useTranslations } from 'next-intl'
 
 interface FormField {
   fieldName: string
@@ -62,6 +63,24 @@ export default function DynamicForm({
   onSubmit, onBack, eventCode, initialData, fixedStand, cpfReadOnly,
   permiteDocumentoEstrangeiro = false
 }: DynamicFormProps) {
+  const t = useTranslations('Formulario')
+  const locale = useLocale()
+
+  // Os campos de SISTEMA (nome, CPF, e-mail, telefone) chegam de
+  // /api/form-fields com rótulo fixo em português no código da API. Fora do pt,
+  // o rótulo e o placeholder de texto vêm do idioma; os placeholders de FORMATO
+  // (CPF e telefone, que são brasileiros) ficam como estão. Em pt nada muda —
+  // inclusive rótulos de campos personalizados, que são texto do organizador.
+  const localizarCampos = (lista: FormField[]): FormField[] => {
+    if (locale === 'pt') return lista
+    const sistema: Record<string, { label: string; placeholder?: string }> = {
+      name: { label: t('systemFields.nameLabel'), placeholder: t('systemFields.namePlaceholder') },
+      cpf: { label: t('systemFields.cpfLabel') },
+      email: { label: t('systemFields.emailLabel'), placeholder: t('systemFields.emailPlaceholder') },
+      phone: { label: t('systemFields.phoneLabel') }
+    }
+    return lista.map((f) => (sistema[f.fieldName] ? { ...f, ...sistema[f.fieldName] } : f))
+  }
   // Marcação "não tenho CPF". Só existe quando o evento aceita — e ao ligar,
   // o campo deixa de ser CPF: some a máscara, o rótulo vira "Documento" e
   // aparecem tipo e país, que são metade da chave de unicidade.
@@ -156,7 +175,7 @@ export default function DynamicForm({
           )
           
           console.log('📋 Filtered fields:', rawFields.length, '→', fieldsArray.length)
-          setFields(fieldsArray)
+          setFields(localizarCampos(fieldsArray))
           
           // Initialize form data with default values, preserving initialData
           const defaultValues: any = {}
@@ -176,7 +195,7 @@ export default function DynamicForm({
             !field.fieldName?.startsWith('_text_') && 
             !field.fieldName?.startsWith('_system_')
           )
-          setFields(filteredDefaults)
+          setFields(localizarCampos(filteredDefaults))
         }
       } catch (fetchError) {
         console.error('Failed to fetch, using default fields:', fetchError)
@@ -185,7 +204,7 @@ export default function DynamicForm({
           !field.fieldName?.startsWith('_text_') && 
           !field.fieldName?.startsWith('_system_')
         )
-        setFields(filteredDefaults)
+        setFields(localizarCampos(filteredDefaults))
 
         // Initialize with filtered defaults, preserving initialData
         const defaultValues: any = {}
@@ -214,7 +233,7 @@ export default function DynamicForm({
       if (file.size > maxSize * 1024 * 1024) {
         setErrors((prev: any) => ({ 
           ...prev, 
-          [fieldName]: `Arquivo muito grande. Máximo: ${maxSize}MB` 
+          [fieldName]: t('fileTooBig', { max: maxSize }) 
         }))
         return
       }
@@ -226,7 +245,7 @@ export default function DynamicForm({
         if (!allowedTypes.some(type => extension.includes(type))) {
           setErrors((prev: any) => ({ 
             ...prev, 
-            [fieldName]: `Tipo de arquivo não permitido. Aceitos: ${field.options.join(', ')}` 
+            [fieldName]: t('fileTypeNotAllowed', { types: field.options.join(', ') }) 
           }))
           return
         }
@@ -248,14 +267,14 @@ export default function DynamicForm({
       } else {
         setErrors((prev: any) => ({ 
           ...prev, 
-          [fieldName]: 'Erro ao fazer upload do arquivo' 
+          [fieldName]: t('uploadError') 
         }))
       }
     } catch (error) {
       console.error('Upload error:', error)
       setErrors((prev: any) => ({ 
         ...prev, 
-        [fieldName]: 'Erro ao fazer upload do arquivo' 
+        [fieldName]: t('uploadError') 
       }))
     }
   }
@@ -271,7 +290,7 @@ export default function DynamicForm({
         ? !!documentData[field.fieldName]?.imageData
         : !!formData[field.fieldName]
       if (field.required && !filled) {
-        newErrors[field.fieldName] = `${field.label} é obrigatório`
+        newErrors[field.fieldName] = t('required', { label: field.label })
         isValid = false
       }
 
@@ -283,11 +302,11 @@ export default function DynamicForm({
           // resto da validação é do servidor, que conhece o evento.
           const numero = String(formData[field.fieldName]).replace(/[^0-9A-Za-z]/g, '')
           if (numero.length < 4) {
-            newErrors[field.fieldName] = 'Informe o número do documento'
+            newErrors[field.fieldName] = t('docNumberRequired')
             isValid = false
           }
           if (!ehCodigoPaisValido(docPais)) {
-            newErrors[field.fieldName] = 'Selecione o país do documento'
+            newErrors[field.fieldName] = t('docCountryRequired')
             isValid = false
           }
         } else {
@@ -303,7 +322,7 @@ export default function DynamicForm({
           // É a mesma função do servidor — quinta cópia da regra virando uma
           // implementação só.
           if (!isValidCPF(formData[field.fieldName])) {
-            newErrors[field.fieldName] = 'CPF inválido'
+            newErrors[field.fieldName] = t('cpfInvalid')
             isValid = false
           }
         }
@@ -320,13 +339,14 @@ export default function DynamicForm({
         if (valor) {
           const resultado = validarTelefone(valor)
           if (!resultado.ok) {
-            newErrors[field.fieldName] = resultado.mensagem
+            // Mesma decisão da lib; o código só escolhe a frase no idioma.
+            newErrors[field.fieldName] = t(`telefone.${resultado.codigo}`)
             isValid = false
           }
         } else if (field.required) {
           // Substitui o "Telefone é obrigatório" genérico: dizer o que fazer
           // custa o mesmo que dizer que faltou.
-          newErrors[field.fieldName] = MENSAGEM_TELEFONE
+          newErrors[field.fieldName] = t('telefone.padrao')
           isValid = false
         }
       }
@@ -334,7 +354,7 @@ export default function DynamicForm({
       if (field.type === 'email' && formData[field.fieldName]) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
         if (!emailRegex.test(formData[field.fieldName])) {
-          newErrors[field.fieldName] = 'Email inválido'
+          newErrors[field.fieldName] = t('emailInvalid')
           isValid = false
         }
       }
@@ -390,7 +410,7 @@ export default function DynamicForm({
             required={field.required}
             className="w-full px-4 py-3 border border-white/30 rounded-lg text-base focus:ring-2 focus:ring-primary focus:border-primary bg-white text-gray-900"
           >
-            <option value="">Selecione...</option>
+            <option value="">{t('selectPlaceholder')}</option>
             {field.options?.map(option => (
               <option key={option} value={option}>{option}</option>
             ))}
@@ -420,7 +440,7 @@ export default function DynamicForm({
               onChange={(e) => handleFieldChange(field.fieldName, e.target.checked)}
               className="h-5 w-5 text-primary accent-primary rounded"
             />
-            <span className="text-gray-200">{field.placeholder || 'Marcar'}</span>
+            <span className="text-gray-200">{field.placeholder || t('checkboxDefault')}</span>
           </label>
         )
 
@@ -504,7 +524,7 @@ export default function DynamicForm({
                 value={formData[field.fieldName] || ''}
                 disabled
                 readOnly
-                title="O CPF não pode ser alterado por este link"
+                title={t('cpfLocked')}
                 className="w-full px-4 py-3 border border-white/20 rounded-lg text-base bg-gray-100 text-gray-500 cursor-not-allowed"
               />
             )
@@ -555,7 +575,7 @@ export default function DynamicForm({
       <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6 border border-white/20">
         <div className="text-center py-8">
           <div className="spinner mx-auto mb-4"></div>
-          <p className="text-gray-300">Carregando formulário...</p>
+          <p className="text-gray-300">{t('loading')}</p>
         </div>
       </div>
     )
@@ -567,8 +587,8 @@ export default function DynamicForm({
     <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur-sm rounded-lg p-6 border border-white/20 space-y-4">
       {fields.length === 0 && documentFields.length === 0 ? (
         <div className="text-center py-8">
-          <p className="text-gray-300">Nenhum campo disponível no momento.</p>
-          <p className="text-sm text-gray-400 mt-2">Verifique a configuração dos campos no painel administrativo.</p>
+          <p className="text-gray-300">{t('noFields')}</p>
+          <p className="text-sm text-gray-400 mt-2">{t('noFieldsHint')}</p>
         </div>
       ) : (
         <>
@@ -576,13 +596,13 @@ export default function DynamicForm({
           {fixedStand && (
             <div className="bg-verde-agua/15 border border-verde-agua/40 rounded-lg p-4 mb-4">
               <p className="text-sm font-medium text-white">
-                Stand: <strong className="text-verde-agua">{fixedStand.name}</strong>
+                {t.rich('stand', { name: fixedStand.name, strong: (c) => <strong className="text-verde-agua">{c}</strong> })}
                 {fixedStand.location && (
                   <span className="text-white/60"> — {fixedStand.location}</span>
                 )}
               </p>
               <p className="text-xs text-white/60 mt-1">
-                Seu cadastro será vinculado automaticamente a este stand.
+                {t('standHint')}
               </p>
             </div>
           )}
@@ -610,7 +630,7 @@ export default function DynamicForm({
                     <label className="block text-sm font-medium text-white mb-2">
                       {/* Rótulo honesto: marcada a opção, o campo deixa de ser
                           CPF e passar a chamá-lo assim seria o campo mentindo. */}
-                      {field.fieldName === 'cpf' && semCpf ? 'Documento' : field.label}
+                      {field.fieldName === 'cpf' && semCpf ? t('documentLabel') : field.label}
                       {field.required && <span className="text-red-400">*</span>}
                     </label>
                   )}
@@ -644,7 +664,7 @@ export default function DynamicForm({
                           className="w-4 h-4 mt-0.5 rounded"
                         />
                         <span className="text-sm text-white/90">
-                          Não tenho CPF — sou estrangeiro
+                          {t('noCpf')}
                         </span>
                       </label>
 
@@ -652,22 +672,22 @@ export default function DynamicForm({
                         <div className="grid grid-cols-2 gap-3 mt-3">
                           <div>
                             <label className="block text-sm font-medium text-white mb-2">
-                              Tipo <span className="text-red-400">*</span>
+                              {t('docType')} <span className="text-red-400">*</span>
                             </label>
                             <select
                               value={docTipo}
                               onChange={(e) => setDocTipo(e.target.value)}
                               className="w-full px-4 py-3 border border-white/30 rounded-lg text-base bg-white text-gray-900"
                             >
-                              <option value="PP">Passaporte</option>
-                              <option value="DNI">DNI</option>
-                              <option value="CI">Cédula de identidade</option>
-                              <option value="OUTRO">Outro</option>
+                              <option value="PP">{t('docTypes.PP')}</option>
+                              <option value="DNI">{t('docTypes.DNI')}</option>
+                              <option value="CI">{t('docTypes.CI')}</option>
+                              <option value="OUTRO">{t('docTypes.OUTRO')}</option>
                             </select>
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-white mb-2">
-                              País <span className="text-red-400">*</span>
+                              {t('docCountry')} <span className="text-red-400">*</span>
                             </label>
                             {/* ⚠️ NUNCA texto livre aqui. A primeira versão pedia 2
                                 letras e truncava o que fosse digitado: quem escrevia
@@ -680,14 +700,14 @@ export default function DynamicForm({
                               onChange={(e) => setDocPais(e.target.value)}
                               className="w-full px-4 py-3 border border-white/30 rounded-lg text-base bg-white text-gray-900"
                             >
-                              <option value="">Selecione…</option>
-                              <optgroup label="Mais comuns">
-                                {paisesDestaque().map((pais) => (
+                              <option value="">{t('selectCountry')}</option>
+                              <optgroup label={t('mostCommon')}>
+                                {paisesDestaque(locale).map((pais) => (
                                   <option key={pais.codigo} value={pais.codigo}>{pais.nome}</option>
                                 ))}
                               </optgroup>
-                              <optgroup label="Todos os países">
-                                {paisesRestantes().map((pais) => (
+                              <optgroup label={t('allCountries')}>
+                                {paisesRestantes(locale).map((pais) => (
                                   <option key={pais.codigo} value={pais.codigo}>{pais.nome}</option>
                                 ))}
                               </optgroup>
@@ -707,7 +727,7 @@ export default function DynamicForm({
               {documentFields.length > 0 && fields.length > 0 && (
                 <div className="border-t border-white/20 pt-4 mt-4">
                   <h3 className="text-sm font-semibold text-neon mb-3">
-                    Documentos
+                    {t('documents')}
                   </h3>
                 </div>
               )}
@@ -738,7 +758,7 @@ export default function DynamicForm({
           type="submit"
           className="w-full py-4 bg-primary text-white rounded-lg font-semibold hover:bg-primary-dark transition-all duration-200 glow-primary"
         >
-          Continuar
+          {t('continue')}
         </button>
 
         {onBack && (
@@ -747,7 +767,7 @@ export default function DynamicForm({
             onClick={onBack}
             className="w-full py-4 bg-white/10 text-white border border-white/20 rounded-lg font-semibold hover:bg-white/20 transition-all duration-200"
           >
-            Voltar
+            {t('back')}
           </button>
         )}
       </div>
