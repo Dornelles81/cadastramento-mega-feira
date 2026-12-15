@@ -245,5 +245,22 @@
     "maxSize": "Máx.: {max} MB",
     "attached": "✓ Adjuntado",
     "removeFile": "🗑️ Quitar archivo"
+  },
+  "Internacional": {
+    "documento": {
+      "PY": "Cédula de Identidad"
+    },
+    "outroDocumento": "Tengo otro documento",
+    "cpf": "CPF (Brasil)",
+    "ddiLabel": "Código de país",
+    "ddi": {
+      "595": "🇵🇾 +595",
+      "54": "🇦🇷 +54",
+      "55": "🇧🇷 +55"
+    },
+    "telefone": {
+      "595": "Teléfono de Paraguay inválido. Ej.: 981 123456",
+      "54": "Teléfono de Argentina inválido. Ingrese código de área y número, sin 0 y sin 15. Ej.: 9 11 2345-6789"
+    }
   }
 }

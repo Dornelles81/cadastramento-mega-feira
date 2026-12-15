@@ -35,7 +35,8 @@
  * seria reintroduzir a pessoa errada no portão pela porta dos fundos.
  */
 
-import { nomeDoPais } from './paises'
+import { ehCodigoPaisValido, nomeDoPais } from './paises'
+import { paisPadraoDe } from './pais-evento'
 
 // ── CPF ─────────────────────────────────────────────────────────────────────
 
@@ -106,6 +107,67 @@ export function montarIdentidadeEstrangeira(entrada: {
   const pais = (entrada.pais ?? '').replace(/[^A-Za-z]/g, '').toUpperCase()
   const numero = normalizarNumeroDocumento(entrada.numero)
   return entrada.tipo + '-' + pais + SEPARADOR_IDENTIDADE + numero
+}
+
+/** Este evento aceita documento no lugar do CPF? País padrão já implica que sim. */
+export function eventoAceitaDocumentoEstrangeiro(
+  config?: { allowForeignDocument?: boolean | null; defaultCountry?: string | null } | null
+): boolean {
+  return config?.allowForeignDocument === true || paisPadraoDe(config?.defaultCountry) !== null
+}
+
+export type ResolucaoIdentidade =
+  | { ok: true; identidade: string; documentType: TipoDocumento | null; documentCountry: string | null }
+  | { ok: false; error: string; message: string }
+
+/**
+ * CPF ou documento estrangeiro → o valor da coluna de identidade. Regra ÚNICA do
+ * servidor para o link de stand (registrar.ts) e a página pública
+ * (register-fixed.ts).
+ *
+ * O caminho do brasileiro é EXATAMENTE o de sempre: limpa e valida os dígitos
+ * verificadores. Sem `documentType`, nada muda — é o que garante que os eventos
+ * que não pediram estrangeiro não mudam de comportamento.
+ */
+export function resolverIdentidade(
+  entrada: { cpf: string; documentType?: string | null; documentCountry?: string | null },
+  aceitaEstrangeiro: boolean
+): ResolucaoIdentidade {
+  if (!entrada.documentType) {
+    const cpf = entrada.cpf.replace(/\D/g, '')
+    if (!isValidCPF(cpf)) return { ok: false, error: 'Invalid CPF', message: 'CPF inválido' }
+    return { ok: true, identidade: cpf, documentType: null, documentCountry: null }
+  }
+  if (!aceitaEstrangeiro) {
+    // Trava por evento: o formulário só oferece a marcação onde o evento aceita,
+    // mas o servidor não confia nisso — a requisição é do cliente.
+    return { ok: false, error: 'Foreign document not allowed', message: 'Este evento aceita apenas cadastro com CPF.' }
+  }
+  const tipo = String(entrada.documentType).toUpperCase()
+  if (!(TIPOS_DOCUMENTO as readonly string[]).includes(tipo)) {
+    return { ok: false, error: 'Invalid document type', message: 'Tipo de documento inválido.' }
+  }
+  // Confere contra a LISTA, não só o formato. "2 letras" aceitava PA para quem
+  // quis dizer Paraguai (PY) — código válido e errado, e o país é metade da
+  // chave de unicidade: o mesmo documento caberia duas vezes, e a portaria
+  // pediria à pessoa um país que ela não reconhece. O formulário já usa um
+  // seletor, mas a requisição vem do cliente e não merece confiança.
+  const pais = (entrada.documentCountry || '').replace(/[^A-Za-z]/g, '').toUpperCase()
+  if (!ehCodigoPaisValido(pais)) {
+    return { ok: false, error: 'Invalid document country', message: 'Selecione o país do documento.' }
+  }
+  const numero = normalizarNumeroDocumento(entrada.cpf)
+  if (numero.length < 4) {
+    // Não há formato validável — cada país tem o seu. O piso mínimo existe só
+    // para recusar campo em branco ou digitação acidental.
+    return { ok: false, error: 'Invalid document number', message: 'Número do documento inválido.' }
+  }
+  return {
+    ok: true,
+    identidade: montarIdentidadeEstrangeira({ tipo: tipo as TipoDocumento, pais, numero }),
+    documentType: tipo as TipoDocumento,
+    documentCountry: pais
+  }
 }
 
 export interface Identidade {

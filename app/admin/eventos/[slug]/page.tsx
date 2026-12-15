@@ -11,7 +11,8 @@ import AvisoRecapturaButton from '../../../../components/admin/AvisoRecapturaBut
 import { useMiniaturas } from '../../../../components/admin/useMiniaturas'
 import { generateCompactQRData } from '../../../../lib/qrcode/generator'
 import { EnvelopeIcon } from '@heroicons/react/24/outline'
-import { digitosDoTelefone, formatarTelefone } from '../../../../lib/participants/telefone'
+import { digitosDoTelefone } from '../../../../lib/participants/telefone'
+import { exibirTelefone, numeroWhatsAppEstrangeiro } from '../../../../lib/participants/telefone-internacional'
 
 /**
  * ÍCONES DESENHADOS, NÃO EMOJI.
@@ -1704,11 +1705,11 @@ export default function EventAdminPage() {
                     <td className={`px-2 md:px-4 py-3 text-sm text-center hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                       {participant.phone ? (
                         <a
-                          href={`https://wa.me/55${digitosDoTelefone(participant.phone)}`}
+                          href={`https://wa.me/${numeroWhatsAppEstrangeiro(participant.phone) ?? `55${digitosDoTelefone(participant.phone)}`}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex text-green-600 hover:text-green-800"
-                          title={`Abrir WhatsApp — ${formatarTelefone(participant.phone)}`}
+                          title={`Abrir WhatsApp — ${exibirTelefone(participant.phone)}`}
                           aria-label={`Abrir WhatsApp de ${participant.name}`}
                         >
                           <IconeWhatsApp />
@@ -2209,8 +2210,9 @@ export default function EventAdminPage() {
                           return
                         }
 
-                        // Format phone: add 55 (Brazil) if not present
-                        const formattedPhone = phone.startsWith('55') ? phone : `55${phone}`
+                        // Gravado com código de outro país: usa o dele. Senão, add 55 (Brazil) if not present
+                        const formattedPhone = numeroWhatsAppEstrangeiro(editingParticipant.phone) ??
+                          (phone.startsWith('55') ? phone : `55${phone}`)
 
                         // Encode message for URL
                         const encodedMessage = encodeURIComponent(message)

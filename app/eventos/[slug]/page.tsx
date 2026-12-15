@@ -70,12 +70,16 @@ interface EventConfig {
     requireConsent: boolean
     requireFace: boolean
     requireDocuments: boolean
+    defaultCountry?: string | null // país padrão (null = Brasil)
   }
 }
 
 interface RegistrationData {
   name: string
+  /** CPF, OU o número do documento quando `documentType` vem junto. */
   cpf: string
+  documentType?: string
+  documentCountry?: string
   email?: string
   phone: string
   eventCode: string
@@ -369,7 +373,7 @@ export default function EventoPage() {
   }
 
   const handlePersonalDataSubmit = (data: any) => {
-    const { name, cpf, email, phone, eventCode, evento, mesa, ...customFields } = data
+    const { name, cpf, documentType, documentCountry, email, phone, eventCode, evento, mesa, ...customFields } = data
     const selectedMesa = mesa || ''
 
     console.log('Form data received:', { name, cpf, evento, mesa })
@@ -378,6 +382,8 @@ export default function EventoPage() {
       ...registrationData,
       name,
       cpf,
+      documentType,
+      documentCountry,
       email,
       phone,
       mesa: selectedMesa,
@@ -401,9 +407,12 @@ export default function EventoPage() {
 
     const payload = {
       name: reg.name || '',
-      cpf: reg.cpf && reg.cpf.includes('.')
+      // Documento estrangeiro vai como foi digitado: a máscara abaixo é do CPF.
+      cpf: reg.documentType || (reg.cpf && reg.cpf.includes('.'))
         ? reg.cpf
         : (reg.cpf || '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'),
+      documentType: reg.documentType, // undefined (CPF) não entra no JSON
+      documentCountry: reg.documentCountry,
       email: reg.email || '',
       phone: reg.phone || '',
       eventCode: event?.code || reg.eventCode,
@@ -758,6 +767,8 @@ export default function EventoPage() {
               onBack={() => setCurrentStep('consent')}
               eventCode={event.code}
               cpfReadOnly={!!editToken}
+              paisPadrao={event.config.defaultCountry}
+              documentoInicial={{ tipo: registrationData.documentType, pais: registrationData.documentCountry }}
               initialData={{
                 name: registrationData.name,
                 cpf: registrationData.cpf,

@@ -55,6 +55,8 @@ interface StandCadastroFlowProps {
    * Sem isto o formulário é o de sempre: CPF obrigatório, com máscara.
    */
   permiteDocumentoEstrangeiro?: boolean
+  /** País padrão do evento (null = Brasil). Ver DynamicForm. */
+  paisPadrao?: string | null
 }
 
 interface RegistrationData {
@@ -74,7 +76,8 @@ export default function StandCadastroFlow({
   modoBalcao = false,
   aprovacao = { necessaria: true, porGestor: false },
   standSuccessMessage = null,
-  permiteDocumentoEstrangeiro = false
+  permiteDocumentoEstrangeiro = false,
+  paisPadrao = null
 }: StandCadastroFlowProps) {
   const isFull = stand.activeCount >= stand.maxRegistrations
 
@@ -384,6 +387,8 @@ export default function StandCadastroFlow({
               eventCode={event.code}
               fixedStand={{ name: stand.name, code: stand.code, location: stand.location }}
               permiteDocumentoEstrangeiro={permiteDocumentoEstrangeiro}
+              paisPadrao={paisPadrao}
+              documentoInicial={{ tipo: data.documentType, pais: data.documentCountry }}
               initialData={{
                 name: data.name,
                 cpf: data.cpf,

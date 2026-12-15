@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from 'next'
 import { requireAuth, isSuperAdmin } from '../../../../lib/auth'
 import { prisma } from '../../../../lib/prisma'
 import { visibleParticipantsRelationWhere } from '../../../../lib/participants/visibility'
+import { paisPadraoDe } from '../../../../lib/participants/pais-evento'
 
 
 /**
@@ -91,6 +92,8 @@ export default async function handler(
         // Aceita cadastro com documento estrangeiro (sem CPF) neste evento.
         // Default false no schema: nenhum evento muda sem alguem ligar aqui.
         allowForeignDocument,
+        // Pais padrao (documento e telefone do cadastro). '' ou null = Brasil.
+        defaultCountry,
         // Aprovacao pelo responsavel do stand (painel de gestao). Default false:
         // aprovar da acesso fisico, entao delegar e decisao explicita da
         // organizacao. Desligar nao mexe em aprovacoes ja feitas — so o botao
@@ -133,6 +136,12 @@ export default async function handler(
       }
       if (allowForeignDocument !== undefined && typeof allowForeignDocument !== 'boolean') {
         return res.status(400).json({ error: 'allowForeignDocument deve ser booleano' })
+      }
+
+      // Pais desconhecido e erro: gravado, viraria "Brasil" em silencio na leitura.
+      if (defaultCountry !== undefined && defaultCountry !== null && defaultCountry !== '' &&
+          !paisPadraoDe(defaultCountry)) {
+        return res.status(400).json({ error: 'defaultCountry inválido' })
       }
 
       // Find existing event
@@ -234,6 +243,7 @@ export default async function handler(
           typeof requireDocuments === 'boolean' ||
           typeof autoApprove === 'boolean' ||
           typeof allowForeignDocument === 'boolean' ||
+          defaultCountry !== undefined ||
           typeof standApprovalEnabled === 'boolean' ||
           typeof enableCheckIn === 'boolean' ||
           typeof enableQRCode === 'boolean' ||
@@ -254,6 +264,7 @@ export default async function handler(
               ...(typeof requireDocuments === 'boolean' && { requireDocuments }),
               ...(typeof autoApprove === 'boolean' && { autoApprove }),
               ...(typeof allowForeignDocument === 'boolean' && { allowForeignDocument }),
+              ...(defaultCountry !== undefined && { defaultCountry: defaultCountry || null }),
               ...(typeof standApprovalEnabled === 'boolean' && { standApprovalEnabled }),
               ...(typeof enableCheckIn === 'boolean' && { enableCheckIn }),
               ...(typeof enableQRCode === 'boolean' && { enableQRCode }),
@@ -278,6 +289,7 @@ export default async function handler(
               requireDocuments: requireDocuments !== undefined ? requireDocuments : false,
               autoApprove: autoApprove !== undefined ? autoApprove : false,
               allowForeignDocument: allowForeignDocument === true,
+              defaultCountry: defaultCountry || null,
               standApprovalEnabled: standApprovalEnabled === true,
               enableCheckIn: enableCheckIn !== undefined ? enableCheckIn : true,
               enableQRCode: enableQRCode !== undefined ? enableQRCode : true,
@@ -309,6 +321,22 @@ export default async function handler(
             description:
               `"${ROTULOS[campo]}" ${novo ? 'LIGADA' : 'DESLIGADA'} no evento ` +
               `${existingEvent.slug} por ${session.user?.email ?? 'admin desconhecido'}`,
+            severity: 'WARNING'
+          }
+        })
+      }
+
+      const paisAntes = existingEvent.eventConfigs?.defaultCountry ?? null
+      if (defaultCountry !== undefined && (defaultCountry || null) !== paisAntes) {
+        await prisma.auditLog.create({
+          data: {
+            ...auditActor,
+            action: 'EVENT_CONFIG_CHANGED',
+            previousData: { defaultCountry: paisAntes },
+            newData: { defaultCountry: defaultCountry || null },
+            description:
+              `País padrão do evento ${existingEvent.slug} alterado de ${paisAntes ?? 'Brasil'} para ` +
+              `${defaultCountry || 'Brasil'} por ${session.user?.email ?? 'admin desconhecido'}`,
             severity: 'WARNING'
           }
         })

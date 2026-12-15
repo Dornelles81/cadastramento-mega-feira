@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../../../lib/prisma'
 import { renderConsent, buildConsentVars, isConsentVersionValid } from '../../../../lib/consent'
+import { paisPadraoDe } from '../../../../lib/participants/pais-evento'
 
 /**
  * API PÚBLICA: Buscar configurações de um evento
@@ -107,6 +108,8 @@ export default async function handler(
           // Termo versionado (ativo só se o evento apontou uma versão válida)
           consentTermVersion: activeTermVersion,
           consentTerm,
+          // null = Brasil. Muda documento e telefone do formulário.
+          defaultCountry: paisPadraoDe(event.eventConfigs?.defaultCountry),
           requireConsent: event.eventConfigs?.requireConsent !== false,
           requireFace: event.eventConfigs?.requireFace !== false,
           requireDocuments: event.eventConfigs?.requireDocuments || false,

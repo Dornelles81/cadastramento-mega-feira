@@ -50,6 +50,7 @@ interface Demo {
   consentTermVersion: string | null
   allowForeignDocument: boolean
   emailEPhone: boolean
+  defaultCountry?: string // ausente = não mexe no que o painel gravou
 }
 
 const EVENTOS: Demo[] = [
@@ -57,7 +58,7 @@ const EVENTOS: Demo[] = [
     slug: 'feria-demo', name: 'Feria Demo 2026', description: 'Evento de demostración',
     status: 'active', startDate: new Date(hoje.getTime() - dia), endDate: new Date(hoje.getTime() + 30 * dia),
     venueName: 'Centro de Convenciones', venueCity: 'Asunción', venueState: 'PY',
-    consentTermVersion: '1.0-es', allowForeignDocument: true, emailEPhone: true,
+    consentTermVersion: '1.0-es', allowForeignDocument: true, emailEPhone: true, defaultCountry: 'PY',
   },
   {
     slug: 'feira-demo-pt', name: 'Feira Demo PT', description: 'Evento de demonstração',
@@ -100,6 +101,7 @@ async function main() {
     const config = {
       requireConsent: true, requireFace: true, autoApprove: false,
       consentTermVersion: d.consentTermVersion, allowForeignDocument: d.allowForeignDocument,
+      ...(d.defaultCountry && { defaultCountry: d.defaultCountry }),
     }
     await prisma.eventConfig.upsert({
       where: { eventId: ev.id },

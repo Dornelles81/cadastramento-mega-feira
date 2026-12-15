@@ -6,6 +6,10 @@ import FileField from './FileField'
 import { isValidCPF } from '../lib/participants/documento'
 import { formatarTelefone, validarTelefone } from '../lib/participants/telefone'
 import { paisesDestaque, paisesRestantes, ehCodigoPaisValido } from '../lib/participants/paises'
+import { PAISES_PADRAO, paisPadraoDe } from '../lib/participants/pais-evento'
+import {
+  DDIS, type Ddi, exemploDeTelefone, lerTelefoneEstrangeiro, montarTelefone, telefoneEstrangeiroValido
+} from '../lib/participants/telefone-internacional'
 import { useLocale, useTranslations } from 'next-intl'
 
 interface FormField {
@@ -51,6 +55,25 @@ interface DynamicFormProps {
    * dígitos e validação de dígitos verificadores.
    */
   permiteDocumentoEstrangeiro?: boolean
+  /**
+   * País padrão do evento (EventConfig.defaultCountry). Vazio = Brasil, e o
+   * formulário é o de sempre. Com 'PY' abre em Cédula de Identidad, oferece
+   * outro documento (CPF incluído) e o telefone ganha o seletor de código.
+   */
+  paisPadrao?: string | null
+  /**
+   * Documento já informado, ao VOLTAR para o formulário (recusa do servidor,
+   * botão voltar). Só usado em evento com país padrão. Sem ele, um `cpf`
+   * preenchido em initialData é um CPF.
+   */
+  documentoInicial?: { tipo?: string | null; pais?: string | null } | null
+}
+
+// O telefone vive no formulário sem o código do país (que fica no seletor) e
+// sai de novo com ele no envio. Brasileiro não é tocado.
+const semCodigoDoPais = (dados: any) => {
+  const e = lerTelefoneEstrangeiro(dados?.phone)
+  return e ? { ...dados, phone: e.numero } : dados
 }
 
 // Campo file com OCR é renderizado como DocumentField, cujo valor vive em
@@ -61,9 +84,10 @@ function isOcrDocumentField(field: { type: string; validation?: any }): boolean 
 
 export default function DynamicForm({
   onSubmit, onBack, eventCode, initialData, fixedStand, cpfReadOnly,
-  permiteDocumentoEstrangeiro = false
+  permiteDocumentoEstrangeiro = false, paisPadrao, documentoInicial
 }: DynamicFormProps) {
   const t = useTranslations('Formulario')
+  const tInt = useTranslations('Internacional')
   const locale = useLocale()
 
   // Os campos de SISTEMA (nome, CPF, e-mail, telefone) chegam de
@@ -84,12 +108,38 @@ export default function DynamicForm({
   // Marcação "não tenho CPF". Só existe quando o evento aceita — e ao ligar,
   // o campo deixa de ser CPF: some a máscara, o rótulo vira "Documento" e
   // aparecem tipo e país, que são metade da chave de unicidade.
-  const [semCpf, setSemCpf] = useState(false)
-  const [docTipo, setDocTipo] = useState('PP')
-  const [docPais, setDocPais] = useState('')
+  //
+  // Com país padrão o ponto de partida é outro: o documento do país, sem
+  // marcação nenhuma; `outroDoc` abre a escolha de tipo, onde 'CPF' é um tipo
+  // da tela (não do banco: CPF segue sem documentType).
+  const pais = cpfReadOnly ? null : paisPadraoDe(paisPadrao)
+  const docDoPais = pais ? { tipo: PAISES_PADRAO[pais].documento as string, pais: pais as string } : null
+  const [docDeEntrada] = useState(() => {
+    if (!docDoPais) return { tipo: 'PP', pais: '', outro: false }
+    if (documentoInicial?.tipo) {
+      const tipo = documentoInicial.tipo
+      const codigo = documentoInicial.pais || ''
+      return { tipo, pais: codigo, outro: tipo !== docDoPais.tipo || codigo !== docDoPais.pais }
+    }
+    return initialData?.cpf ? { tipo: 'CPF', pais: '', outro: true } : { ...docDoPais, outro: false }
+  })
+  const [outroDoc, setOutroDoc] = useState(docDeEntrada.outro)
+  const [semCpf, setSemCpf] = useState(!!docDoPais && docDeEntrada.tipo !== 'CPF')
+  const [docTipo, setDocTipo] = useState(docDeEntrada.tipo)
+  const [docPais, setDocPais] = useState(docDeEntrada.pais)
+  // Seletor de código: no evento com país padrão, e também na edição de quem já
+  // tem telefone estrangeiro gravado (mesma regra do servidor).
+  const comDdi = paisPadraoDe(paisPadrao) !== null || lerTelefoneEstrangeiro(initialData?.phone) !== null
+  const ddiDe = (telefone: any): Ddi => {
+    const e = lerTelefoneEstrangeiro(telefone)
+    if (e) return e.ddi
+    const doEvento = paisPadraoDe(paisPadrao)
+    return telefone || !doEvento ? '55' : PAISES_PADRAO[doEvento].ddi
+  }
+  const [ddi, setDdi] = useState<Ddi>(() => ddiDe(initialData?.phone))
   const [fields, setFields] = useState<FormField[]>([])
   const [documentFields, setDocumentFields] = useState<DocumentFieldConfig[]>([])
-  const [formData, setFormData] = useState<any>(initialData || {})
+  const [formData, setFormData] = useState<any>(semCodigoDoPais(initialData) || {})
   const [documentData, setDocumentData] = useState<any>({})
   const [loading, setLoading] = useState(true)
   const [errors, setErrors] = useState<any>({})
@@ -102,7 +152,8 @@ export default function DynamicForm({
 
   useEffect(() => {
     if (initialData) {
-      setFormData(prev => ({ ...prev, ...initialData }))
+      setFormData(prev => ({ ...prev, ...semCodigoDoPais(initialData) }))
+      if (comDdi && initialData.phone) setDdi(ddiDe(initialData.phone))
     }
   }, [initialData])
 
@@ -290,7 +341,10 @@ export default function DynamicForm({
         ? !!documentData[field.fieldName]?.imageData
         : !!formData[field.fieldName]
       if (field.required && !filled) {
-        newErrors[field.fieldName] = t('required', { label: field.label })
+        // Com país padrão o campo não se chama "CPF" — o erro também não pode.
+        newErrors[field.fieldName] = field.fieldName === 'cpf' && pais && semCpf
+          ? t('docNumberRequired')
+          : t('required', { label: field.label })
         isValid = false
       }
 
@@ -336,7 +390,12 @@ export default function DynamicForm({
       // Agora é a mesma função dos dois lados — ver lib/participants/telefone.
       if (field.type === 'tel') {
         const valor = formData[field.fieldName]
-        if (valor) {
+        if (field.fieldName === 'phone' && comDdi && ddi !== '55') {
+          if ((valor || field.required) && !telefoneEstrangeiroValido(ddi, valor)) {
+            newErrors[field.fieldName] = tInt(`telefone.${ddi}`)
+            isValid = false
+          }
+        } else if (valor) {
           const resultado = validarTelefone(valor)
           if (!resultado.ok) {
             // Mesma decisão da lib; o código só escolhe a frase no idioma.
@@ -388,6 +447,7 @@ export default function DynamicForm({
       // Combine form data with document data
       const completeData = {
         ...formData,
+        ...(comDdi ? { phone: montarTelefone(ddi, formData.phone) } : {}),
         documents: documentData,
         // Só viajam quando a pessoa marcou. Ausentes = cadastro de brasileiro,
         // e o servidor segue pelo caminho do CPF.
@@ -445,6 +505,38 @@ export default function DynamicForm({
         )
 
       case 'tel':
+        if (field.fieldName === 'phone' && comDdi) {
+          return (
+            <div className="flex gap-2">
+              <select
+                name="phoneCountry"
+                aria-label={tInt('ddiLabel')}
+                value={ddi}
+                onChange={(e) => {
+                  const novo = e.target.value as Ddi
+                  setDdi(novo)
+                  handleFieldChange('phone', novo === '55' ? formatarTelefone(formData.phone) : String(formData.phone || '').replace(/[()]/g, ''))
+                }}
+                className="px-3 py-3 border border-white/30 rounded-lg text-base bg-white text-gray-900"
+              >
+                {DDIS.map((codigo) => (
+                  <option key={codigo} value={codigo}>{tInt(`ddi.${codigo}`)}</option>
+                ))}
+              </select>
+              <input
+                type="tel"
+                name="phone"
+                value={formData.phone}
+                onChange={(e) => handleFieldChange('phone', ddi === '55'
+                  ? formatarTelefone(e.target.value)
+                  : e.target.value.replace(/[^\d\s+-]/g, ''))}
+                required={field.required}
+                placeholder={ddi === '55' ? field.placeholder : exemploDeTelefone(ddi)}
+                className="flex-1 min-w-0 px-4 py-3 border border-white/30 rounded-lg text-base focus:ring-2 focus:ring-primary focus:border-primary bg-white text-gray-900 placeholder-gray-500"
+              />
+            </div>
+          )
+        }
         return (
           <input
             type="tel"
@@ -547,7 +639,7 @@ export default function DynamicForm({
                 handleFieldChange(field.fieldName, formatted)
               }}
               required={field.required}
-              placeholder={semCpf ? '' : field.placeholder}
+              placeholder={semCpf ? (pais && !outroDoc ? PAISES_PADRAO[pais].exemploDocumento : '') : field.placeholder}
               maxLength={semCpf ? 40 : 14}
               className="w-full px-4 py-3 border border-white/30 rounded-lg text-base focus:ring-2 focus:ring-primary focus:border-primary bg-white text-gray-900 placeholder-gray-500"
             />
@@ -569,6 +661,64 @@ export default function DynamicForm({
         )
     }
   }
+
+  // Tipo e país do documento, usados pela marcação "não tenho CPF" e pela "tenho
+  // outro documento". `comCpf` só na segunda, onde o CPF não é o padrão.
+  const seletorDeTipo = (comCpf = false) => (
+    <div>
+      <label className="block text-sm font-medium text-white mb-2">
+        {t('docType')} <span className="text-red-400">*</span>
+      </label>
+      <select
+        value={docTipo}
+        onChange={(e) => {
+          const novo = e.target.value
+          // Entrar ou sair do CPF troca a regra do campo: o digitado não serve.
+          if (comCpf && (novo === 'CPF' || docTipo === 'CPF')) handleFieldChange('cpf', '')
+          if (comCpf) setSemCpf(novo !== 'CPF')
+          setDocTipo(novo)
+        }}
+        className="w-full px-4 py-3 border border-white/30 rounded-lg text-base bg-white text-gray-900"
+      >
+        <option value="PP">{t('docTypes.PP')}</option>
+        {comCpf && <option value="CPF">{tInt('cpf')}</option>}
+        <option value="DNI">{t('docTypes.DNI')}</option>
+        <option value="CI">{t('docTypes.CI')}</option>
+        <option value="OUTRO">{t('docTypes.OUTRO')}</option>
+      </select>
+    </div>
+  )
+
+  const seletorDePais = () => (
+    <div>
+      <label className="block text-sm font-medium text-white mb-2">
+        {t('docCountry')} <span className="text-red-400">*</span>
+      </label>
+      {/* ⚠️ NUNCA texto livre aqui. A primeira versão pedia 2
+          letras e truncava o que fosse digitado: quem escrevia
+          "Paraguay" gravava PA — que é o Panamá. O código sai
+          válido e errado, sem sinal nenhum, e o país é METADE
+          da chave de unicidade. Escolhe-se pelo NOME; o código
+          ISO viaja por trás. */}
+      <select
+        value={docPais}
+        onChange={(e) => setDocPais(e.target.value)}
+        className="w-full px-4 py-3 border border-white/30 rounded-lg text-base bg-white text-gray-900"
+      >
+        <option value="">{t('selectCountry')}</option>
+        <optgroup label={t('mostCommon')}>
+          {paisesDestaque(locale).map((pais) => (
+            <option key={pais.codigo} value={pais.codigo}>{pais.nome}</option>
+          ))}
+        </optgroup>
+        <optgroup label={t('allCountries')}>
+          {paisesRestantes(locale).map((pais) => (
+            <option key={pais.codigo} value={pais.codigo}>{pais.nome}</option>
+          ))}
+        </optgroup>
+      </select>
+    </div>
+  )
 
   if (loading) {
     return (
@@ -630,7 +780,10 @@ export default function DynamicForm({
                     <label className="block text-sm font-medium text-white mb-2">
                       {/* Rótulo honesto: marcada a opção, o campo deixa de ser
                           CPF e passar a chamá-lo assim seria o campo mentindo. */}
-                      {field.fieldName === 'cpf' && semCpf ? t('documentLabel') : field.label}
+                      {field.fieldName !== 'cpf' ? field.label
+                        : pais && !outroDoc ? tInt(`documento.${pais}`)
+                        : semCpf || (cpfReadOnly && paisPadraoDe(paisPadrao)) ? t('documentLabel')
+                        : field.label}
                       {field.required && <span className="text-red-400">*</span>}
                     </label>
                   )}
@@ -646,7 +799,35 @@ export default function DynamicForm({
                       unicidade junto do número — o mesmo DNI pode existir na
                       Argentina e no Paraguai, e sem o país os dois cadastros
                       virariam um só. */}
-                  {field.fieldName === 'cpf' && permiteDocumentoEstrangeiro && !cpfReadOnly && (
+                  {field.fieldName === 'cpf' && docDoPais && (
+                    <div className="mt-3">
+                      <label className="flex items-start gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          name="outroDocumento"
+                          checked={outroDoc}
+                          onChange={(e) => {
+                            const outro = e.target.checked
+                            setOutroDoc(outro)
+                            setDocTipo(outro ? 'PP' : docDoPais.tipo)
+                            setDocPais(outro ? '' : docDoPais.pais)
+                            setSemCpf(true)
+                            handleFieldChange('cpf', '')
+                          }}
+                          className="w-4 h-4 mt-0.5 rounded"
+                        />
+                        <span className="text-sm text-white/90">{tInt('outroDocumento')}</span>
+                      </label>
+                      {outroDoc && (
+                        <div className="grid grid-cols-2 gap-3 mt-3">
+                          {seletorDeTipo(true)}
+                          {semCpf && seletorDePais()}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {field.fieldName === 'cpf' && permiteDocumentoEstrangeiro && !cpfReadOnly && !docDoPais && (
                     <div className="mt-3">
                       <label className="flex items-start gap-2 cursor-pointer">
                         <input
@@ -670,49 +851,8 @@ export default function DynamicForm({
 
                       {semCpf && (
                         <div className="grid grid-cols-2 gap-3 mt-3">
-                          <div>
-                            <label className="block text-sm font-medium text-white mb-2">
-                              {t('docType')} <span className="text-red-400">*</span>
-                            </label>
-                            <select
-                              value={docTipo}
-                              onChange={(e) => setDocTipo(e.target.value)}
-                              className="w-full px-4 py-3 border border-white/30 rounded-lg text-base bg-white text-gray-900"
-                            >
-                              <option value="PP">{t('docTypes.PP')}</option>
-                              <option value="DNI">{t('docTypes.DNI')}</option>
-                              <option value="CI">{t('docTypes.CI')}</option>
-                              <option value="OUTRO">{t('docTypes.OUTRO')}</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-sm font-medium text-white mb-2">
-                              {t('docCountry')} <span className="text-red-400">*</span>
-                            </label>
-                            {/* ⚠️ NUNCA texto livre aqui. A primeira versão pedia 2
-                                letras e truncava o que fosse digitado: quem escrevia
-                                "Paraguay" gravava PA — que é o Panamá. O código sai
-                                válido e errado, sem sinal nenhum, e o país é METADE
-                                da chave de unicidade. Escolhe-se pelo NOME; o código
-                                ISO viaja por trás. */}
-                            <select
-                              value={docPais}
-                              onChange={(e) => setDocPais(e.target.value)}
-                              className="w-full px-4 py-3 border border-white/30 rounded-lg text-base bg-white text-gray-900"
-                            >
-                              <option value="">{t('selectCountry')}</option>
-                              <optgroup label={t('mostCommon')}>
-                                {paisesDestaque(locale).map((pais) => (
-                                  <option key={pais.codigo} value={pais.codigo}>{pais.nome}</option>
-                                ))}
-                              </optgroup>
-                              <optgroup label={t('allCountries')}>
-                                {paisesRestantes(locale).map((pais) => (
-                                  <option key={pais.codigo} value={pais.codigo}>{pais.nome}</option>
-                                ))}
-                              </optgroup>
-                            </select>
-                          </div>
+                          {seletorDeTipo()}
+                          {seletorDePais()}
                         </div>
                       )}
                     </div>

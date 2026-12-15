@@ -7,8 +7,9 @@ import { checkFaceSize, FACE_TOO_LARGE_MESSAGE } from '../../lib/face/size-limit
 import { faceMetricsForPrisma } from '../../lib/face/metrics'
 import { respostaCpfDuplicado } from '../../lib/participants/cpf-duplicado'
 // Terceira copia do isValidCPF vivia aqui. Agora e a mesma de todo mundo.
-import { isValidCPF } from '../../lib/participants/documento'
-import { digitosDoTelefone, erroDeTelefoneOpcional } from '../../lib/participants/telefone'
+import { eventoAceitaDocumentoEstrangeiro, resolverIdentidade } from '../../lib/participants/documento'
+import { paisPadraoDe } from '../../lib/participants/pais-evento'
+import { prepararTelefone } from '../../lib/participants/telefone-internacional'
 import { rateLimitOrReject } from '../../lib/rate-limit'
 import { onBecameEligible } from '../../lib/agent/sync-enqueue'
 import { resolveConsentStamp, ConsentVersionMismatch } from '../../lib/consent'
@@ -17,7 +18,11 @@ import { encryptDocuments } from '../../lib/documents'
 // Simplified validation schema
 const registrationSchema = Joi.object({
   name: Joi.string().min(2).max(100).required(),
+  // CPF, OU o número do documento quando `documentType` vem junto — só em evento
+  // com país padrão (ver o ponto de validação da identidade, abaixo).
   cpf: Joi.string().required(),
+  documentType: Joi.string().allow('', null).optional(),
+  documentCountry: Joi.string().allow('', null).optional(),
   email: Joi.string().email().allow('', null).optional(),
   // Formato do telefone: ver a checagem logo após o schema. Aqui só o tipo —
   // `min(10)` contava caracteres da máscara e respondia em inglês.
@@ -55,15 +60,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })
     }
 
-    const { name, cpf, email, phone, standCode, faceImage, faceData, consent, consentTermVersion, customData } = value
-
-    // Telefone: mesma regra do link do stand (lib/participants/telefone.ts).
-    // Vazio passa — o "obrigatório" é do formulário, por evento. Esta página é
-    // a pública: sem esta linha, o buraco continuaria aberto de um lado só.
-    const erroTelefone = erroDeTelefoneOpcional(phone)
-    if (erroTelefone) {
-      return res.status(400).json({ error: 'Invalid phone', message: erroTelefone })
-    }
+    const { name, cpf, documentType, documentCountry, email, phone, standCode, faceImage, faceData, consent, consentTermVersion, customData } = value
 
     // Get eventCode from customData if it exists, otherwise use default
     const eventCodeOrSlug = customData?.eventCode || customData?.evento || value.eventCode || 'MEGA-FEIRA-2025'
@@ -93,6 +90,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     console.log('✅ Event found:', event.name, '(ID:', event.id, ')')
+
+    const paisPadrao = paisPadraoDe(event.eventConfigs?.defaultCountry)
+
+    // Telefone: mesma regra do link do stand (lib/participants/telefone.ts).
+    // Vazio passa — o "obrigatório" é do formulário, por evento. Esta página é
+    // a pública: sem esta linha, o buraco continuaria aberto de um lado só.
+    // Vem depois do evento porque é ele que diz se +595/+54 valem.
+    const telefone = prepararTelefone(phone, paisPadrao !== null)
+    if (!telefone.ok) {
+      return res.status(400).json({ error: 'Invalid phone', message: telefone.mensagem })
+    }
 
     // Check if face capture is required for this event
     const requireFace = (event as any).eventConfigs?.requireFace !== false
@@ -164,17 +172,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     console.log('🏪 Final stand code:', finalStandCode)
 
-    // Clean CPF (não logar CPF: dado pessoal)
-    const cleanCPF = cpf.replace(/\D/g, '')
-
-    // Validate CPF
-    if (!isValidCPF(cleanCPF)) {
-      console.log('❌ Invalid CPF')
-      return res.status(400).json({ 
-        error: 'Invalid CPF',
-        message: 'CPF inválido'
-      })
+    // Identidade (não logar: dado pessoal). Mesma regra do link do stand, com UMA
+    // diferença: aqui o documento estrangeiro só vale em evento com país padrão.
+    // `allowForeignDocument` sozinho continua sendo só do link do stand — os
+    // eventos que já o usam têm a página pública exatamente como era.
+    const identidade = resolverIdentidade(
+      { cpf, documentType, documentCountry },
+      paisPadrao !== null && eventoAceitaDocumentoEstrangeiro(event.eventConfigs)
+    )
+    if (!identidade.ok) {
+      console.log('❌ Invalid identity:', identidade.error)
+      return res.status(400).json({ error: identidade.error, message: identidade.message })
     }
+    const cleanCPF = identidade.identidade
 
     // ── DUPLICIDADE: só cadastro ATIVO bloqueia ───────────────────────────────
     // Antes, qualquer linha do CPF no evento bloqueava — inclusive uma `removed`,
@@ -355,7 +365,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         name: name.trim(),
         cpf: cleanCPF,
         email: email || null,
-        phone: digitosDoTelefone(phone), // tira máscara, +55 e zero de discagem
+        documentType: identidade.documentType, // null = CPF
+        documentCountry: identidade.documentCountry,
+        phone: telefone.telefone, // BR: só dígitos, sem +55; estrangeiro: "+595..."
         eventId: event.id, // Use eventId from found event
         eventCode: event.code, // Keep eventCode for backward compatibility
         standId: standId, // Associate with stand if provided

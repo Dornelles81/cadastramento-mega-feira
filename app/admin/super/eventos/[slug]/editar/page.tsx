@@ -34,6 +34,7 @@ interface Event {
     requireDocuments?: boolean
     autoApprove?: boolean
     allowForeignDocument?: boolean
+    defaultCountry?: string | null
     standApprovalEnabled?: boolean
     enableCheckIn?: boolean
     enableQRCode?: boolean
@@ -76,6 +77,7 @@ export default function EditarEventoPage() {
     requireDocuments: false,
     autoApprove: false,
     allowForeignDocument: false,
+    defaultCountry: '', // '' = Brasil
     standApprovalEnabled: false,
     enableCheckIn: true,
     enableQRCode: true,
@@ -147,6 +149,7 @@ export default function EditarEventoPage() {
         requireDocuments: event.eventConfigs?.requireDocuments !== undefined ? event.eventConfigs.requireDocuments : false,
         autoApprove: event.eventConfigs?.autoApprove !== undefined ? event.eventConfigs.autoApprove : false,
         allowForeignDocument: event.eventConfigs?.allowForeignDocument === true,
+        defaultCountry: event.eventConfigs?.defaultCountry || '',
         standApprovalEnabled: event.eventConfigs?.standApprovalEnabled === true,
         enableCheckIn: event.eventConfigs?.enableCheckIn !== undefined ? event.eventConfigs.enableCheckIn : true,
         enableQRCode: event.eventConfigs?.enableQRCode !== undefined ? event.eventConfigs.enableQRCode : true,
@@ -620,6 +623,23 @@ export default function EditarEventoPage() {
                   <div className="text-sm text-gray-600">Cadastros são aprovados automaticamente</div>
                 </div>
               </label>
+
+              <div className="p-3 bg-gray-50 rounded-lg">
+                <label htmlFor="defaultCountry" className="block font-medium text-gray-800">País padrão do evento</label>
+                <p className="text-sm text-gray-600 mb-2">
+                  Paraguai: o cadastro abre em Cédula de Identidad, aceita outros documentos (CPF
+                  incluído) e o telefone permite +595, +54 e +55. Brasil: CPF e telefone com DDD.
+                </p>
+                <select
+                  id="defaultCountry"
+                  value={formData.defaultCountry}
+                  onChange={(e) => setFormData({ ...formData, defaultCountry: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900"
+                >
+                  <option value="">Brasil (padrão)</option>
+                  <option value="PY">Paraguai</option>
+                </select>
+              </div>
 
               <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
                 <input

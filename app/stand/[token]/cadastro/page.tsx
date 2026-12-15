@@ -1,3 +1,4 @@
+import { paisPadraoDe } from '../../../../lib/participants/pais-evento'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { prisma } from '../../../../lib/prisma'
@@ -120,7 +121,9 @@ export default async function StandCadastroPage({
             // Texto de conclusao proprio do evento (null = tela final padrao).
             standSuccessMessage: true,
             // Aceita cadastro sem CPF, com documento estrangeiro?
-            allowForeignDocument: true
+            allowForeignDocument: true,
+            // País padrão: documento e telefone do formulário (null = Brasil)
+            defaultCountry: true
           }
         })
       : Promise.resolve(null),
@@ -185,6 +188,7 @@ export default async function StandCadastroPage({
       }}
       standSuccessMessage={eventConfig?.standSuccessMessage ?? null}
       permiteDocumentoEstrangeiro={eventConfig?.allowForeignDocument === true}
+      paisPadrao={paisPadraoDe(eventConfig?.defaultCountry)}
     />
   )
 }

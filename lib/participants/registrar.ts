@@ -51,13 +51,11 @@ import { respostaCpfDuplicado } from './cpf-duplicado'
 // isValidCPF vinha de uma copia LOCAL deste arquivo. Ver documento.ts: eram
 // tres implementacoes, comparadas contra 616 entradas antes de unificar.
 import {
-  isValidCPF,
-  TIPOS_DOCUMENTO,
-  montarIdentidadeEstrangeira,
-  normalizarNumeroDocumento
+  eventoAceitaDocumentoEstrangeiro,
+  resolverIdentidade
 } from './documento'
-import { ehCodigoPaisValido } from './paises'
-import { digitosDoTelefone, erroDeTelefoneOpcional } from './telefone'
+import { paisPadraoDe } from './pais-evento'
+import { prepararTelefone } from './telefone-internacional'
 import { occupiedSlotsWhere } from '../stand-access/occupancy'
 import { onBecameEligible, enqueueFaceChange } from '../agent/sync-enqueue'
 import { resolveConsentStamp, ConsentVersionMismatch } from '../consent'
@@ -150,57 +148,15 @@ export async function registrarCredenciado(
   // ── IDENTIDADE: CPF ou documento estrangeiro ──────────────────────────────
   // O valor calculado aqui é o que o UNIQUE (eventId, cpf) protege, e é o mesmo
   // que a busca da portaria vai procurar. Ver lib/participants/documento.ts.
-  //
-  // O caminho do brasileiro é EXATAMENTE o de sempre: limpa e valida os dígitos
-  // verificadores. Sem `documentType`, nada muda — é o que garante que os
-  // eventos que não pediram estrangeiro não mudam de comportamento.
-  const querEstrangeiro = !!documentType
-  const eventoAceitaEstrangeiro = event.eventConfigs?.allowForeignDocument === true
-
-  if (querEstrangeiro && !eventoAceitaEstrangeiro) {
-    // Trava por evento: o formulário só oferece a marcação onde o interruptor
-    // está ligado, mas o servidor não confia nisso — a requisição é do cliente.
-    return { ok: false, recusa: { status: 400, body: {
-      error: 'Foreign document not allowed',
-      message: 'Este evento aceita apenas cadastro com CPF.'
-    } } }
+  // A regra vive lá (`resolverIdentidade`) e é a mesma da página pública.
+  const identidade = resolverIdentidade(
+    { cpf, documentType, documentCountry },
+    eventoAceitaDocumentoEstrangeiro(event.eventConfigs)
+  )
+  if (!identidade.ok) {
+    return { ok: false, recusa: { status: 400, body: { error: identidade.error, message: identidade.message } } }
   }
-
-  let identidade: string
-  if (querEstrangeiro) {
-    const tipo = String(documentType).toUpperCase()
-    if (!(TIPOS_DOCUMENTO as readonly string[]).includes(tipo)) {
-      return { ok: false, recusa: { status: 400, body: {
-        error: 'Invalid document type', message: 'Tipo de documento inválido.'
-      } } }
-    }
-    const pais = (documentCountry || '').replace(/[^A-Za-z]/g, '').toUpperCase()
-    // Confere contra a LISTA, não só o formato. "2 letras" aceitava PA para quem
-    // quis dizer Paraguai (PY) — código válido e errado, e o país é metade da
-    // chave de unicidade: o mesmo documento caberia duas vezes, e a portaria
-    // pediria à pessoa um país que ela não reconhece. O formulário já usa um
-    // seletor, mas a requisição vem do cliente e não merece confiança.
-    if (!ehCodigoPaisValido(pais)) {
-      return { ok: false, recusa: { status: 400, body: {
-        error: 'Invalid document country', message: 'Selecione o país do documento.'
-      } } }
-    }
-    const numero = normalizarNumeroDocumento(cpf)
-    if (numero.length < 4) {
-      // Não há formato validável — cada país tem o seu. O piso mínimo existe só
-      // para recusar campo em branco ou digitação acidental.
-      return { ok: false, recusa: { status: 400, body: {
-        error: 'Invalid document number', message: 'Número do documento inválido.'
-      } } }
-    }
-    identidade = montarIdentidadeEstrangeira({ tipo: tipo as any, pais, numero })
-  } else {
-    identidade = cpf.replace(/\D/g, '')
-    if (!isValidCPF(identidade)) {
-      return { ok: false, recusa: { status: 400, body: { error: 'Invalid CPF', message: 'CPF inválido' } } }
-    }
-  }
-  const cleanCPF = identidade
+  const cleanCPF = identidade.identidade
 
   // ── TELEFONE ──────────────────────────────────────────────────────────────
   // Vazio continua passando: o "obrigatório" é decisão do FORMULÁRIO, por evento
@@ -210,10 +166,10 @@ export async function registrarCredenciado(
   // antiga (`Joi.string().min(10)`) contava caracteres da máscara, aceitava
   // celular com um dígito faltando e recusava quem esqueceu o DDD — depois da
   // foto, em inglês, sem dizer o campo.
-  const erroTelefone = erroDeTelefoneOpcional(phone)
-  if (erroTelefone) {
+  const telefone = prepararTelefone(phone, paisPadraoDe(event.eventConfigs?.defaultCountry) !== null)
+  if (!telefone.ok) {
     return { ok: false, recusa: { status: 400, body: {
-      error: 'Invalid phone', message: erroTelefone
+      error: 'Invalid phone', message: telefone.mensagem
     } } }
   }
 
@@ -338,7 +294,7 @@ export async function registrarCredenciado(
     // `replace(/\D/g,'')` anterior guardava o que viesse — há registros de 13 a
     // 16 caracteres em produção, alguns com espaço e '+' (esses vieram do link
     // de edição, que não normaliza).
-    phone: digitosDoTelefone(phone),
+    phone: telefone.telefone,
     eventId: event.id,
     eventCode: event.code,
     standId,
@@ -358,10 +314,8 @@ export async function registrarCredenciado(
     customData: otherCustomData || {},
     // NULL para brasileiro — é o que distingue os dois mundos nas telas e no
     // relatório sem precisar reinterpretar o valor da identidade.
-    documentType: querEstrangeiro ? String(documentType).toUpperCase() : null,
-    documentCountry: querEstrangeiro
-      ? (documentCountry || '').replace(/[^A-Za-z]/g, '').toUpperCase()
-      : null
+    documentType: identidade.documentType,
+    documentCountry: identidade.documentCountry
   }
 
   // ── Reserva de vaga (caminho quente) ───────────────────────────────

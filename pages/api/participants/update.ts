@@ -4,7 +4,8 @@ import { prepararFotoNova, propagarFotoNova } from '../../../lib/participants/fo
 import { rateLimitOrReject, getClientIp } from '../../../lib/rate-limit'
 import { validateEditToken, auditSelfUpdate } from '../../../lib/participant-edit/validate'
 import { encryptDocuments } from '../../../lib/documents'
-import { digitosDoTelefone, erroDeTelefoneOpcional } from '../../../lib/participants/telefone'
+import { paisPadraoDe } from '../../../lib/participants/pais-evento'
+import { lerTelefoneEstrangeiro, prepararTelefone } from '../../../lib/participants/telefone-internacional'
 
 /**
  * POST /api/participants/update
@@ -39,7 +40,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // participantId SÓ do token; o `id` do body é ignorado de propósito
     const participantId = access.participant.id
 
-    const existing = await prisma.participant.findUnique({ where: { id: participantId } })
+    const existing = await prisma.participant.findUnique({
+      where: { id: participantId },
+      include: { event: { select: { eventConfigs: { select: { defaultCountry: true } } } } }
+    })
     if (!existing) {
       return res.status(404).json({ error: 'Participant not found' })
     }
@@ -52,11 +56,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // sem normalizar. É dele que vêm os registros com '+' e espaço no banco,
       // e era o último lugar onde o formato podia entrar torto depois de a
       // correção fechar o cadastro. Mesma regra dos outros dois caminhos.
-      const erroTelefone = erroDeTelefoneOpcional(phone)
-      if (erroTelefone) {
-        return res.status(400).json({ error: 'Invalid phone', message: erroTelefone })
+      // Código do país vale se o evento tem país padrão — ou se o telefone já
+      // gravado é estrangeiro, para a pessoa não ficar presa caso o evento
+      // volte a "Brasil" depois do cadastro dela.
+      const aceitaExterior =
+        paisPadraoDe(existing.event?.eventConfigs?.defaultCountry) !== null ||
+        lerTelefoneEstrangeiro(existing.phone) !== null
+      const telefone = prepararTelefone(phone, aceitaExterior)
+      if (!telefone.ok) {
+        return res.status(400).json({ error: 'Invalid phone', message: telefone.mensagem })
       }
-      updateData.phone = digitosDoTelefone(phone)
+      updateData.phone = telefone.telefone
     }
 
     // Foto: cifrada, com barreira de tamanho, faceVersion e métricas da captura

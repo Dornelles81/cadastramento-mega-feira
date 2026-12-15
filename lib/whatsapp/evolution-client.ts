@@ -4,6 +4,8 @@
  * https://doc.evolution-api.com/
  */
 
+import { numeroWhatsAppEstrangeiro } from '../participants/telefone-internacional'
+
 interface EvolutionConfig {
   baseUrl: string
   apiKey: string
@@ -47,6 +49,10 @@ export class EvolutionClient {
    * Remove caracteres especiais e adiciona codigo do pais se necessario
    */
   private formatPhone(phone: string): string {
+    // Telefone gravado com codigo de outro pais (+595/+54): usa o dele
+    const estrangeiro = numeroWhatsAppEstrangeiro(phone)
+    if (estrangeiro) return estrangeiro
+
     // Remove tudo que nao for digito
     let cleaned = phone.replace(/\D/g, '')
 
