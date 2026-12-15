@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 /**
  * Botão de reativar, no painel do gestor.
@@ -20,16 +21,12 @@ export default function ReativarCredenciadoButton({
   participantId: string
   participantName: string
 }) {
+  const t = useTranslations('StandAcoes')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   const reativar = async () => {
-    const ok = window.confirm(
-      `Trazer ${participantName} de volta para a equipe?\n\n` +
-      'Isso ocupa uma vaga do stand.\n\n' +
-      'ATENÇÃO: a foto foi apagada na exclusão. A pessoa vai precisar tirar uma ' +
-      'foto nova antes de conseguir entrar no evento.'
-    )
+    const ok = window.confirm(t('reativar.confirmar', { nome: participantName }))
     if (!ok) return
 
     setEnviando(true)
@@ -42,13 +39,13 @@ export default function ReativarCredenciadoButton({
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) {
-        setErro(j.message || j.error || 'Não foi possível reativar.')
+        setErro(j.message || j.error || t('reativar.erro'))
         return
       }
       // Recarrega: a lista é renderizada no servidor.
       window.location.reload()
     } catch (e: any) {
-      setErro(e?.message ?? 'Falha de conexão.')
+      setErro(e?.message ?? t('falhaConexao'))
     } finally {
       setEnviando(false)
     }
@@ -62,7 +59,7 @@ export default function ReativarCredenciadoButton({
         disabled={enviando}
         className="px-3 py-1.5 text-sm rounded-lg border border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap"
       >
-        {enviando ? 'Reativando...' : '↩ Trazer de volta'}
+        {enviando ? t('reativar.enviando') : t('reativar.botao')}
       </button>
       {erro && <p className="text-xs text-red-600 max-w-[16rem] text-right">{erro}</p>}
     </div>

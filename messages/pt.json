@@ -262,5 +262,247 @@
       "595": "Telefone do Paraguai inválido. Ex.: 981 123456",
       "54": "Telefone da Argentina inválido. Informe área e número, sem 0 e sem 15. Ex.: 9 11 2345-6789"
     }
+  },
+  "Stand": {
+    "meta": {
+      "painel": "Painel do Stand — Mega Credenciamento",
+      "ajuda": "Como funciona — Mega Credenciamento",
+      "cadastro": "Cadastro de Credenciado — Mega Credenciamento"
+    },
+    "muitasTentativas": {
+      "titulo": "Muitas tentativas",
+      "texto": "Aguarde alguns instantes e tente novamente."
+    },
+    "linkInvalido": {
+      "titulo": "Link inválido ou expirado",
+      "texto": "Este link de acesso não é válido. Contate a organização do evento para receber um novo link."
+    },
+    "rodape": "Este painel é exclusivo do seu stand. Em caso de dúvidas, contate a organização do evento.",
+    "voltarPainel": "Voltar ao painel do stand",
+    "comoFunciona": "❓ Como funciona",
+    "ocupacao": {
+      "titulo": "Ocupação",
+      "vagas": "/ {limite} vagas",
+      "ativos": "{n} {count, plural, =1 {ativo} other {ativos}}",
+      "liberando": "· {n} {count, plural, =1 {vaga} other {vagas}} liberando às {quando}",
+      "disponiveis": "· {n} {count, plural, =1 {disponível} other {disponíveis}}",
+      "semVagas": "Stand sem vagas disponíveis no momento. Próxima liberação: {quando}.",
+      "lotado": "Stand lotado — para liberar uma vaga, exclua um credenciado.",
+      "substituicoes": "Substituições: {usadas} de {limite}",
+      "cotaEsgotada": " — cota esgotada; novas trocas devem ser solicitadas à organização"
+    },
+    "paraCadastrar": "<strong>Para cadastrar sua equipe</strong>, use o <em>link de cadastro</em> do stand, fornecido pela organização. Ele pode ser repassado a todos que precisam de credencial.",
+    "avisoLinkGestao": "Este link, o de gestão, é só seu: acompanha quem já se credenciou e permite excluir. Não o compartilhe com a equipe.",
+    "lista": {
+      "titulo": "Credenciados ({n})",
+      "refazerFotos": "{count, plural, =1 {1 foto precisa ser refeita} other {{n} fotos precisam ser refeitas}}",
+      "refazerFotosTexto": "As marcadas abaixo podem não ser reconhecidas na entrada do evento. Toque na foto para vê-la inteira e conferir. Para trocar, peça à pessoa uma nova captura ou fale com a organização.",
+      "vazia": "Nenhum credenciado cadastrado ainda.",
+      "vaziaTexto": "Compartilhe o <strong>link de cadastro</strong> do stand com sua equipe — não este, que é o seu link de gestão.",
+      "fotoNova": "⚠ Precisa de foto nova — rosto não confirmado",
+      "fotoFraca": "⚠ Foto fraca — rosto ficou pequeno"
+    },
+    "status": {
+      "approved": "Aprovado",
+      "rejected": "Rejeitado — não entra no evento",
+      "pending": "Aguardando aprovação"
+    },
+    "removidos": {
+      "titulo": "Retirados da equipe ({n})",
+      "texto": "Estas pessoas saíram da equipe. O CPF delas continua reservado neste evento — se alguma precisar voltar, use “Trazer de volta”.",
+      "saiu": "Saiu em {data}",
+      "fotoMantida": "foto mantida",
+      "fotoNova": "precisará de foto nova",
+      "travado": "Usou a credencial hoje. Liberado a partir de {quando}.",
+      "voltar": "Para voltar à equipe, esta pessoa se cadastra de novo pelo link de cadastro do stand, com uma foto nova."
+    }
+  },
+  "StandAcoes": {
+    "aprovar": "Aprovar",
+    "aprovando": "Aprovando...",
+    "falarOrganizacao": "Falar com a organização",
+    "naoConcluiu": "Não foi possível concluir.",
+    "falhaConexao": "Falha de conexão.",
+    "fotoNaoValidada": "A foto de {nome} não foi validada pelo detector: há risco real de a credencial não abrir a catraca no dia. O ideal é pedir uma foto nova. Se ainda assim quiser aprovar, confirme.",
+    "fotoNaoValidadaOpcoes": "OK = aprovar mesmo assim.\nCancelar = não aprovar agora (recomendado: peça uma foto nova).",
+    "foto": {
+      "ver": "Ver foto em tamanho maior",
+      "verDe": "Ver foto de {nome} em tamanho maior",
+      "de": "Foto de {nome}",
+      "fechar": "Fechar",
+      "naoValidada": "Esta foto não passou pela validação automática de rosto. Confira se a pessoa aparece de frente, com o rosto inteiro e bem iluminado.",
+      "medidaBaixa": "O rosto ficou pequeno nesta foto. Uma nova captura, mais perto, tende a funcionar melhor no terminal."
+    },
+    "reativar": {
+      "confirmar": "Trazer {nome} de volta para a equipe?\n\nIsso ocupa uma vaga do stand.\n\nATENÇÃO: a foto foi apagada na exclusão. A pessoa vai precisar tirar uma foto nova antes de conseguir entrar no evento.",
+      "erro": "Não foi possível reativar.",
+      "enviando": "Reativando...",
+      "botao": "↩ Trazer de volta"
+    },
+    "retirar": {
+      "botao": "Retirar da equipe",
+      "cotaTitulo": "Cota de substituições esgotada",
+      "cotaAviso": "A cota de substituições do stand foi atingida. Novas trocas devem ser solicitadas à organização do evento.",
+      "pergunta": "Retirar <strong>{nome}</strong> da equipe do stand?",
+      "vaga": "A <strong>vaga é liberada</strong> para outra pessoa.",
+      "foto": "A <strong>foto é apagada</strong> e não tem como recuperar.",
+      "voltar": "Se precisar voltar, a pessoa <strong>se cadastra de novo pelo link de cadastro do stand</strong>, com uma foto nova — e precisa ser aprovada outra vez.",
+      "comCheckin": "⚠️ Este participante já acessou o evento hoje. A exclusão será efetivada agora, mas a vaga só estará disponível para novo cadastro a partir das <strong>{quando}</strong>.",
+      "semCheckin": "A vaga ficará disponível imediatamente para novo cadastro.",
+      "motivo": "Motivo (opcional)",
+      "motivoExemplo": "Ex.: substituição de membro da equipe",
+      "cancelar": "Cancelar",
+      "confirmar": "Confirmar",
+      "enviando": "Retirando...",
+      "erro": "Não foi possível retirar da equipe",
+      "erroConexao": "Erro de conexão. Tente novamente.",
+      "feitoComBloqueio": "Credenciado removido. Como ele já acessou o evento hoje, a vaga só estará disponível para novo cadastro a partir das {quando}."
+    }
+  },
+  "StandAjuda": {
+    "titulo": "Como funciona o credenciamento do seu stand",
+    "link": {
+      "titulo": "Seu link é a chave",
+      "p1": "O link que você recebeu por e-mail dá acesso só ao <strong>seu</strong> stand — ninguém vê os dados de outro expositor, e você não vê os dos demais. Guarde bem e compartilhe apenas com pessoas de confiança da sua equipe: quem tem o link consegue cadastrar e excluir participantes do stand.",
+      "p2": "Perdeu o link ou acha que ele vazou? Fale com a organização — a gente revoga o antigo e envia um novo na hora."
+    },
+    "equipe": {
+      "titulo": "Cadastrando sua equipe",
+      "p1": "Toque em <strong>Cadastrar credenciado</strong> ou encaminhe o link para a própria pessoa se cadastrar pelo celular dela. O cadastro pede os dados pessoais e uma foto do rosto — é ela que libera a entrada nas catracas com reconhecimento facial, então capricha: rosto de frente, sem boné e sem óculos escuros, em lugar iluminado."
+    },
+    "vagas": {
+      "titulo": "Acompanhando as vagas",
+      "p1": "O painel mostra em tempo real quantas vagas estão ocupadas e quem está cadastrado. O número de vagas do seu stand é o contratado com a organização do evento."
+    },
+    "troca": {
+      "titulo": "Trocando alguém da equipe",
+      "p1": "Precisou substituir uma pessoa? Toque em <strong>Excluir</strong> ao lado do nome, confirme, e a vaga abre para um novo cadastro. A pessoa excluída perde o acesso ao evento imediatamente e os dados da foto dela são apagados do sistema.",
+      "p2": "<strong>Atenção à regra da troca:</strong> se a pessoa excluída <strong>já entrou no evento naquele dia</strong>, a vaga só fica disponível para um novo cadastro <strong>a partir das {hora}h da manhã do dia seguinte</strong>. Se ela ainda não tinha acessado no dia, a vaga libera na hora. O próprio painel avisa qual é o caso antes de você confirmar a exclusão.",
+      "porque": "Por que essa regra existe? As credenciais do stand são pessoais e servem para a equipe que trabalha nele. A regra garante que cada vaga corresponda a uma pessoa por dia, como previsto no contrato do evento."
+    },
+    "limite": {
+      "titulo": "Limite de trocas",
+      "p1": "Durante o evento, seu stand tem direito a <strong>{total} substituições</strong> no total (o contador aparece no painel). Precisando de mais, fale com a organização."
+    },
+    "privacidade": {
+      "titulo": "Privacidade e segurança",
+      "p1": "Todos os cadastros, acessos e exclusões ficam registrados. As fotos faciais são armazenadas criptografadas e apagadas automaticamente após o evento, conforme a LGPD. Ao excluir alguém, os dados sensíveis dele são removidos na hora."
+    },
+    "ajuda": {
+      "titulo": "Precisa de ajuda?",
+      "p1": "Fale com a organização do evento pelos canais informados no seu e-mail de credenciamento."
+    }
+  },
+  "StandCadastro": {
+    "linkErrado": {
+      "titulo": "Este link não faz cadastro",
+      "p1": "Você está com o <strong>link de gestão</strong> do stand {stand}, usado para acompanhar a equipe já credenciada.",
+      "p2": "Para se cadastrar, peça à organização o <strong>link de cadastro</strong> — é ele que deve ser compartilhado com quem vai se credenciar."
+    },
+    "lotado": {
+      "semVagas": "Sem Vagas no Momento",
+      "titulo": "Stand Lotado",
+      "comLiberacao": "O stand <strong>{stand}</strong> está sem vagas disponíveis no momento. Próxima liberação: <strong>{quando}</strong>.",
+      "semLiberacao": "O stand <strong>{stand}</strong> atingiu o limite de {limite} credenciados. Fale com o responsável do stand para liberar uma vaga.",
+      "entenda": "Entenda como funcionam as vagas e as trocas"
+    },
+    "resumoDados": "Para emitir sua credencial coletamos <strong>nome, CPF, contato e foto facial</strong> (reconhecimento biométrico no acesso ao evento). Os dados são criptografados, usados apenas para o controle de acesso e excluídos automaticamente após o evento, conforme a LGPD (Lei 13.709/2018). Você pode solicitar a exclusão a qualquer momento à organização.",
+    "aceite": "Li e aceito o tratamento dos meus dados pessoais e biométricos para credenciamento e controle de acesso ao evento",
+    "lerTermo": "Ler termo completo",
+    "termoTitulo": "Termo de Consentimento",
+    "termoVersaoCurta": "Termo v{versao}",
+    "termoVersao": "Versão {versao}",
+    "entendi": "Entendi",
+    "aceitarContinuar": "Aceitar e Continuar →",
+    "marqueACaixa": "Marque a caixa acima para continuar",
+    "erroServidor": "Erro no servidor ({status})",
+    "erroCadastro": "Erro no cadastro: {mensagem}",
+    "erroConexao": "Erro de conexão. Verifique sua internet e tente novamente.",
+    "fotoMantida": "📸 Sua foto foi mantida — corrija os dados e continue.",
+    "tirarOutra": "Tirar outra",
+    "enviando": "Enviando cadastro...",
+    "fotoTitulo": "Foto para Credencial",
+    "fotoTexto": "Posicione seu rosto e tire a foto",
+    "sucesso": {
+      "titulo": "Cadastro Realizado!",
+      "texto": "Olá, <nome>{pessoa}</nome>!<br></br>Seu cadastro no stand <strong>{stand}</strong> foi concluído.",
+      "faltaPasso": "Falta um passo",
+      "porGestor": "O <strong>responsável do seu stand</strong> ainda precisa aprovar o seu cadastro para o acesso valer no dia do evento.",
+      "porOrganizacao": "A <strong>organização</strong> ainda precisa aprovar o seu cadastro para o acesso valer no dia do evento.",
+      "nadaMais": "Você não precisa fazer mais nada agora."
+    },
+    "outraPessoa": "Cadastrar outra pessoa",
+    "modoBalcao": "Modo balcão — operado pela organização"
+  },
+  "StandLinks": {
+    "wa": {
+      "gestao": "Olá! {wave} Aqui é a organização do {evento}.\nVocê foi definido(a) como responsável pelo stand {stand}. {tent}\n{key} Este é o seu link de gestão — com ele você acompanha, aprova {check} e gerencia as credenciais da sua equipe:\n{point} {link}\n{warn} Importante: este link é exclusivo do responsável. Ele permite excluir participantes, então NÃO compartilhe com a sua equipe. {lock}\n{people} Para as pessoas com direito à credencial se cadastrarem, use o link de cadastro (enviado à parte).\nQualquer dúvida, é só falar com a organização. {smile}",
+      "prazo": "{clock} Recomendamos fazer o cadastro até {prazo} — assim sua credencial já estará pronta na chegada.\n\n",
+      "cadastro": "Olá! {wave} Aqui é a organização do evento {evento}.\n\nVocê vai participar e precisa da sua credencial de acesso. {clipboard}\n\nFaça seu cadastro pelo link abaixo: preencha seus dados e tire uma foto {camera}. A credencial é gerada automaticamente.\n\n{linhaPrazo}{mobile} Melhor abrir no navegador do celular (Chrome ou Safari).\n\n{elo} {link}\n\nQualquer dúvida, fale com a organização. {hands}"
+    },
+    "confirmar": {
+      "gerar": {
+        "register": "Já existe um link de CADASTRO ativo. Gerar um novo invalida o atual — quem tiver o link antigo perde o acesso. Continuar?",
+        "manage": "Já existe um link de GESTÃO ativo. Gerar um novo invalida o atual — o responsável perde o acesso pelo link antigo. Continuar?"
+      },
+      "reenviarEmail": "Reenviar o link de GESTÃO para {email}? O link de gestão atual será invalidado.",
+      "enviarEmail": "Gerar e enviar o link de GESTÃO para {email}?",
+      "revogar": {
+        "register": "Revogar o link de CADASTRO do stand {stand}? Quem tiver o link não conseguirá mais inscrever.",
+        "manage": "Revogar o link de GESTÃO do stand {stand}? O responsável perderá o acesso ao painel até um novo link ser gerado."
+      },
+      "compartilharGestao": "Este link permite EXCLUIR participantes. Envie APENAS ao responsável do stand, nunca à equipe. Continuar?"
+    },
+    "erro": {
+      "gerar": "Erro ao gerar link",
+      "email": "Erro ao enviar link por e-mail",
+      "revogar": "Erro ao revogar link",
+      "copiar": "Não foi possível copiar automaticamente. Selecione o link e copie manualmente."
+    },
+    "emailEnviado": "✅ Link de gestão enviado para {email}",
+    "resumo": {
+      "cadastroAtivo": "Link de cadastro ativo",
+      "semCadastro": "Sem link de cadastro",
+      "cadastro": "Cadastro",
+      "gestaoAtivo": "Link de gestão ativo",
+      "semGestao": "Sem link de gestão",
+      "gestao": "Gestão",
+      "gerenciar": "Gerenciar links"
+    },
+    "titulo": "Links de acesso do stand",
+    "fechar": "Fechar",
+    "cadastro": {
+      "titulo": "Link de Cadastro",
+      "selo": "Compartilhável",
+      "descricao": "Pode compartilhar com a equipe. Só inscreve participantes — não vê a lista de credenciados, nem fotos/CPF, e não exclui ninguém.",
+      "whatsapp": "{phone} Compartilhar por WhatsApp — Cadastro da equipe"
+    },
+    "gestao": {
+      "titulo": "Link de Gestão",
+      "selo": "Restrito",
+      "descricao": "Uso exclusivo do responsável. Vê a lista de credenciados (com fotos/CPF) e pode EXCLUIR membros.",
+      "aviso": "NÃO compartilhe este link. Quem o tiver poderá ver os dados pessoais dos credenciados e excluí-los.",
+      "whatsapp": "{lock} Enviar SÓ ao responsável (WhatsApp) — Gestão"
+    },
+    "cartao": {
+      "ativo": "● Ativo",
+      "semLink": "○ Sem link",
+      "geradoEm": "Gerado em {data}",
+      "ultimoUso": "Último uso em {data}",
+      "naoUtilizado": "Ainda não utilizado",
+      "copiado": "✓ Copiado",
+      "copiar": "Copiar",
+      "soAgora": "disponível só agora; pra reenviar, gere outro",
+      "umaVez": "Mostrado uma única vez — o link não fica salvo. Se precisar dele de novo, gere outro (o atual será invalidado).",
+      "processando": "Processando...",
+      "regenerar": "Regenerar",
+      "gerar": "Gerar link",
+      "revogar": "Revogar",
+      "emailFalta": "Cadastre o e-mail do responsável para enviar por e-mail",
+      "emailPara": "Enviar para {email}",
+      "emailEnviando": "Enviando...",
+      "emailEnviar": "✉ Enviar por e-mail",
+      "semEmail": "Sem e-mail de responsável cadastrado — edite o stand para habilitar o envio por e-mail."
+    }
   }
 }

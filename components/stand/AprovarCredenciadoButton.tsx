@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 type Status = 'pending' | 'approved' | 'rejected'
 
@@ -47,6 +48,7 @@ export default function AprovarCredenciadoButton({
   participantName: string
   status: Status
 }) {
+  const t = useTranslations('StandAcoes')
   const [enviando, setEnviando] = useState<'approve' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -64,9 +66,8 @@ export default function AprovarCredenciadoButton({
       // 428: o servidor exige a confirmação da foto não validada.
       if (r.status === 428 && j?.precisaConfirmar === 'foto-nao-validada') {
         const insistir = window.confirm(
-          `${j.message}\n\n` +
-          'OK = aprovar mesmo assim.\n' +
-          'Cancelar = não aprovar agora (recomendado: peça uma foto nova).'
+          // Mesmo texto que a API devolve em j.message, aqui no idioma da tela.
+          `${t('fotoNaoValidada', { nome: participantName })}\n\n${t('fotoNaoValidadaOpcoes')}`
         )
         if (!insistir) return
         await enviar(acao, true)
@@ -74,12 +75,12 @@ export default function AprovarCredenciadoButton({
       }
 
       if (!r.ok) {
-        setErro(j.message || j.error || 'Não foi possível concluir.')
+        setErro(j.message || j.error || t('naoConcluiu'))
         return
       }
       window.location.reload()
     } catch (e: any) {
-      setErro(e?.message ?? 'Falha de conexão.')
+      setErro(e?.message ?? t('falhaConexao'))
     } finally {
       setEnviando(null)
     }
@@ -111,11 +112,11 @@ export default function AprovarCredenciadoButton({
             disabled={ocupado}
             className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
           >
-            {enviando === 'approve' ? 'Aprovando...' : 'Aprovar'}
+            {enviando === 'approve' ? t('aprovando') : t('aprovar')}
           </button>
         )}
         {status === 'rejected' && (
-          <span className="text-xs text-red-700">Falar com a organização</span>
+          <span className="text-xs text-red-700">{t('falarOrganizacao')}</span>
         )}
       </div>
       {erro && <p className="text-xs text-red-600 max-w-[16rem] text-right">{erro}</p>}

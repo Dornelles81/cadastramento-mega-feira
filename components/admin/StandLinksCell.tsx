@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { isLocale, LOCALE_PADRAO, TAG_FORMATACAO } from '../../i18n/config';
 
 /**
  * Célula + modal de gestão dos links de acesso do stand por SCOPE (Fatia 6).
@@ -22,6 +24,7 @@ import { useState } from 'react';
  */
 
 type Scope = 'register' | 'manage';
+type Tradutor = ReturnType<typeof useTranslations>;
 
 // Campos do stand consumidos por esta célula. As páginas passam o objeto Stand
 // inteiro (tipagem estrutural — basta conter estes campos).
@@ -51,11 +54,11 @@ interface StandLinksCellProps {
   registrationDeadline?: string | null;
 }
 
-function formatDateTime(value?: string | null): string | null {
+function formatDateTime(locale: string, value?: string | null): string | null {
   if (!value) return null;
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return d.toLocaleString(TAG_FORMATACAO[isLocale(locale) ? locale : LOCALE_PADRAO], { dateStyle: 'short', timeStyle: 'short' });
 }
 
 /* ===================== WhatsApp (dois comunicados, ambos pro GESTOR) =====================
@@ -88,15 +91,10 @@ const WA_EMOJI = {
   clock: String.fromCodePoint(0x23f0),        // despertador (prazo recomendado)
 };
 
-function waTextGestao(evento: string, stand: string, link: string): string {
-  const e = WA_EMOJI;
-  return `Olá! ${e.wave} Aqui é a organização do ${evento}.
-Você foi definido(a) como responsável pelo stand ${stand}. ${e.tent}
-${e.key} Este é o seu link de gestão — com ele você acompanha, aprova ${e.check} e gerencia as credenciais da sua equipe:
-${e.point} ${link}
-${e.warn} Importante: este link é exclusivo do responsável. Ele permite excluir participantes, então NÃO compartilhe com a sua equipe. ${e.lock}
-${e.people} Para as pessoas com direito à credencial se cadastrarem, use o link de cadastro (enviado à parte).
-Qualquer dúvida, é só falar com a organização. ${e.smile}`;
+// Os textos estão em messages/<idioma>.json (StandLinks.wa). Os emojis entram como
+// variáveis, e não escritos na mensagem, pelo motivo acima.
+function waTextGestao(t: Tradutor, evento: string, stand: string, link: string): string {
+  return t('wa.gestao', { ...WA_EMOJI, evento, stand, link });
 }
 
 /**
@@ -116,22 +114,11 @@ Qualquer dúvida, é só falar com a organização. ${e.smile}`;
  * evento (ver lib/event/registration-deadline.ts). Sem prazo resolvido, a linha
  * simplesmente não sai.
  */
-function waTextCadastro(evento: string, link: string, prazo?: string | null): string {
-  const e = WA_EMOJI;
-  const linhaPrazo = prazo
-    ? `${e.clock} Recomendamos fazer o cadastro até ${prazo} — assim sua credencial já estará pronta na chegada.\n\n`
-    : '';
-  return `Olá! ${e.wave} Aqui é a organização do evento ${evento}.
-
-Você vai participar e precisa da sua credencial de acesso. ${e.clipboard}
-
-Faça seu cadastro pelo link abaixo: preencha seus dados e tire uma foto ${e.camera}. A credencial é gerada automaticamente.
-
-${linhaPrazo}${e.mobile} Melhor abrir no navegador do celular (Chrome ou Safari).
-
-${e.link} ${link}
-
-Qualquer dúvida, fale com a organização. ${e.hands}`;
+function waTextCadastro(t: Tradutor, evento: string, link: string, prazo?: string | null): string {
+  // Dois links: `link` é o endereço; o emoji de corrente vai em `elo`.
+  const { link: elo, ...e } = WA_EMOJI;
+  const linhaPrazo = prazo ? t('wa.prazo', { clock: e.clock, prazo }) : '';
+  return t('wa.cadastro', { ...e, elo, evento, link, linhaPrazo });
 }
 
 // DDDs válidos no Brasil — pega typos (ex.: "58" não existe) e manda pro fallback.
@@ -176,6 +163,8 @@ export default function StandLinksCell({
   eventName,
   registrationDeadline,
 }: StandLinksCellProps) {
+  const t = useTranslations('StandLinks');
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   // Link em claro retornado pela última geração, por scope (some ao fechar o modal).
   const [generated, setGenerated] = useState<{ register?: string; manage?: string }>({});
@@ -199,11 +188,7 @@ export default function StandLinksCell({
 
   const handleGenerate = async (scope: Scope) => {
     if (hasLink(scope)) {
-      const ok = confirm(
-        scope === 'register'
-          ? 'Já existe um link de CADASTRO ativo. Gerar um novo invalida o atual — quem tiver o link antigo perde o acesso. Continuar?'
-          : 'Já existe um link de GESTÃO ativo. Gerar um novo invalida o atual — o responsável perde o acesso pelo link antigo. Continuar?'
-      );
+      const ok = confirm(t(`confirmar.gerar.${scope}`));
       if (!ok) return;
     }
 
@@ -221,11 +206,11 @@ export default function StandLinksCell({
         setCopiedScope(null);
         onChanged();
       } else {
-        alert(data.error || 'Erro ao gerar link');
+        alert(data.error || t('erro.gerar'));
       }
     } catch (error) {
       console.error('Error generating access link:', error);
-      alert('Erro ao gerar link');
+      alert(t('erro.gerar'));
     } finally {
       setBusyScope(null);
     }
@@ -236,8 +221,8 @@ export default function StandLinksCell({
     if (
       !confirm(
         hasLink('manage')
-          ? `Reenviar o link de GESTÃO para ${stand.responsibleEmail}? O link de gestão atual será invalidado.`
-          : `Gerar e enviar o link de GESTÃO para ${stand.responsibleEmail}?`
+          ? t('confirmar.reenviarEmail', { email: stand.responsibleEmail })
+          : t('confirmar.enviarEmail', { email: stand.responsibleEmail })
       )
     )
       return;
@@ -251,16 +236,16 @@ export default function StandLinksCell({
       });
       const data = await response.json();
       if (response.ok) {
-        alert(`✅ Link de gestão enviado para ${data.sentTo}`);
+        alert(t('emailEnviado', { email: data.sentTo }));
         // O e-mail também regenera o token; o link em claro não é exibido aqui.
         setGenerated((prev) => ({ ...prev, manage: undefined }));
         onChanged();
       } else {
-        alert(data.error || 'Erro ao enviar link por e-mail');
+        alert(data.error || t('erro.email'));
       }
     } catch (error) {
       console.error('Error sending access link:', error);
-      alert('Erro ao enviar link por e-mail');
+      alert(t('erro.email'));
     } finally {
       setEmailingScope(null);
     }
@@ -268,11 +253,7 @@ export default function StandLinksCell({
 
   const handleRevoke = async (scope: Scope) => {
     if (
-      !confirm(
-        scope === 'register'
-          ? `Revogar o link de CADASTRO do stand ${stand.name}? Quem tiver o link não conseguirá mais inscrever.`
-          : `Revogar o link de GESTÃO do stand ${stand.name}? O responsável perderá o acesso ao painel até um novo link ser gerado.`
-      )
+      !confirm(t(`confirmar.revogar.${scope}`, { stand: stand.name }))
     )
       return;
 
@@ -288,11 +269,11 @@ export default function StandLinksCell({
         setGenerated((prev) => ({ ...prev, [scope]: undefined }));
         onChanged();
       } else {
-        alert(data.error || 'Erro ao revogar link');
+        alert(data.error || t('erro.revogar'));
       }
     } catch (error) {
       console.error('Error revoking access link:', error);
-      alert('Erro ao revogar link');
+      alert(t('erro.revogar'));
     } finally {
       setBusyScope(null);
     }
@@ -318,7 +299,7 @@ export default function StandLinksCell({
       setTimeout(() => setCopiedScope((s) => (s === scope ? null : s)), 2000);
     } catch (error) {
       console.error('Error copying link:', error);
-      alert('Não foi possível copiar automaticamente. Selecione o link e copie manualmente.');
+      alert(t('erro.copiar'));
     }
   };
 
@@ -327,7 +308,7 @@ export default function StandLinksCell({
   const shareRegisterWhatsApp = (generatedLink: string) => {
     if (!eventName) return;
     openWhatsApp(
-      waTextCadastro(eventName, `${generatedLink}/cadastro`, registrationDeadline),
+      waTextCadastro(t, eventName, `${generatedLink}/cadastro`, registrationDeadline),
       stand.responsiblePhone
     );
   };
@@ -337,12 +318,10 @@ export default function StandLinksCell({
   const shareManageWhatsApp = (generatedLink: string) => {
     if (!eventName) return;
     if (
-      !confirm(
-        'Este link permite EXCLUIR participantes. Envie APENAS ao responsável do stand, nunca à equipe. Continuar?'
-      )
+      !confirm(t('confirmar.compartilharGestao'))
     )
       return;
-    openWhatsApp(waTextGestao(eventName, stand.name, generatedLink), stand.responsiblePhone);
+    openWhatsApp(waTextGestao(t, eventName, stand.name, generatedLink), stand.responsiblePhone);
   };
 
   return (
@@ -354,19 +333,19 @@ export default function StandLinksCell({
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
               stand.hasRegisterLink ? 'bg-teal-100 text-teal-800' : 'bg-gray-100 text-gray-500'
             }`}
-            title={stand.hasRegisterLink ? 'Link de cadastro ativo' : 'Sem link de cadastro'}
+            title={stand.hasRegisterLink ? t('resumo.cadastroAtivo') : t('resumo.semCadastro')}
           >
             <span>{stand.hasRegisterLink ? '●' : '○'}</span>
-            Cadastro
+            {t('resumo.cadastro')}
           </span>
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
               stand.hasManageLink ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-500'
             }`}
-            title={stand.hasManageLink ? 'Link de gestão ativo' : 'Sem link de gestão'}
+            title={stand.hasManageLink ? t('resumo.gestaoAtivo') : t('resumo.semGestao')}
           >
             <span>{stand.hasManageLink ? '●' : '○'}</span>
-            Gestão
+            {t('resumo.gestao')}
           </span>
         </div>
         <button
@@ -374,7 +353,7 @@ export default function StandLinksCell({
           onClick={() => setOpen(true)}
           className="text-blue-600 hover:text-blue-800 text-xs font-medium w-fit"
         >
-          Gerenciar links
+          {t('resumo.gerenciar')}
         </button>
       </div>
 
@@ -391,14 +370,14 @@ export default function StandLinksCell({
             {/* Header */}
             <div className="px-6 py-4 border-b flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-gray-900">Links de acesso do stand</h2>
+                <h2 className="text-lg font-bold text-gray-900">{t('titulo')}</h2>
                 <p className="text-sm text-gray-600 mt-0.5">{stand.name}</p>
               </div>
               <button
                 type="button"
                 onClick={closeModal}
                 className="text-gray-400 hover:text-gray-600 text-xl leading-none"
-                aria-label="Fechar"
+                aria-label={t('fechar')}
               >
                 ×
               </button>
@@ -409,13 +388,13 @@ export default function StandLinksCell({
               {/* ---------- CARD CADASTRO (teal) ---------- */}
               <ScopeCard
                 tone="register"
-                title="Link de Cadastro"
+                title={t('cadastro.titulo')}
                 icon="🔗"
-                badge="Compartilhável"
-                description="Pode compartilhar com a equipe. Só inscreve participantes — não vê a lista de credenciados, nem fotos/CPF, e não exclui ninguém."
+                badge={t('cadastro.selo')}
+                description={t('cadastro.descricao')}
                 active={!!stand.hasRegisterLink}
-                generatedAt={formatDateTime(stand.registerGeneratedAt)}
-                lastUsedAt={formatDateTime(stand.registerLastUsedAt)}
+                generatedAt={formatDateTime(locale, stand.registerGeneratedAt)}
+                lastUsedAt={formatDateTime(locale, stand.registerLastUsedAt)}
                 generatedLink={generated.register}
                 busy={busyScope === 'register'}
                 copied={copiedScope === 'register'}
@@ -425,7 +404,7 @@ export default function StandLinksCell({
                 whatsapp={
                   eventName
                     ? {
-                        label: `${WA_EMOJI.phone} Compartilhar por WhatsApp — Cadastro da equipe`,
+                        label: t('cadastro.whatsapp', { phone: WA_EMOJI.phone }),
                         onShare: shareRegisterWhatsApp,
                       }
                     : undefined
@@ -435,14 +414,14 @@ export default function StandLinksCell({
               {/* ---------- CARD GESTÃO (âmbar/vermelho) ---------- */}
               <ScopeCard
                 tone="manage"
-                title="Link de Gestão"
+                title={t('gestao.titulo')}
                 icon="🛡️"
-                badge="Restrito"
-                description="Uso exclusivo do responsável. Vê a lista de credenciados (com fotos/CPF) e pode EXCLUIR membros."
-                warning="NÃO compartilhe este link. Quem o tiver poderá ver os dados pessoais dos credenciados e excluí-los."
+                badge={t('gestao.selo')}
+                description={t('gestao.descricao')}
+                warning={t('gestao.aviso')}
                 active={!!stand.hasManageLink}
-                generatedAt={formatDateTime(stand.manageGeneratedAt)}
-                lastUsedAt={formatDateTime(stand.manageLastUsedAt)}
+                generatedAt={formatDateTime(locale, stand.manageGeneratedAt)}
+                lastUsedAt={formatDateTime(locale, stand.manageLastUsedAt)}
                 generatedLink={generated.manage}
                 busy={busyScope === 'manage'}
                 copied={copiedScope === 'manage'}
@@ -452,7 +431,7 @@ export default function StandLinksCell({
                 whatsapp={
                   eventName
                     ? {
-                        label: `${WA_EMOJI.lock} Enviar SÓ ao responsável (WhatsApp) — Gestão`,
+                        label: t('gestao.whatsapp', { lock: WA_EMOJI.lock }),
                         onShare: shareManageWhatsApp,
                       }
                     : undefined
@@ -472,7 +451,7 @@ export default function StandLinksCell({
                 onClick={closeModal}
                 className="px-5 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300 font-medium"
               >
-                Fechar
+                {t('fechar')}
               </button>
             </div>
           </div>
@@ -535,6 +514,7 @@ function ScopeCard({
   email,
   whatsapp,
 }: ScopeCardProps) {
+  const t = useTranslations('StandLinks.cartao');
   const isManage = tone === 'manage';
 
   const cardCls = isManage
@@ -565,7 +545,7 @@ function ScopeCard({
               active ? 'bg-white/70 text-gray-800' : 'bg-white/50 text-gray-500'
             }`}
           >
-            {active ? '● Ativo' : '○ Sem link'}
+            {active ? t('ativo') : t('semLink')}
           </span>
         </div>
       </div>
@@ -583,8 +563,8 @@ function ScopeCard({
       {/* Metadados do link ativo */}
       {active && (generatedAt || lastUsedAt) && (
         <div className="mt-2 text-xs text-gray-500 space-y-0.5">
-          {generatedAt && <p>Gerado em {generatedAt}</p>}
-          <p>{lastUsedAt ? `Último uso em ${lastUsedAt}` : 'Ainda não utilizado'}</p>
+          {generatedAt && <p>{t('geradoEm', { data: generatedAt })}</p>}
+          <p>{lastUsedAt ? t('ultimoUso', { data: lastUsedAt }) : t('naoUtilizado')}</p>
         </div>
       )}
 
@@ -603,7 +583,7 @@ function ScopeCard({
               onClick={() => onCopy(generatedLink)}
               className="px-3 py-1.5 rounded bg-gray-800 text-white text-sm font-medium hover:bg-gray-900 shrink-0"
             >
-              {copied ? '✓ Copiado' : 'Copiar'}
+              {copied ? t('copiado') : t('copiar')}
             </button>
           </div>
 
@@ -621,13 +601,12 @@ function ScopeCard({
               >
                 {whatsapp.label}
               </button>
-              <p className="text-xs text-gray-500 mt-1.5">disponível só agora; pra reenviar, gere outro</p>
+              <p className="text-xs text-gray-500 mt-1.5">{t('soAgora')}</p>
             </div>
           )}
 
           <p className="text-xs text-gray-500 mt-1.5">
-            Mostrado uma única vez — o link não fica salvo. Se precisar dele de novo, gere outro
-            (o atual será invalidado).
+            {t('umaVez')}
           </p>
         </div>
       )}
@@ -640,7 +619,7 @@ function ScopeCard({
           disabled={busy}
           className={`px-3 py-1.5 rounded text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed ${generateBtnCls}`}
         >
-          {busy ? 'Processando...' : active ? 'Regenerar' : 'Gerar link'}
+          {busy ? t('processando') : active ? t('regenerar') : t('gerar')}
         </button>
 
         {active && (
@@ -650,7 +629,7 @@ function ScopeCard({
             disabled={busy}
             className="px-3 py-1.5 rounded text-sm font-medium border border-gray-300 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Revogar
+            {t('revogar')}
           </button>
         )}
 
@@ -662,12 +641,12 @@ function ScopeCard({
             disabled={email.sending || !email.responsibleEmail}
             title={
               !email.responsibleEmail
-                ? 'Cadastre o e-mail do responsável para enviar por e-mail'
-                : `Enviar para ${email.responsibleEmail}`
+                ? t('emailFalta')
+                : t('emailPara', { email: email.responsibleEmail })
             }
             className="px-3 py-1.5 rounded text-sm font-medium border border-amber-400 bg-white text-amber-800 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {email.sending ? 'Enviando...' : '✉ Enviar por e-mail'}
+            {email.sending ? t('emailEnviando') : t('emailEnviar')}
           </button>
         )}
       </div>
@@ -675,7 +654,7 @@ function ScopeCard({
       {/* Nota do canal de e-mail (gestão sem responsável) */}
       {email && !email.responsibleEmail && (
         <p className="text-xs text-gray-500 mt-1.5">
-          Sem e-mail de responsável cadastrado — edite o stand para habilitar o envio por e-mail.
+          {t('semEmail')}
         </p>
       )}
     </div>

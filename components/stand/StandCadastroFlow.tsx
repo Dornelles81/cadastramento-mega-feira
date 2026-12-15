@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import DynamicForm from '../DynamicForm'
 import UniversalFaceCapture from '../UniversalFaceCapture'
 import MegaFeiraLogo from '../MegaFeiraLogo'
@@ -79,6 +80,7 @@ export default function StandCadastroFlow({
   permiteDocumentoEstrangeiro = false,
   paisPadrao = null
 }: StandCadastroFlowProps) {
+  const t = useTranslations('StandCadastro')
   const isFull = stand.activeCount >= stand.maxRegistrations
 
   const [step, setStep] = useState<'consent' | 'personal' | 'capture' | 'success'>('consent')
@@ -166,13 +168,14 @@ export default function StandCadastroFlow({
         return
       }
 
-      let message = `Erro no servidor (${response.status})`
+      let message = t('erroServidor', { status: String(response.status) })
       try {
         const err = await response.json()
         message = err.message || err.error || message
       } catch {}
-      alert(`Erro no cadastro: ${message}`)
+      alert(t('erroCadastro', { mensagem: message }))
 
+      // Texto em português de propósito: a mensagem vem da API, que só muda na Etapa 6.
       if (message.includes('lotado')) {
         // Recarrega para refletir a ocupação atual vinda do servidor
         window.location.reload()
@@ -189,7 +192,7 @@ export default function StandCadastroFlow({
 
       setStep('personal')
     } catch {
-      alert('Erro de conexão. Verifique sua internet e tente novamente.')
+      alert(t('erroConexao'))
       setStep('personal')
     } finally {
       setIsSubmitting(false)
@@ -221,28 +224,27 @@ export default function StandCadastroFlow({
         <div className="bg-white/10 backdrop-blur-sm rounded-xl p-8 max-w-md text-center border border-white/20">
           <div className="text-5xl mb-4">🎫</div>
           <h1 className="text-2xl font-bold text-white mb-2">
-            {stand.nextRelease ? 'Sem Vagas no Momento' : 'Stand Lotado'}
+            {stand.nextRelease ? t('lotado.semVagas') : t('lotado.titulo')}
           </h1>
           <p className="text-white/70 mb-6">
-            {stand.nextRelease ? (
-              <>
-                O stand <strong className="text-verde-agua">{stand.name}</strong> está sem vagas
-                disponíveis no momento. Próxima liberação:{' '}
-                <strong className="text-verde-agua">{stand.nextRelease}</strong>.
-              </>
-            ) : (
-              <>
-                O stand <strong className="text-verde-agua">{stand.name}</strong> atingiu o limite de{' '}
-                {stand.maxRegistrations} credenciados. Fale com o responsável do stand para liberar uma vaga.
-              </>
-            )}
+            {stand.nextRelease
+              ? t.rich('lotado.comLiberacao', {
+                  stand: stand.name,
+                  quando: stand.nextRelease,
+                  strong: (c) => <strong className="text-verde-agua">{c}</strong>
+                })
+              : t.rich('lotado.semLiberacao', {
+                  stand: stand.name,
+                  limite: String(stand.maxRegistrations),
+                  strong: (c) => <strong className="text-verde-agua">{c}</strong>
+                })}
           </p>
           {/* A dúvida sobre a regra da virada surge principalmente aqui */}
           <Link
             href={`/stand/${token}/ajuda`}
             className="block mt-3 text-sm text-white/60 hover:text-white underline"
           >
-            Entenda como funcionam as vagas e as trocas
+            {t('lotado.entenda')}
           </Link>
         </div>
       </div>
@@ -258,11 +260,7 @@ export default function StandCadastroFlow({
 
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 mb-4 border border-white/20">
               <p className="text-sm text-white/90 leading-relaxed">
-                Para emitir sua credencial coletamos <strong>nome, CPF, contato e foto facial</strong>{' '}
-                (reconhecimento biométrico no acesso ao evento). Os dados são criptografados, usados
-                apenas para o controle de acesso e excluídos automaticamente após o evento, conforme
-                a LGPD (Lei 13.709/2018). Você pode solicitar a exclusão a qualquer momento à
-                organização.
+                {t.rich('resumoDados', { strong: (c) => <strong>{c}</strong> })}
               </p>
             </div>
 
@@ -275,8 +273,7 @@ export default function StandCadastroFlow({
                   onChange={(e) => setConsentChecked(e.target.checked)}
                 />
                 <span className="text-sm text-white/90 select-none leading-relaxed">
-                  Li e aceito o tratamento dos meus dados pessoais e biométricos para credenciamento
-                  e controle de acesso ao evento
+                  {t('aceite')}
                 </span>
               </label>
               {consentTerm && (
@@ -286,10 +283,10 @@ export default function StandCadastroFlow({
                     onClick={() => setShowTerms(true)}
                     className="text-xs text-verde-agua hover:underline"
                   >
-                    Ler termo completo
+                    {t('lerTermo')}
                   </button>
                   {consentTermVersion && (
-                    <span className="text-[10px] text-white/50">Termo v{consentTermVersion}</span>
+                    <span className="text-[10px] text-white/50">{t('termoVersaoCurta', { versao: consentTermVersion })}</span>
                   )}
                 </div>
               )}
@@ -301,9 +298,9 @@ export default function StandCadastroFlow({
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
             <div className="bg-azul-marinho rounded-lg max-w-2xl w-full max-h-[80vh] overflow-hidden border border-white/20">
               <div className="p-6 border-b border-white/20">
-                <h2 className="text-lg font-bold text-white">Termo de Consentimento</h2>
+                <h2 className="text-lg font-bold text-white">{t('termoTitulo')}</h2>
                 {consentTermVersion && (
-                  <p className="text-xs text-white/50 mt-1">Versão {consentTermVersion}</p>
+                  <p className="text-xs text-white/50 mt-1">{t('termoVersao', { versao: consentTermVersion })}</p>
                 )}
               </div>
               <div className="p-6 overflow-y-auto max-h-[60vh]">
@@ -314,7 +311,7 @@ export default function StandCadastroFlow({
                   onClick={() => setShowTerms(false)}
                   className="w-full py-3 bg-verde-agua text-white rounded-lg font-semibold hover:bg-verde-agua-dark transition-colors"
                 >
-                  Entendi
+                  {t('entendi')}
                 </button>
               </div>
             </div>
@@ -340,7 +337,7 @@ export default function StandCadastroFlow({
                   : 'bg-white/10 text-white/40 cursor-not-allowed'
               }`}
             >
-              {consentChecked ? 'Aceitar e Continuar →' : 'Marque a caixa acima para continuar'}
+              {consentChecked ? t('aceitarContinuar') : t('marqueACaixa')}
             </button>
           </div>
         </div>
@@ -360,7 +357,7 @@ export default function StandCadastroFlow({
             {fotoCapturada && !isSubmitting && (
               <div className="bg-verde-agua/15 border border-verde-agua/40 rounded-lg p-4 mb-4 flex items-center justify-between gap-3">
                 <p className="text-sm text-white">
-                  📸 Sua foto foi mantida — corrija os dados e continue.
+                  {t('fotoMantida')}
                 </p>
                 <button
                   type="button"
@@ -370,7 +367,7 @@ export default function StandCadastroFlow({
                   }}
                   className="text-xs text-verde-agua underline whitespace-nowrap"
                 >
-                  Tirar outra
+                  {t('tirarOutra')}
                 </button>
               </div>
             )}
@@ -378,7 +375,7 @@ export default function StandCadastroFlow({
             {isSubmitting ? (
               <div className="text-center py-10">
                 <div className="text-5xl mb-3 animate-pulse">⏳</div>
-                <p className="text-white/80">Enviando cadastro...</p>
+                <p className="text-white/80">{t('enviando')}</p>
               </div>
             ) : (
             <DynamicForm
@@ -411,13 +408,13 @@ export default function StandCadastroFlow({
           <div className="max-w-md mx-auto">
             {header}
             <div className="text-center mb-3">
-              <h2 className="text-lg font-bold text-white">Foto para Credencial</h2>
-              <p className="text-sm text-white/70">Posicione seu rosto e tire a foto</p>
+              <h2 className="text-lg font-bold text-white">{t('fotoTitulo')}</h2>
+              <p className="text-sm text-white/70">{t('fotoTexto')}</p>
             </div>
             {isSubmitting ? (
               <div className="text-center py-10">
                 <div className="text-5xl mb-3 animate-pulse">⏳</div>
-                <p className="text-white/80">Enviando cadastro...</p>
+                <p className="text-white/80">{t('enviando')}</p>
               </div>
             ) : (
               <UniversalFaceCapture onCapture={submit} onBack={() => setStep('personal')} />
@@ -434,7 +431,7 @@ export default function StandCadastroFlow({
       <div className="max-w-md w-full text-center">
         <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-verde-agua/30 mb-6">
           <div className="text-6xl mb-3">🎉</div>
-          <h1 className="text-2xl font-bold text-verde-agua mb-2">Cadastro Realizado!</h1>
+          <h1 className="text-2xl font-bold text-verde-agua mb-2">{t('sucesso.titulo')}</h1>
           {/* Texto de conclusao. O ramo customizado so existe quando o evento
               define `standSuccessMessage`; sem ele o markup e as classes sao os
               mesmos de sempre, linha por linha. `whitespace-pre-line` vive so no
@@ -444,9 +441,13 @@ export default function StandCadastroFlow({
             <p className="text-sm text-white/80 whitespace-pre-line">{standSuccessMessage}</p>
           ) : (
             <p className="text-sm text-white/80">
-              Olá, <strong className="text-white">{registeredName}</strong>!<br />
-              Seu cadastro no stand <strong className="text-verde-agua">{stand.name}</strong> foi
-              concluído.
+              {t.rich('sucesso.texto', {
+                nome: (c) => <strong className="text-white">{c}</strong>,
+                pessoa: registeredName,
+                stand: stand.name,
+                strong: (c) => <strong className="text-verde-agua">{c}</strong>,
+                br: () => <br />
+              })}
             </p>
           )}
         </div>
@@ -458,22 +459,14 @@ export default function StandCadastroFlow({
             quem aprova é a organização seria trocar um mal-entendido por outro. */}
         {aprovacao.necessaria && (
           <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-5 border border-white/20 mb-6 text-left">
-            <p className="text-sm text-white font-semibold mb-1">Falta um passo</p>
+            <p className="text-sm text-white font-semibold mb-1">{t('sucesso.faltaPasso')}</p>
             <p className="text-sm text-white/80">
-              {aprovacao.porGestor ? (
-                <>
-                  O <strong className="text-white">responsável do seu stand</strong> ainda precisa
-                  aprovar o seu cadastro para o acesso valer no dia do evento.
-                </>
-              ) : (
-                <>
-                  A <strong className="text-white">organização</strong> ainda precisa aprovar o seu
-                  cadastro para o acesso valer no dia do evento.
-                </>
-              )}
+              {t.rich(aprovacao.porGestor ? 'sucesso.porGestor' : 'sucesso.porOrganizacao', {
+                strong: (c) => <strong className="text-white">{c}</strong>
+              })}
             </p>
             <p className="text-xs text-white/60 mt-2">
-              Você não precisa fazer mais nada agora.
+              {t('sucesso.nadaMais')}
             </p>
           </div>
         )}
@@ -486,11 +479,11 @@ export default function StandCadastroFlow({
             onClick={() => window.location.reload()}
             className="w-full py-4 bg-verde-agua text-white rounded-xl font-semibold text-base hover:bg-verde-agua-dark transition-all duration-200 shadow-lg glow-verde-agua active:scale-95"
           >
-            Cadastrar outra pessoa
+            {t('outraPessoa')}
           </button>
         )}
         {modoBalcao && (
-          <p className="text-xs text-white/50 mt-3">Modo balcão — operado pela organização</p>
+          <p className="text-xs text-white/50 mt-3">{t('modoBalcao')}</p>
         )}
       </div>
     </div>

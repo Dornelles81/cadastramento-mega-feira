@@ -262,5 +262,247 @@
       "595": "Teléfono de Paraguay inválido. Ej.: 981 123456",
       "54": "Teléfono de Argentina inválido. Ingrese código de área y número, sin 0 y sin 15. Ej.: 9 11 2345-6789"
     }
+  },
+  "Stand": {
+    "meta": {
+      "painel": "Panel del stand — Mega Credenciamento",
+      "ajuda": "Cómo funciona — Mega Credenciamento",
+      "cadastro": "Inscripción de acreditado — Mega Credenciamento"
+    },
+    "muitasTentativas": {
+      "titulo": "Demasiados intentos",
+      "texto": "Espere unos instantes e intente nuevamente."
+    },
+    "linkInvalido": {
+      "titulo": "Enlace inválido o vencido",
+      "texto": "Este enlace de acceso no es válido. Comuníquese con la organización del evento para recibir uno nuevo."
+    },
+    "rodape": "Este panel es exclusivo de su stand. Si tiene dudas, comuníquese con la organización del evento.",
+    "voltarPainel": "Volver al panel del stand",
+    "comoFunciona": "❓ Cómo funciona",
+    "ocupacao": {
+      "titulo": "Ocupación",
+      "vagas": "/ {limite} cupos",
+      "ativos": "{n} {count, plural, =1 {activo} other {activos}}",
+      "liberando": "· {n} {count, plural, =1 {cupo se libera} other {cupos se liberan}} el {quando}",
+      "disponiveis": "· {n} {count, plural, =1 {disponible} other {disponibles}}",
+      "semVagas": "El stand no tiene cupos disponibles en este momento. Próxima liberación: {quando}.",
+      "lotado": "Stand completo — para liberar un cupo, quite a un acreditado del equipo.",
+      "substituicoes": "Sustituciones: {usadas} de {limite}",
+      "cotaEsgotada": " — límite alcanzado; solicite nuevos cambios a la organización"
+    },
+    "paraCadastrar": "<strong>Para inscribir a su equipo</strong>, use el <em>enlace de inscripción</em> del stand, que le entrega la organización. Puede reenviarlo a todas las personas que necesiten credencial.",
+    "avisoLinkGestao": "Este enlace, el de gestión, es solo suyo: muestra quiénes ya se acreditaron y permite quitarlos. No lo comparta con su equipo.",
+    "lista": {
+      "titulo": "Acreditados ({n})",
+      "refazerFotos": "{count, plural, =1 {1 foto debe tomarse de nuevo} other {{n} fotos deben tomarse de nuevo}}",
+      "refazerFotosTexto": "Es posible que las marcadas abajo no sean reconocidas en el ingreso al evento. Toque la foto para verla completa y verificarla. Para cambiarla, pídale a la persona una foto nueva o comuníquese con la organización.",
+      "vazia": "Todavía no hay acreditados.",
+      "vaziaTexto": "Comparta el <strong>enlace de inscripción</strong> del stand con su equipo — no este, que es su enlace de gestión.",
+      "fotoNova": "⚠ Necesita una foto nueva — rostro no confirmado",
+      "fotoFraca": "⚠ Foto débil — el rostro quedó pequeño"
+    },
+    "status": {
+      "approved": "Aprobado",
+      "rejected": "Rechazado — no ingresa al evento",
+      "pending": "Pendiente de aprobación"
+    },
+    "removidos": {
+      "titulo": "Quitados del equipo ({n})",
+      "texto": "Estas personas ya no están en el equipo. Si alguna debe volver, siga la indicación que aparece junto a su nombre.",
+      "saiu": "Salió el {data}",
+      "fotoMantida": "foto conservada",
+      "fotoNova": "necesitará una foto nueva",
+      "travado": "Usó la credencial hoy. Habilitado a partir del {quando}.",
+      "voltar": "Para volver al equipo, esta persona debe inscribirse de nuevo con el enlace de inscripción del stand y una foto nueva."
+    }
+  },
+  "StandAcoes": {
+    "aprovar": "Aprobar",
+    "aprovando": "Aprobando...",
+    "falarOrganizacao": "Consulte a la organización",
+    "naoConcluiu": "No fue posible completar la acción.",
+    "falhaConexao": "Error de conexión.",
+    "fotoNaoValidada": "La foto de {nome} no fue validada por el detector: existe un riesgo real de que la credencial no abra el molinete el día del evento. Lo ideal es pedir una foto nueva. Si aun así desea aprobar, confirme.",
+    "fotoNaoValidadaOpcoes": "Aceptar = aprobar de todos modos.\nCancelar = no aprobar ahora (recomendado: pida una foto nueva).",
+    "foto": {
+      "ver": "Ver la foto más grande",
+      "verDe": "Ver más grande la foto de {nome}",
+      "de": "Foto de {nome}",
+      "fechar": "Cerrar",
+      "naoValidada": "Esta foto no pasó por la validación automática de rostro. Verifique que la persona aparezca de frente, con el rostro completo y bien iluminado.",
+      "medidaBaixa": "El rostro quedó pequeño en esta foto. Una nueva foto, tomada más de cerca, suele funcionar mejor en el terminal."
+    },
+    "reativar": {
+      "confirmar": "¿Desea que {nome} vuelva al equipo?\n\nEsto ocupa un cupo del stand.\n\nATENCIÓN: la foto se borró al quitar a la persona. Deberá tomarse una foto nueva antes de poder ingresar al evento.",
+      "erro": "No fue posible reactivar.",
+      "enviando": "Reactivando...",
+      "botao": "↩ Volver a incluir"
+    },
+    "retirar": {
+      "botao": "Quitar del equipo",
+      "cotaTitulo": "Límite de sustituciones alcanzado",
+      "cotaAviso": "El stand alcanzó su límite de sustituciones. Solicite los nuevos cambios a la organización del evento.",
+      "pergunta": "¿Desea quitar a <strong>{nome}</strong> del equipo del stand?",
+      "vaga": "El <strong>cupo se libera</strong> para otra persona.",
+      "foto": "La <strong>foto se borra</strong> y no se puede recuperar.",
+      "voltar": "Si debe volver, la persona <strong>se inscribe de nuevo con el enlace de inscripción del stand</strong>, con una foto nueva — y debe ser aprobada otra vez.",
+      "comCheckin": "⚠️ Este participante ya ingresó al evento hoy. Se quitará ahora, pero el cupo recién estará disponible para una nueva inscripción a partir del <strong>{quando}</strong>.",
+      "semCheckin": "El cupo quedará disponible de inmediato para una nueva inscripción.",
+      "motivo": "Motivo (opcional)",
+      "motivoExemplo": "Ej.: sustitución de un integrante del equipo",
+      "cancelar": "Cancelar",
+      "confirmar": "Confirmar",
+      "enviando": "Quitando...",
+      "erro": "No fue posible quitar a la persona del equipo",
+      "erroConexao": "Error de conexión. Intente nuevamente.",
+      "feitoComBloqueio": "Acreditado quitado del equipo. Como ya ingresó al evento hoy, el cupo recién estará disponible para una nueva inscripción a partir del {quando}."
+    }
+  },
+  "StandAjuda": {
+    "titulo": "Cómo funciona la acreditación de su stand",
+    "link": {
+      "titulo": "Su enlace es la llave",
+      "p1": "El enlace de gestión que usted recibió da acceso solo a <strong>su</strong> stand — nadie ve los datos de otro expositor, y usted no ve los de los demás. Guárdelo bien y no lo comparta con su equipo: quien lo tenga puede ver los datos de los acreditados y quitarlos del stand.",
+      "p2": "¿Perdió el enlace o cree que llegó a otras personas? Comuníquese con la organización: anulamos el anterior y le enviamos uno nuevo en el momento."
+    },
+    "equipe": {
+      "titulo": "Cómo inscribir a su equipo",
+      "p1": "Reenvíe el <strong>enlace de inscripción</strong> (no este, el de gestión) para que cada persona se inscriba desde su propio celular. La inscripción pide los datos personales y una foto del rostro, que es la que habilita el ingreso en los molinetes con reconocimiento facial. Por eso, cuide la foto: rostro de frente, sin gorra ni lentes oscuros, en un lugar iluminado."
+    },
+    "vagas": {
+      "titulo": "Cómo seguir los cupos",
+      "p1": "El panel muestra en tiempo real cuántos cupos están ocupados y quiénes están inscriptos. La cantidad de cupos de su stand es la contratada con la organización del evento."
+    },
+    "troca": {
+      "titulo": "Cómo cambiar a alguien del equipo",
+      "p1": "¿Necesita sustituir a una persona? Toque <strong>Quitar del equipo</strong> junto al nombre y confirme: el cupo se abre para una nueva inscripción. La persona pierde el acceso al evento de inmediato y los datos de su foto se borran del sistema.",
+      "p2": "<strong>Atención a la regla del cambio:</strong> si la persona <strong>ya ingresó al evento ese día</strong>, el cupo recién queda disponible para una nueva inscripción <strong>al día siguiente, desde las {hora}:00</strong>. Si todavía no había ingresado ese día, el cupo se libera en el momento. El propio panel le avisa cuál es el caso antes de que usted confirme.",
+      "porque": "¿Por qué existe esta regla? Las credenciales del stand son personales y son para el equipo que trabaja en él. La regla garantiza que cada cupo corresponda a una persona por día, como lo prevé el contrato del evento."
+    },
+    "limite": {
+      "titulo": "Límite de cambios",
+      "p1": "Durante el evento, su stand puede hacer una cantidad limitada de sustituciones: <strong>{total}</strong> en total (el contador aparece en el panel). Si necesita más, comuníquese con la organización."
+    },
+    "privacidade": {
+      "titulo": "Privacidad y seguridad",
+      "p1": "Todas las inscripciones, los accesos y las bajas quedan registrados. Las fotos faciales se guardan cifradas y se borran automáticamente después del evento. Al quitar a alguien, sus datos sensibles se eliminan en el momento."
+    },
+    "ajuda": {
+      "titulo": "¿Necesita ayuda?",
+      "p1": "Comuníquese con la organización del evento por los canales indicados en su correo de acreditación."
+    }
+  },
+  "StandCadastro": {
+    "linkErrado": {
+      "titulo": "Este enlace no sirve para inscribirse",
+      "p1": "Usted tiene el <strong>enlace de gestión</strong> del stand {stand}, que se usa para seguir al equipo ya acreditado.",
+      "p2": "Para inscribirse, pida a la organización el <strong>enlace de inscripción</strong> — ese es el que debe compartirse con quienes se van a acreditar."
+    },
+    "lotado": {
+      "semVagas": "Sin cupos en este momento",
+      "titulo": "Stand completo",
+      "comLiberacao": "El stand <strong>{stand}</strong> no tiene cupos disponibles en este momento. Próxima liberación: <strong>{quando}</strong>.",
+      "semLiberacao": "El stand <strong>{stand}</strong> alcanzó su límite de acreditados ({limite}). Hable con el responsable del stand para que libere un cupo.",
+      "entenda": "Vea cómo funcionan los cupos y los cambios"
+    },
+    "resumoDados": "Para emitir su credencial recolectamos <strong>nombre, documento, contacto y foto facial</strong> (reconocimiento biométrico en el acceso al evento). Los datos se cifran, se usan solo para el control de acceso y se eliminan automáticamente después del evento. Usted puede solicitar su eliminación a la organización en cualquier momento.",
+    "aceite": "Leí y acepto el tratamiento de mis datos personales y biométricos para la acreditación y el control de acceso al evento",
+    "lerTermo": "Leer el texto completo",
+    "termoTitulo": "Consentimiento informado",
+    "termoVersaoCurta": "Términos v{versao}",
+    "termoVersao": "Versión {versao}",
+    "entendi": "Entendido",
+    "aceitarContinuar": "Aceptar y continuar →",
+    "marqueACaixa": "Marque la casilla de arriba para continuar",
+    "erroServidor": "Error en el servidor ({status})",
+    "erroCadastro": "Error en la inscripción: {mensagem}",
+    "erroConexao": "Error de conexión. Verifique su conexión a internet e intente nuevamente.",
+    "fotoMantida": "📸 Su foto se conservó — corrija los datos y continúe.",
+    "tirarOutra": "Tomar otra",
+    "enviando": "Enviando la inscripción...",
+    "fotoTitulo": "Foto para la credencial",
+    "fotoTexto": "Posicione su rostro y tome la foto",
+    "sucesso": {
+      "titulo": "¡Inscripción realizada!",
+      "texto": "¡Hola, <nome>{pessoa}</nome>!<br></br>Su inscripción en el stand <strong>{stand}</strong> fue completada.",
+      "faltaPasso": "Falta un paso",
+      "porGestor": "El <strong>responsable de su stand</strong> todavía debe aprobar su inscripción para que el acceso sea válido el día del evento.",
+      "porOrganizacao": "La <strong>organización</strong> todavía debe aprobar su inscripción para que el acceso sea válido el día del evento.",
+      "nadaMais": "Por ahora, usted no necesita hacer nada más."
+    },
+    "outraPessoa": "Inscribir a otra persona",
+    "modoBalcao": "Modo mostrador — operado por la organización"
+  },
+  "StandLinks": {
+    "wa": {
+      "gestao": "¡Hola! {wave} Le escribe la organización del evento {evento}.\nUsted fue designado/a como responsable del stand {stand}. {tent}\n{key} Este es su enlace de gestión — con él usted sigue, aprueba {check} y administra las credenciales de su equipo:\n{point} {link}\n{warn} Importante: este enlace es exclusivo del responsable. Permite quitar participantes, así que NO lo comparta con su equipo. {lock}\n{people} Para que se inscriban las personas con derecho a credencial, use el enlace de inscripción (enviado por separado).\nAnte cualquier duda, comuníquese con la organización. {smile}",
+      "prazo": "{clock} Le recomendamos inscribirse hasta el {prazo} — así su credencial ya estará lista cuando llegue.\n\n",
+      "cadastro": "¡Hola! {wave} Le escribe la organización del evento {evento}.\n\nUsted va a participar y necesita su credencial de acceso. {clipboard}\n\nInscríbase con el enlace de abajo: complete sus datos y tome una foto {camera}. La credencial se genera automáticamente.\n\n{linhaPrazo}{mobile} Es mejor abrirlo en el navegador del celular (Chrome o Safari).\n\n{elo} {link}\n\nAnte cualquier duda, comuníquese con la organización. {hands}"
+    },
+    "confirmar": {
+      "gerar": {
+        "register": "Ya existe un enlace de INSCRIPCIÓN activo. Si genera uno nuevo, el actual deja de funcionar — quien tenga el anterior pierde el acceso. ¿Desea continuar?",
+        "manage": "Ya existe un enlace de GESTIÓN activo. Si genera uno nuevo, el actual deja de funcionar — el responsable pierde el acceso con el enlace anterior. ¿Desea continuar?"
+      },
+      "reenviarEmail": "¿Desea reenviar el enlace de GESTIÓN a {email}? El enlace de gestión actual dejará de funcionar.",
+      "enviarEmail": "¿Desea generar y enviar el enlace de GESTIÓN a {email}?",
+      "revogar": {
+        "register": "¿Desea anular el enlace de INSCRIPCIÓN del stand {stand}? Quien tenga el enlace ya no podrá inscribir.",
+        "manage": "¿Desea anular el enlace de GESTIÓN del stand {stand}? El responsable perderá el acceso al panel hasta que se genere un enlace nuevo."
+      },
+      "compartilharGestao": "Este enlace permite QUITAR participantes. Envíelo SOLO al responsable del stand, nunca al equipo. ¿Desea continuar?"
+    },
+    "erro": {
+      "gerar": "Error al generar el enlace",
+      "email": "Error al enviar el enlace por correo electrónico",
+      "revogar": "Error al anular el enlace",
+      "copiar": "No fue posible copiarlo automáticamente. Seleccione el enlace y cópielo manualmente."
+    },
+    "emailEnviado": "✅ Enlace de gestión enviado a {email}",
+    "resumo": {
+      "cadastroAtivo": "Enlace de inscripción activo",
+      "semCadastro": "Sin enlace de inscripción",
+      "cadastro": "Inscripción",
+      "gestaoAtivo": "Enlace de gestión activo",
+      "semGestao": "Sin enlace de gestión",
+      "gestao": "Gestión",
+      "gerenciar": "Administrar enlaces"
+    },
+    "titulo": "Enlaces de acceso del stand",
+    "fechar": "Cerrar",
+    "cadastro": {
+      "titulo": "Enlace de inscripción",
+      "selo": "Se puede compartir",
+      "descricao": "Puede compartirlo con el equipo. Solo inscribe participantes — no muestra la lista de acreditados ni sus fotos o documentos, y no quita a nadie.",
+      "whatsapp": "{phone} Compartir por WhatsApp — Inscripción del equipo"
+    },
+    "gestao": {
+      "titulo": "Enlace de gestión",
+      "selo": "Restringido",
+      "descricao": "Uso exclusivo del responsable. Muestra la lista de acreditados (con fotos y documentos) y permite QUITAR integrantes.",
+      "aviso": "NO comparta este enlace. Quien lo tenga podrá ver los datos personales de los acreditados y quitarlos.",
+      "whatsapp": "{lock} Enviar SOLO al responsable (WhatsApp) — Gestión"
+    },
+    "cartao": {
+      "ativo": "● Activo",
+      "semLink": "○ Sin enlace",
+      "geradoEm": "Generado el {data}",
+      "ultimoUso": "Último uso: {data}",
+      "naoUtilizado": "Todavía no utilizado",
+      "copiado": "✓ Copiado",
+      "copiar": "Copiar",
+      "soAgora": "disponible solo ahora; para reenviarlo, genere otro",
+      "umaVez": "Se muestra una única vez — el enlace no queda guardado. Si lo necesita de nuevo, genere otro (el actual dejará de funcionar).",
+      "processando": "Procesando...",
+      "regenerar": "Generar otro",
+      "gerar": "Generar enlace",
+      "revogar": "Anular",
+      "emailFalta": "Registre el correo del responsable para enviarlo por correo electrónico",
+      "emailPara": "Enviar a {email}",
+      "emailEnviando": "Enviando...",
+      "emailEnviar": "✉ Enviar por correo",
+      "semEmail": "El responsable no tiene correo registrado — edite el stand para habilitar el envío por correo electrónico."
+    }
   }
 }

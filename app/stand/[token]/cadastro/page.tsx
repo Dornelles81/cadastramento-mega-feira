@@ -1,6 +1,7 @@
 import { paisPadraoDe } from '../../../../lib/participants/pais-evento'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { prisma } from '../../../../lib/prisma'
 import { checkRateLimit } from '../../../../lib/rate-limit'
 import { validateStandToken } from '../../../../lib/stand-access/validate'
@@ -17,9 +18,9 @@ const TEAL = '#2DD4BF'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = {
-  title: 'Cadastro de Credenciado — Mega Credenciamento',
-  robots: { index: false, follow: false }
+export async function generateMetadata() {
+  const t = await getTranslations('Stand.meta')
+  return { title: t('cadastro'), robots: { index: false, follow: false } }
 }
 
 export default async function StandCadastroPage({
@@ -30,6 +31,9 @@ export default async function StandCadastroPage({
   searchParams: Promise<{ [k: string]: string | string[] | undefined }>
 }) {
   const { token } = await params
+  const tStand = await getTranslations('Stand')
+  const t = await getTranslations('StandCadastro')
+  const locale = await getLocale()
 
   // ── MODO BALCÃO ───────────────────────────────────────────────────────────
   // `?balcao=1` na URL habilita o botão "Cadastrar outra pessoa" na tela final.
@@ -55,8 +59,8 @@ export default async function StandCadastroPage({
     return (
       <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow p-8 max-w-md text-center">
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Muitas tentativas</h1>
-          <p className="text-gray-600">Aguarde alguns instantes e tente novamente.</p>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{tStand('muitasTentativas.titulo')}</h1>
+          <p className="text-gray-600">{tStand('muitasTentativas.texto')}</p>
         </div>
       </main>
     )
@@ -75,21 +79,19 @@ export default async function StandCadastroPage({
     return (
       <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow p-8 max-w-md text-center">
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Este link não faz cadastro</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{t('linkErrado.titulo')}</h1>
           <p className="text-gray-600">
-            Você está com o <strong>link de gestão</strong> do stand {access.stand.name}, usado
-            para acompanhar a equipe já credenciada.
+            {t.rich('linkErrado.p1', { stand: access.stand.name, strong: (c) => <strong>{c}</strong> })}
           </p>
           <p className="text-gray-600 mt-3">
-            Para se cadastrar, peça à organização o <strong>link de cadastro</strong> — é ele que
-            deve ser compartilhado com quem vai se credenciar.
+            {t.rich('linkErrado.p2', { strong: (c) => <strong>{c}</strong> })}
           </p>
           <a
             href={`/stand/${token}`}
             className="inline-block mt-5 px-5 py-2.5 rounded-xl font-semibold"
             style={{ backgroundColor: TEAL, color: NAVY }}
           >
-            Voltar ao painel do stand
+            {tStand('voltarPainel')}
           </a>
         </div>
       </main>
@@ -167,7 +169,7 @@ export default async function StandCadastroPage({
         maxRegistrations: access.stand.maxRegistrations,
         activeCount: occupiedCount,
         nextRelease: nextLocked?.slotLockedUntil
-          ? formatRelease(nextLocked.slotLockedUntil)
+          ? formatRelease(nextLocked.slotLockedUntil, locale)
           : null
       }}
       event={{

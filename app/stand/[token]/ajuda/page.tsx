@@ -1,6 +1,7 @@
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import { prisma } from '../../../../lib/prisma'
 import { checkRateLimit } from '../../../../lib/rate-limit'
 import { validateStandToken } from '../../../../lib/stand-access/validate'
@@ -10,9 +11,9 @@ import { validateStandToken } from '../../../../lib/stand-access/validate'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = {
-  title: 'Como funciona — Mega Credenciamento',
-  robots: { index: false, follow: false }
+export async function generateMetadata() {
+  const t = await getTranslations('Stand.meta')
+  return { title: t('ajuda'), robots: { index: false, follow: false } }
 }
 
 const NAVY = '#1E3A5F'
@@ -44,6 +45,9 @@ export default async function StandAjudaPage({
   params: Promise<{ token: string }>
 }) {
   const { token } = await params
+  const tStand = await getTranslations('Stand')
+  const t = await getTranslations('StandAjuda')
+  const negrito = { strong: (c: React.ReactNode) => <strong>{c}</strong> }
 
   const hdrs = await headers()
   const ip = (hdrs.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown'
@@ -51,8 +55,8 @@ export default async function StandAjudaPage({
     return (
       <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow p-8 max-w-md text-center">
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Muitas tentativas</h1>
-          <p className="text-gray-600">Aguarde alguns instantes e tente novamente.</p>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{tStand('muitasTentativas.titulo')}</h1>
+          <p className="text-gray-600">{tStand('muitasTentativas.texto')}</p>
         </div>
       </main>
     )
@@ -67,7 +71,7 @@ export default async function StandAjudaPage({
         select: { dayResetHour: true, substitutionQuotaEnabled: true, substitutionsPerSlot: true }
       })
     : null
-  const resetLabel = `${event?.dayResetHour ?? 4}h`
+  const resetHour = String(event?.dayResetHour ?? 4)
   const quotaEnabled = !!event?.substitutionQuotaEnabled
   const quotaTotal = access.stand.maxRegistrations * (event?.substitutionsPerSlot ?? 1)
 
@@ -79,87 +83,66 @@ export default async function StandAjudaPage({
             {access.event.name}
           </p>
           <h1 className="text-2xl font-bold text-white mt-1">
-            Como funciona o credenciamento do seu stand
+            {t('titulo')}
           </h1>
           <p className="text-sm text-gray-300 mt-1">{access.stand.name}</p>
         </div>
       </header>
 
       <div className="max-w-3xl mx-auto p-4 space-y-4">
-        <Section icon="🔑" title="Seu link é a chave">
+        <Section icon="🔑" title={t('link.titulo')}>
           <p>
-            O link que você recebeu por e-mail dá acesso só ao <strong>seu</strong> stand —
-            ninguém vê os dados de outro expositor, e você não vê os dos demais. Guarde bem e
-            compartilhe apenas com pessoas de confiança da sua equipe: quem tem o link consegue
-            cadastrar e excluir participantes do stand.
+            {t.rich('link.p1', negrito)}
           </p>
           <p>
-            Perdeu o link ou acha que ele vazou? Fale com a organização — a gente revoga o
-            antigo e envia um novo na hora.
+            {t('link.p2')}
           </p>
         </Section>
 
-        <Section icon="✅" title="Cadastrando sua equipe">
+        <Section icon="✅" title={t('equipe.titulo')}>
           <p>
-            Toque em <strong>Cadastrar credenciado</strong> ou encaminhe o link para a própria
-            pessoa se cadastrar pelo celular dela. O cadastro pede os dados pessoais e uma foto
-            do rosto — é ela que libera a entrada nas catracas com reconhecimento facial, então
-            capricha: rosto de frente, sem boné e sem óculos escuros, em lugar iluminado.
+            {t.rich('equipe.p1', negrito)}
           </p>
         </Section>
 
-        <Section icon="📊" title="Acompanhando as vagas">
+        <Section icon="📊" title={t('vagas.titulo')}>
           <p>
-            O painel mostra em tempo real quantas vagas estão ocupadas e quem está cadastrado. O
-            número de vagas do seu stand é o contratado com a organização do evento.
+            {t('vagas.p1')}
           </p>
         </Section>
 
-        <Section icon="🔄" title="Trocando alguém da equipe">
+        <Section icon="🔄" title={t('troca.titulo')}>
           <p>
-            Precisou substituir uma pessoa? Toque em <strong>Excluir</strong> ao lado do nome,
-            confirme, e a vaga abre para um novo cadastro. A pessoa excluída perde o acesso ao
-            evento imediatamente e os dados da foto dela são apagados do sistema.
+            {t.rich('troca.p1', negrito)}
           </p>
           <p>
-            <strong>Atenção à regra da troca:</strong> se a pessoa excluída{' '}
-            <strong>já entrou no evento naquele dia</strong>, a vaga só fica disponível para um
-            novo cadastro <strong>a partir das {resetLabel} da manhã do dia seguinte</strong>.
-            Se ela ainda não tinha acessado no dia, a vaga libera na hora. O próprio painel
-            avisa qual é o caso antes de você confirmar a exclusão.
+            {t.rich('troca.p2', { ...negrito, hora: resetHour })}
           </p>
           <blockquote
             className="border-l-4 pl-4 py-2 bg-gray-50 rounded-r-lg text-gray-600"
             style={{ borderColor: TEAL }}
           >
-            Por que essa regra existe? As credenciais do stand são pessoais e servem para a
-            equipe que trabalha nele. A regra garante que cada vaga corresponda a uma pessoa por
-            dia, como previsto no contrato do evento.
+            {t('troca.porque')}
           </blockquote>
         </Section>
 
         {quotaEnabled && (
-          <Section icon="📌" title="Limite de trocas">
+          <Section icon="📌" title={t('limite.titulo')}>
             <p>
-              Durante o evento, seu stand tem direito a <strong>{quotaTotal} substituições</strong>{' '}
-              no total (o contador aparece no painel). Precisando de mais, fale com a
-              organização.
+              {t.rich('limite.p1', { ...negrito, total: String(quotaTotal) })}
             </p>
           </Section>
         )}
 
-        <Section icon="🔒" title="Privacidade e segurança">
+        <Section icon="🔒" title={t('privacidade.titulo')}>
           <p>
-            Todos os cadastros, acessos e exclusões ficam registrados. As fotos faciais são
-            armazenadas criptografadas e apagadas automaticamente após o evento, conforme a
-            LGPD. Ao excluir alguém, os dados sensíveis dele são removidos na hora.
+            {t('privacidade.p1')}
           </p>
         </Section>
 
-        <Section icon="💬" title="Precisa de ajuda?">
+        <Section icon="💬" title={t('ajuda.titulo')}>
           <p>
-            Fale com a organização do evento pelos canais informados no seu e-mail de
-            credenciamento.
+            {t('ajuda.p1')}
           </p>
         </Section>
 
@@ -168,12 +151,11 @@ export default async function StandAjudaPage({
           style={{ backgroundColor: TEAL, color: NAVY }}
           className="block w-full text-center px-6 py-3 rounded-xl font-bold hover:opacity-90 transition-opacity"
         >
-          ← Voltar ao painel do stand
+          ← {tStand('voltarPainel')}
         </Link>
 
         <p className="text-xs text-gray-400 text-center pb-6">
-          Este painel é exclusivo do seu stand. Em caso de dúvidas, contate a organização do
-          evento.
+          {tStand('rodape')}
         </p>
       </div>
     </main>

@@ -1,6 +1,7 @@
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { prisma } from '../../../lib/prisma'
 import { checkRateLimit } from '../../../lib/rate-limit'
 import {
@@ -17,6 +18,7 @@ import { deriveFaceStatus } from '../../../lib/face/status'
 import {
   lastDayReset,
   nextDayReset,
+  formatDay,
   formatRelease
 } from '../../../lib/stand-access/occupancy'
 
@@ -26,9 +28,9 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = {
-  title: 'Painel do Stand — Mega Credenciamento',
-  robots: { index: false, follow: false }
+export async function generateMetadata() {
+  const t = await getTranslations('Stand.meta')
+  return { title: t('painel'), robots: { index: false, follow: false } }
 }
 
 const NAVY = '#1E3A5F'
@@ -40,6 +42,8 @@ export default async function StandPanelPage({
   params: Promise<{ token: string }>
 }) {
   const { token } = await params
+  const t = await getTranslations('Stand')
+  const locale = await getLocale()
 
   const hdrs = await headers()
   const ip = (hdrs.get('x-forwarded-for') || '').split(',')[0].trim() || null
@@ -50,8 +54,8 @@ export default async function StandPanelPage({
     return (
       <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow p-8 max-w-md text-center">
-          <h1 className="text-xl font-bold text-gray-900 mb-2">Muitas tentativas</h1>
-          <p className="text-gray-600">Aguarde alguns instantes e tente novamente.</p>
+          <h1 className="text-xl font-bold text-gray-900 mb-2">{t('muitasTentativas.titulo')}</h1>
+          <p className="text-gray-600">{t('muitasTentativas.texto')}</p>
         </div>
       </main>
     )
@@ -162,7 +166,7 @@ export default async function StandPanelPage({
     distinct: ['participantId']
   })
   const checkedInIds = new Set(checkinsToday.map((c) => c.participantId))
-  const nextResetLabel = formatRelease(nextDayReset(dayResetHour, now))
+  const nextResetLabel = formatRelease(nextDayReset(dayResetHour, now), locale)
 
   const quotaEnabled =
     !!eventConfig?.substitutionQuotaEnabled &&
@@ -207,7 +211,7 @@ export default async function StandPanelPage({
   const pct = limit > 0 ? Math.min((occupied / limit) * 100, 100) : 100
   const isFull = occupied >= limit
   const earliestRelease = lockedSlots[0]?.slotLockedUntil
-    ? formatRelease(lockedSlots[0].slotLockedUntil)
+    ? formatRelease(lockedSlots[0].slotLockedUntil, locale)
     : null
 
   return (
@@ -229,7 +233,7 @@ export default async function StandPanelPage({
             href={`/stand/${token}/ajuda`}
             className="flex-shrink-0 text-sm font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors whitespace-nowrap"
           >
-            ❓ Como funciona
+            {t('comoFunciona')}
           </Link>
         </div>
       </header>
@@ -238,14 +242,14 @@ export default async function StandPanelPage({
         {/* Ocupação */}
         <section className="bg-white rounded-2xl shadow p-6">
           <div className="flex items-end justify-between mb-3">
-            <h2 className="text-lg font-bold text-gray-900">Ocupação</h2>
+            <h2 className="text-lg font-bold text-gray-900">{t('ocupacao.titulo')}</h2>
             <p className="text-sm text-gray-500">
               <span
                 className={`text-2xl font-bold ${isFull ? 'text-red-600' : 'text-gray-900'}`}
               >
                 {occupied}
               </span>{' '}
-              / {limit} vagas
+              {t('ocupacao.vagas', { limite: String(limit) })}
             </p>
           </div>
           <div className="bg-gray-200 rounded-full h-3">
@@ -259,25 +263,25 @@ export default async function StandPanelPage({
           </div>
           {/* Três estados: ativos · liberando (travados) · disponíveis */}
           <p className="text-sm text-gray-600 mt-3">
-            {count} ativo{count !== 1 ? 's' : ''}
+            {t('ocupacao.ativos', { n: String(count), count })}
             {lockedCount > 0 && earliestRelease && (
               <span className="text-amber-700">
-                {' '}· {lockedCount} vaga{lockedCount !== 1 ? 's' : ''} liberando às {earliestRelease}
+                {' '}{t('ocupacao.liberando', { n: String(lockedCount), count: lockedCount, quando: earliestRelease })}
               </span>
             )}
-            {' '}· {available} disponíve{available !== 1 ? 'is' : 'l'}
+            {' '}{t('ocupacao.disponiveis', { n: String(available), count: available })}
           </p>
           {isFull && (
             <p className="text-sm text-red-600 font-medium mt-1">
               {lockedCount > 0 && earliestRelease
-                ? `Stand sem vagas disponíveis no momento. Próxima liberação: ${earliestRelease}.`
-                : 'Stand lotado — para liberar uma vaga, exclua um credenciado.'}
+                ? t('ocupacao.semVagas', { quando: earliestRelease })
+                : t('ocupacao.lotado')}
             </p>
           )}
           {quotaEnabled && (
             <p className="text-xs text-gray-500 mt-2">
-              Substituições: {quotaUsed} de {quotaLimit}
-              {quotaExhausted && ' — cota esgotada; novas trocas devem ser solicitadas à organização'}
+              {t('ocupacao.substituicoes', { usadas: String(quotaUsed), limite: String(quotaLimit) })}
+              {quotaExhausted && t('ocupacao.cotaEsgotada')}
             </p>
           )}
 
@@ -292,12 +296,13 @@ export default async function StandPanelPage({
               de cadastro recusa token de gestão. */}
           <div className="mt-4 rounded-xl bg-gray-50 border border-gray-200 p-4">
             <p className="text-sm text-gray-700">
-              <strong>Para cadastrar sua equipe</strong>, use o <em>link de cadastro</em> do stand,
-              fornecido pela organização. Ele pode ser repassado a todos que precisam de credencial.
+              {t.rich('paraCadastrar', {
+                strong: (c) => <strong>{c}</strong>,
+                em: (c) => <em>{c}</em>
+              })}
             </p>
             <p className="text-xs text-gray-500 mt-1.5">
-              Este link, o de gestão, é só seu: acompanha quem já se credenciou e permite excluir.
-              Não o compartilhe com a equipe.
+              {t('avisoLinkGestao')}
             </p>
           </div>
         </section>
@@ -305,7 +310,7 @@ export default async function StandPanelPage({
         {/* Lista de credenciados */}
         <section className="bg-white rounded-2xl shadow p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-4">
-            Credenciados ({count})
+            {t('lista.titulo', { n: String(count) })}
           </h2>
 
           {/* Resumo no topo: com equipes grandes, exigir que o gestor percorra a
@@ -314,24 +319,19 @@ export default async function StandPanelPage({
           {precisamRecaptura > 0 && (
             <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
               <p className="font-semibold text-amber-900">
-                {precisamRecaptura === 1
-                  ? '1 foto precisa ser refeita'
-                  : `${precisamRecaptura} fotos precisam ser refeitas`}
+                {t('lista.refazerFotos', { n: String(precisamRecaptura), count: precisamRecaptura })}
               </p>
               <p className="text-sm text-amber-800 mt-1">
-                As marcadas abaixo podem não ser reconhecidas na entrada do evento.
-                Toque na foto para vê-la inteira e conferir. Para trocar, peça à pessoa
-                uma nova captura ou fale com a organização.
+                {t('lista.refazerFotosTexto')}
               </p>
             </div>
           )}
 
           {count === 0 ? (
             <div className="text-center py-8 text-gray-500">
-              <p className="font-medium">Nenhum credenciado cadastrado ainda.</p>
+              <p className="font-medium">{t('lista.vazia')}</p>
               <p className="text-sm mt-1">
-                Compartilhe o <strong>link de cadastro</strong> do stand com sua equipe — não este,
-                que é o seu link de gestão.
+                {t.rich('lista.vaziaTexto', { strong: (c) => <strong>{c}</strong> })}
               </p>
             </div>
           ) : (
@@ -346,12 +346,12 @@ export default async function StandPanelPage({
                         lê isto vai pedir a foto nova à pessoa, não depurar o gate. */}
                     {p.risco === 'nao-validada' && (
                       <p className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700">
-                        ⚠ Precisa de foto nova — rosto não confirmado
+                        {t('lista.fotoNova')}
                       </p>
                     )}
                     {p.risco === 'medida-baixa' && (
                       <p className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
-                        ⚠ Foto fraca — rosto ficou pequeno
+                        {t('lista.fotoFraca')}
                       </p>
                     )}
                     {/* Status de aprovação: visível SEMPRE, mesmo com a delegação
@@ -363,17 +363,12 @@ export default async function StandPanelPage({
                       : p.approvalStatus === 'rejected' ? 'bg-red-100 text-red-700'
                       : 'bg-yellow-100 text-yellow-800'
                     }`}>
-                      {p.approvalStatus === 'approved' ? 'Aprovado'
-                        : p.approvalStatus === 'rejected' ? 'Rejeitado — não entra no evento'
-                        : 'Aguardando aprovação'}
+                      {t(`status.${p.approvalStatus}`)}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <p className="text-xs text-gray-400 whitespace-nowrap">
-                      {new Intl.DateTimeFormat('pt-BR', {
-                        dateStyle: 'short',
-                        timeZone: 'America/Sao_Paulo'
-                      }).format(p.createdAt)}
+                      {formatDay(p.createdAt, locale)}
                     </p>
                     {aprovacaoPeloGestor && (
                       <AprovarCredenciadoButton
@@ -405,11 +400,10 @@ export default async function StandPanelPage({
         {removidos.length > 0 && (
           <section className="bg-white rounded-2xl shadow p-6 mt-6">
             <h2 className="text-lg font-bold text-gray-900">
-              Retirados da equipe ({removidos.length})
+              {t('removidos.titulo', { n: String(removidos.length) })}
             </h2>
             <p className="text-sm text-gray-500 mt-1 mb-4">
-              Estas pessoas saíram da equipe. O CPF delas continua reservado
-              neste evento — se alguma precisar voltar, use “Trazer de volta”.
+              {t('removidos.texto')}
             </p>
             <ul className="divide-y divide-gray-100">
               {removidos.map((p) => {
@@ -420,17 +414,11 @@ export default async function StandPanelPage({
                       <p className="font-medium text-gray-700 truncate">{p.name}</p>
                       <p className="text-sm text-gray-400">{maskDocument(p.cpf)}</p>
                       <p className="text-xs text-gray-400 mt-0.5">
-                        Saiu em{' '}
-                        {p.removedAt
-                          ? new Intl.DateTimeFormat('pt-BR', {
-                              dateStyle: 'short',
-                              timeZone: 'America/Sao_Paulo'
-                            }).format(p.removedAt)
-                          : '—'}
+                        {t('removidos.saiu', { data: p.removedAt ? formatDay(p.removedAt, locale) : '—' })}
                         {' · '}
                         {p.faceData || p.faceImageUrl
-                          ? 'foto mantida'
-                          : 'precisará de foto nova'}
+                          ? t('removidos.fotoMantida')
+                          : t('removidos.fotoNova')}
                       </p>
                     </div>
                     {travado ? (
@@ -438,8 +426,7 @@ export default async function StandPanelPage({
                       // credencial hoje não volta hoje. Dizer POR QUE evita o
                       // "o botão não funciona".
                       <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 text-right max-w-[14rem]">
-                        Usou a credencial hoje. Liberado a partir de{' '}
-                        {formatRelease(p.slotLockedUntil!)}.
+                        {t('removidos.travado', { quando: formatRelease(p.slotLockedUntil!, locale) })}
                       </p>
                     ) : (
                       // "Reativar" saiu do painel do gestor em 04/09/2026.
@@ -452,8 +439,7 @@ export default async function StandPanelPage({
                       // único que resolve. Reativar segue existindo no painel da
                       // organização, para o caso que precisar dele.
                       <p className="text-xs text-gray-500 text-right max-w-[15rem]">
-                        Para voltar à equipe, esta pessoa se cadastra de novo pelo
-                        link de cadastro do stand, com uma foto nova.
+                        {t('removidos.voltar')}
                       </p>
                     )}
                   </li>
@@ -464,8 +450,7 @@ export default async function StandPanelPage({
         )}
 
         <p className="text-xs text-gray-400 text-center pb-6">
-          Este painel é exclusivo do seu stand. Em caso de dúvidas, contate a
-          organização do evento.
+          {t('rodape')}
         </p>
       </div>
     </main>

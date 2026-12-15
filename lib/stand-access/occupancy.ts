@@ -82,9 +82,29 @@ export function occupiedSlotsRelationWhere(now: Date = new Date()) {
   }
 }
 
-/** Formata a próxima liberação para mensagens ao usuário (ex.: "4h de 13/06/2026"). */
-export function formatRelease(date: Date): string {
+/** Dia (dd/mm/aaaa) no fuso do evento. Sem idioma = português, como sempre foi. */
+export function formatDay(date: Date, locale: string = 'pt'): string {
+  return new Intl.DateTimeFormat(
+    locale === 'es' ? 'es-PY' : 'pt-BR',
+    locale === 'es'
+      ? { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: SP_TIMEZONE }
+      : { dateStyle: 'short', timeZone: SP_TIMEZONE }
+  ).format(date)
+}
+
+/**
+ * Formata a próxima liberação para mensagens ao usuário (ex.: "4h de 13/06/2026";
+ * em espanhol, "13/06/2026 a las 4:00"). Sem idioma = português: é como as APIs
+ * ainda chamam.
+ */
+export function formatRelease(date: Date, locale: string = 'pt'): string {
+  const day = formatDay(date, locale)
+  if (locale === 'es') {
+    const h = Number(
+      new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: SP_TIMEZONE }).format(date)
+    )
+    return `${day} ${h === 1 ? 'a la' : 'a las'} ${h}:00`
+  }
   const hour = new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', timeZone: SP_TIMEZONE }).format(date)
-  const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: SP_TIMEZONE }).format(date)
   return `${hour}h de ${day}`
 }

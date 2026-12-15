@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 
 /**
  * Miniatura da foto do credenciado, no painel do gestor.
@@ -26,6 +27,7 @@ export default function FotoCredenciado({
   nome: string
   risco: 'nao-validada' | 'medida-baixa' | null
 }) {
+  const t = useTranslations('StandAcoes.foto')
   const [aberta, setAberta] = useState(false)
 
   // Esc fecha: o modal cobre a tela inteira no celular, e sem isto a saída
@@ -56,8 +58,8 @@ export default function FotoCredenciado({
         type="button"
         onClick={() => setAberta(true)}
         className={`w-16 h-20 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 ${borda} focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-500`}
-        title="Ver foto em tamanho maior"
-        aria-label={`Ver foto de ${nome} em tamanho maior`}
+        title={t('ver')}
+        aria-label={t('verDe', { nome })}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" className="w-full h-full object-contain" />
@@ -69,14 +71,14 @@ export default function FotoCredenciado({
           onClick={() => setAberta(false)}
           role="dialog"
           aria-modal="true"
-          aria-label={`Foto de ${nome}`}
+          aria-label={t('de', { nome })}
         >
           <div className="max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
             {/* object-contain de novo: no modal, cortar seria pior ainda. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
-              alt={`Foto de ${nome}`}
+              alt={t('de', { nome })}
               className="w-full max-h-[70vh] object-contain rounded-lg bg-white"
             />
             <div className="mt-3 flex items-center justify-between gap-3">
@@ -86,14 +88,14 @@ export default function FotoCredenciado({
                 onClick={() => setAberta(false)}
                 className="px-4 py-2 rounded-lg bg-white/90 text-gray-900 font-medium hover:bg-white flex-shrink-0"
               >
-                Fechar
+                {t('fechar')}
               </button>
             </div>
             {risco && (
               <p className="mt-2 text-sm text-white/90">
                 {risco === 'nao-validada'
-                  ? 'Esta foto não passou pela validação automática de rosto. Confira se a pessoa aparece de frente, com o rosto inteiro e bem iluminado.'
-                  : 'O rosto ficou pequeno nesta foto. Uma nova captura, mais perto, tende a funcionar melhor no terminal.'}
+                  ? t('naoValidada')
+                  : t('medidaBaixa')}
               </p>
             )}
           </div>
