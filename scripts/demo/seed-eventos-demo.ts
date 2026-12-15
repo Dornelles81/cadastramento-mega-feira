@@ -82,7 +82,7 @@ const EVENTOS: Demo[] = [
     slug: 'feria-demo-stand', name: 'Feria Demo Stands', description: 'Inscripción por stand',
     status: 'active', startDate: new Date(hoje.getTime() - dia), endDate: new Date(hoje.getTime() + 30 * dia),
     venueName: 'Centro de Convenciones', venueCity: 'Asunción', venueState: 'PY',
-    consentTermVersion: '1.0-es', allowForeignDocument: true, emailEPhone: true,
+    consentTermVersion: '1.0-es', allowForeignDocument: true, emailEPhone: true, defaultCountry: 'PY',
   },
 ]
 
