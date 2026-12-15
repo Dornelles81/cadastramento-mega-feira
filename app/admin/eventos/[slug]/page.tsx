@@ -2209,8 +2209,9 @@ export default function EventAdminPage() {
                           return
                         }
 
-                        // Format phone: add 55 (Brazil) if not present
-                        const formattedPhone = phone.startsWith('55') ? phone : `55${phone}`
+                        // Código do país: 55 no começo só é o Brasil com mais de 11 dígitos.
+                        // Até 11 é DDD + número, e 55 também é DDD (noroeste do RS).
+                        const formattedPhone = phone.startsWith('55') && phone.length > 11 ? phone : `55${phone}`
 
                         // Encode message for URL
                         const encodedMessage = encodeURIComponent(message)
