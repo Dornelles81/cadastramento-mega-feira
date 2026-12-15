@@ -20,8 +20,8 @@ import pt from '../messages/pt.json'
 import es from '../messages/es.json'
 import { formatDay, formatRelease } from '../lib/stand-access/occupancy'
 
-// Commit FIXO: o main com a correção do DDD 55, último sem a tradução destas telas.
-const BASE_ANTES = 'a6d0802'
+// Commit FIXO: o main com o PR #2 (ajuda e retirados corrigidos), sem a tradução destas telas.
+const BASE_ANTES = '61e96c1'
 const NAMESPACES = ['Stand', 'StandAcoes', 'StandAjuda', 'StandCadastro', 'StandLinks'] as const
 
 let falhas = 0
