@@ -61,8 +61,9 @@ export class EvolutionClient {
       cleaned = cleaned.substring(1)
     }
 
-    // Se nao tiver codigo do pais (55), adiciona
-    if (!cleaned.startsWith('55') && cleaned.length <= 11) {
+    // Ate 11 digitos e DDD + numero, sem o codigo do pais: adiciona o 55.
+    // Decide pelo TAMANHO, nunca pelo prefixo: 55 tambem e DDD (noroeste do RS)
+    if (cleaned.length <= 11) {
       cleaned = '55' + cleaned
     }
 

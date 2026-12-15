@@ -2210,9 +2210,11 @@ export default function EventAdminPage() {
                           return
                         }
 
-                        // Gravado com código de outro país: usa o dele. Senão, add 55 (Brazil) if not present
+                        // Gravado com código de outro país: usa o dele. Senão é Brasil, e aí 55 no
+                        // começo só é o código do país com mais de 11 dígitos: até 11 é DDD +
+                        // número, e 55 também é DDD (noroeste do RS).
                         const formattedPhone = numeroWhatsAppEstrangeiro(editingParticipant.phone) ??
-                          (phone.startsWith('55') ? phone : `55${phone}`)
+                          (phone.startsWith('55') && phone.length > 11 ? phone : `55${phone}`)
 
                         // Encode message for URL
                         const encodedMessage = encodeURIComponent(message)

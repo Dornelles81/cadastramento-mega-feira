@@ -23,15 +23,18 @@ import { paisPadraoDe } from '../lib/participants/pais-evento'
 import { EvolutionClient } from '../lib/whatsapp/evolution-client'
 
 const BASE_ANTES = '4a92e89'
+// Envio automático: a base é o main já com a correção do DDD 55 (PR #1), que
+// mudou de propósito o número desses DDDs. Ver scripts/test-whatsapp-ddd55.ts.
+const BASE_ENVIO = '4741ff5'
 let falhas = 0
 const ok = (cond: boolean, nome: string, extra: unknown = '') => {
   if (!cond) falhas++
   console.log(`${cond ? 'OK  ' : 'FALHOU'} ${nome}${!cond && extra !== '' ? '  → ' + JSON.stringify(extra) : ''}`)
 }
 const dir = mkdtempSync(join(tmpdir(), 'pais-antes-'))
-async function deAntes(arquivo: string) {
+async function deAntes(arquivo: string, base = BASE_ANTES) {
   const destino = join(dir, arquivo.replace(/\//g, '_'))
-  writeFileSync(destino, execSync(`git show "${BASE_ANTES}:${arquivo}"`, { encoding: 'utf8' }))
+  writeFileSync(destino, execSync(`git show "${base}:${arquivo}"`, { encoding: 'utf8' }))
   return import(pathToFileURL(destino).href)
 }
 
@@ -58,7 +61,7 @@ async function main() {
   const difTel = TELEFONES.filter((v) => JSON.stringify(prepararTelefone(v, false)) !== JSON.stringify(antes(v)))
   ok(difTel.length === 0, `telefone gravado e mensagem: ${TELEFONES.length} entradas iguais`, difTel.slice(0, 5))
 
-  const evoAntes = new (await deAntes('lib/whatsapp/evolution-client.ts')).EvolutionClient() as any
+  const evoAntes = new (await deAntes('lib/whatsapp/evolution-client.ts', BASE_ENVIO)).EvolutionClient() as any
   const evoAgora = new EvolutionClient() as any
   const brasileiros = TELEFONES.filter((v): v is string => !!v && !lerTelefoneEstrangeiro(v))
   ok(brasileiros.every((v) => evoAgora.formatPhone(v) === evoAntes.formatPhone(v)),
