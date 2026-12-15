@@ -104,7 +104,7 @@ export default async function StandAjudaPage({
             Encaminhe só o <strong>link de cadastro</strong> (não este, que é o de gestão) para
             cada pessoa se cadastrar pelo próprio celular. O cadastro pede os dados pessoais e
             uma foto do rosto — é ela que libera a entrada nas catracas com reconhecimento
-            facial, então capricha: rosto de frente, sem boné e sem óculos escuros, em lugar
+            facial, então capriche: rosto de frente, sem boné e sem óculos escuros, em lugar
             iluminado.
           </p>
         </Section>

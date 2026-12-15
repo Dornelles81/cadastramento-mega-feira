@@ -408,8 +408,8 @@ export default async function StandPanelPage({
               Retirados da equipe ({removidos.length})
             </h2>
             <p className="text-sm text-gray-500 mt-1 mb-4">
-              Estas pessoas saíram da equipe. O CPF delas continua reservado
-              neste evento — se alguma precisar voltar, use “Trazer de volta”.
+              Estas pessoas não fazem mais parte da equipe. Se alguma precisar
+              voltar, siga a orientação que aparece ao lado do nome.
             </p>
             <ul className="divide-y divide-gray-100">
               {removidos.map((p) => {
