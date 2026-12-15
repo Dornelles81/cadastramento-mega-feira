@@ -57,11 +57,13 @@ function buildText(p: StandAccessEmailParams): string {
     '',
     `Você é o responsável pelo stand ${p.standName} (${p.standCode}) no evento ${p.eventName}.`,
     '',
-    'Use o link abaixo para acessar o painel do seu stand, cadastrar sua equipe e acompanhar a ocupação das vagas:',
+    'Use o link abaixo para acessar o painel do seu stand, acompanhar a ocupação das vagas e gerenciar os credenciados:',
     '',
     p.link,
     '',
-    'Você pode compartilhar este link com sua equipe para que façam o próprio cadastro. Atenção: o link também dá acesso ao painel do stand (lista de credenciados e exclusões), então compartilhe apenas com pessoas de confiança.',
+    'Atenção: este é o link de gestão, e ele é pessoal. Quem o tem vê os dados da sua equipe e pode retirar credenciados do stand. NÃO o compartilhe com a equipe.',
+    '',
+    'Para cadastrar sua equipe, compartilhe só o link de cadastro do stand, fornecido pela organização.',
     p.expiresAt ? `\nO link é válido até ${formatDate(p.expiresAt)}.` : '',
     '',
     'Em caso de dúvidas, fale com a organização do evento.',
@@ -100,8 +102,8 @@ function buildHtml(p: StandAccessEmailParams): string {
                 no evento <strong>${escapeHtml(p.eventName)}</strong>.
               </p>
               <p style="margin:0 0 24px;color:#333;font-size:15px;line-height:1.6;">
-                Pelo botão abaixo você acessa o painel do seu stand: cadastra sua equipe,
-                acompanha a ocupação das vagas e gerencia os credenciados.
+                Pelo botão abaixo você acessa o painel do seu stand: acompanha a ocupação das
+                vagas e gerencia os credenciados.
               </p>
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
                 <tr>
@@ -114,10 +116,14 @@ function buildHtml(p: StandAccessEmailParams): string {
                 </tr>
               </table>
               <div style="background-color:#f8fafc;border-left:4px solid ${TEAL};padding:12px 16px;border-radius:0 8px 8px 0;margin-bottom:24px;">
+                <p style="margin:0 0 8px;color:#475569;font-size:13px;line-height:1.6;">
+                  <strong>Atenção: este é o link de gestão, e ele é pessoal.</strong> Quem o tem vê
+                  os dados da sua equipe e pode retirar credenciados do stand.
+                  <strong>NÃO o compartilhe com a equipe.</strong>
+                </p>
                 <p style="margin:0;color:#475569;font-size:13px;line-height:1.6;">
-                  Você pode <strong>compartilhar este link com sua equipe</strong> para que cada um
-                  faça o próprio cadastro. Atenção: o link também dá acesso ao painel do stand
-                  (lista de credenciados e exclusões) — compartilhe apenas com pessoas de confiança.
+                  Para cadastrar sua equipe, compartilhe só o <strong>link de cadastro</strong> do
+                  stand, fornecido pela organização.
                 </p>
               </div>
               ${p.expiresAt ? `<p style="margin:0 0 8px;color:#64748b;font-size:13px;">O link é válido até <strong>${formatDate(p.expiresAt)}</strong>.</p>` : ''}

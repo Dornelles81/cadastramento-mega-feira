@@ -88,10 +88,10 @@ export default async function StandAjudaPage({
       <div className="max-w-3xl mx-auto p-4 space-y-4">
         <Section icon="🔑" title="Seu link é a chave">
           <p>
-            O link que você recebeu por e-mail dá acesso só ao <strong>seu</strong> stand —
-            ninguém vê os dados de outro expositor, e você não vê os dos demais. Guarde bem e
-            compartilhe apenas com pessoas de confiança da sua equipe: quem tem o link consegue
-            cadastrar e excluir participantes do stand.
+            O link de gestão que você recebeu dá acesso só ao <strong>seu</strong> stand —
+            ninguém vê os dados de outro expositor, e você não vê os dos demais. Ele é pessoal:
+            guarde bem e <strong>não o compartilhe com a sua equipe</strong>. Quem tem esse link
+            vê os dados dos credenciados e pode retirá-los do stand.
           </p>
           <p>
             Perdeu o link ou acha que ele vazou? Fale com a organização — a gente revoga o
@@ -101,10 +101,11 @@ export default async function StandAjudaPage({
 
         <Section icon="✅" title="Cadastrando sua equipe">
           <p>
-            Toque em <strong>Cadastrar credenciado</strong> ou encaminhe o link para a própria
-            pessoa se cadastrar pelo celular dela. O cadastro pede os dados pessoais e uma foto
-            do rosto — é ela que libera a entrada nas catracas com reconhecimento facial, então
-            capricha: rosto de frente, sem boné e sem óculos escuros, em lugar iluminado.
+            Encaminhe só o <strong>link de cadastro</strong> (não este, que é o de gestão) para
+            cada pessoa se cadastrar pelo próprio celular. O cadastro pede os dados pessoais e
+            uma foto do rosto — é ela que libera a entrada nas catracas com reconhecimento
+            facial, então capriche: rosto de frente, sem boné e sem óculos escuros, em lugar
+            iluminado.
           </p>
         </Section>
 
@@ -117,9 +118,9 @@ export default async function StandAjudaPage({
 
         <Section icon="🔄" title="Trocando alguém da equipe">
           <p>
-            Precisou substituir uma pessoa? Toque em <strong>Excluir</strong> ao lado do nome,
-            confirme, e a vaga abre para um novo cadastro. A pessoa excluída perde o acesso ao
-            evento imediatamente e os dados da foto dela são apagados do sistema.
+            Precisou substituir uma pessoa? Toque em <strong>Retirar da equipe</strong> ao lado
+            do nome, confirme, e a vaga abre para um novo cadastro. A pessoa excluída perde o
+            acesso ao evento imediatamente e os dados da foto dela são apagados do sistema.
           </p>
           <p>
             <strong>Atenção à regra da troca:</strong> se a pessoa excluída{' '}
