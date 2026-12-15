@@ -5,11 +5,11 @@
  *   npx tsx scripts/test-i18n-cadastro.ts
  *
  * 1. Cada texto pt dos namespaces do cadastro existe, letra por letra, no
- *    código de ANTES (HEAD) — a tradução só moveu o texto de lugar.
+ *    código de ANTES (BASE_ANTES) — a tradução só moveu o texto de lugar.
  * 2. pt e es têm as mesmas chaves.
  * 3. Mensagens que vinham de libs batem com a lib (tamanho da foto, telefone).
  * 4. Países: pt idêntico à lista fixa; es gerado por Intl.DisplayNames.
- * 5. Consentimento: 1.0 idêntica ao HEAD; 1.0-es existe, não cita lei, e o
+ * 5. Consentimento: 1.0 idêntica à de ANTES; 1.0-es existe, não cita lei, e o
  *    carimbo grava '1.0-es'.
  */
 import { execSync } from 'child_process'
@@ -31,6 +31,10 @@ const ok = (cond: boolean, nome: string, extra = '') => {
   if (!cond) falhas++
   console.log(`${cond ? 'OK  ' : 'FALHOU'} ${nome}${!cond && extra ? '  → ' + extra : ''}`)
 }
+
+// O "antes" é um commit FIXO: o último do main sem nada de i18n. Era HEAD, e o
+// teste passou a falhar no instante em que a própria tradução foi commitada.
+const BASE_ANTES = '4a92e89'
 
 const NAMESPACES = ['Cadastro', 'Captura', 'Formulario', 'Anexo'] as const
 
@@ -56,7 +60,7 @@ const ARQUIVOS_HEAD = [
   'lib/face/size-limit.ts',
 ]
 const fonteHead = ARQUIVOS_HEAD
-  .map((f) => execSync(`git show "HEAD:${f}"`, { encoding: 'utf8', maxBuffer: 20e6 }))
+  .map((f) => execSync(`git show "${BASE_ANTES}:${f}"`, { encoding: 'utf8', maxBuffer: 20e6 }))
   .join('\n')
   // o código tem "\n" como escape dentro de string; a mensagem tem a quebra real
   .replace(/\\n/g, '\n')
@@ -71,7 +75,7 @@ const pedacos = (msg: string) =>
 // conferidas contra a PRÓPRIA lib na seção 3, não por busca de texto.
 const CONFERIDAS_NA_LIB = new Set(['Captura.errors.tooLarge', ...Object.keys(pt.Formulario.telefone).map((k) => 'Formulario.telefone.' + k)])
 
-console.log('\n── 1. pt = texto de antes (HEAD)')
+console.log('\n── 1. pt = texto de antes (4a92e89)')
 let conferidos = 0
 const ausentes: string[] = []
 for (const ns of NAMESPACES) {
@@ -161,7 +165,7 @@ const ev = {
 // O módulo de ANTES, importado de um arquivo temporário, para comparar 1.0
 const dir = mkdtempSync(join(tmpdir(), 'consent-head-'))
 const arqHead = join(dir, 'consent-head.ts')
-writeFileSync(arqHead, execSync('git show "HEAD:lib/consent/index.ts"', { encoding: 'utf8' }))
+writeFileSync(arqHead, execSync(`git show "${BASE_ANTES}:lib/consent/index.ts"`, { encoding: 'utf8' }))
 
 async function main() {
   const head = await import(pathToFileURL(arqHead).href)
