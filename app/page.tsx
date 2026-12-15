@@ -1,12 +1,16 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
+import { Suspense, type ReactNode } from 'react'
+import { getTranslations } from 'next-intl/server'
 import RedirecionamentosLegados from '../components/institucional/RedirecionamentosLegados'
 import './institucional.css'
 
 /**
  * PÁGINA INSTITUCIONAL — raiz "/" de megacredenciamento.com.br.
  *
- * SERVER COMPONENT, pré-renderizado estático. Sem estado e sem chamada de API.
+ * Textos em messages/<idioma>.json (chave "Inicio").
+ *
+ * SERVER COMPONENT, pré-renderizado estático com o i18n desligado
+ * (produção). Sem estado e sem chamada de API.
  * Os dois redirecionamentos de compatibilidade (?event= e ?update=) vivem em
  * components/institucional/RedirecionamentosLegados — links antigos com esses
  * parâmetros continuam circulando, mas o hook que os lê não pode ficar nesta
@@ -30,7 +34,11 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
-export default function HomePage() {
+const negrito = { b: (c: ReactNode) => <b>{c}</b> }
+
+export default async function HomePage() {
+  const t = await getTranslations('Inicio')
+
   return (
     <div className="institucional">
       {/* Só os redirecionamentos legados dependem do cliente. Eles vivem num
@@ -48,13 +56,13 @@ export default function HomePage() {
             <b>
               <i>mega</i>credenciamento
             </b>
-            <span>controle de acesso</span>
+            <span>{t('marcaLema')}</span>
           </a>
           <nav className="nav">
-            <a href="#onde">Clientes</a>
-            <a href="#solucoes">O grupo</a>
-            <a href="#como">Como funciona</a>
-            <a href="#tecnica">Ficha técnica</a>
+            <a href="#onde">{t('nav.clientes')}</a>
+            <a href="#solucoes">{t('nav.grupo')}</a>
+            <a href="#como">{t('nav.comoFunciona')}</a>
+            <a href="#tecnica">{t('nav.ficha')}</a>
           </nav>
           <div className="topo-acoes">
             <a className="btn btn-chave" href="/admin/login">
@@ -62,10 +70,10 @@ export default function HomePage() {
                 <path d="M4 7V4.6a4 4 0 0 1 8 0V7" fill="none" stroke="currentColor" strokeWidth="1.7" />
                 <rect x="2.4" y="7" width="11.2" height="7.2" rx="1.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
               </svg>
-              Área do cliente
+              {t('topo.areaCliente')}
             </a>
             <a className="btn btn-cheio" href="#contato">
-              Falar com a gente
+              {t('topo.falar')}
             </a>
           </div>
         </div>
@@ -74,32 +82,29 @@ export default function HomePage() {
       <div className="hero">
         <div className="env hero-in">
           <div>
-            <h1>A credencial que é a sua cara.</h1>
+            <h1>{t('hero.titulo')}</h1>
             <p className="lede">
-              Controle de acesso, credenciamento facial, bilheteria e estacionamento para eventos de
-              qualquer porte. O expositor no portão do pavilhão, o público na catraca do show, o
-              motorista no pátio — tudo na mesma operação.
+              {t('hero.texto')}
             </p>
             <div className="hero-botoes">
               <a className="btn btn-cheio" href="#contato">
-                Pedir uma proposta
+                {t('hero.proposta')}
               </a>
               <a className="btn btn-linha" href="#tecnica">
-                Ver a ficha técnica
+                {t('hero.verFicha')}
               </a>
             </div>
             <p className="hero-rodape">
-              Feiras, shows, casas de eventos e estacionamentos. Nossa equipe monta, opera e
-              acompanha o acesso durante todos os dias do evento.
+              {t('hero.rodape')}
             </p>
           </div>
 
-          <div className="terminal" aria-label="Exemplo de leitura em um terminal de acesso">
+          <div className="terminal" aria-label={t('terminal.rotulo')}>
             <div className="terminal-topo">
               <span className="ponto">
-                <i className="led"></i> Ponto A — Terminal 1
+                <i className="led"></i> {t('terminal.ponto')}
               </span>
-              <span>Portão principal</span>
+              <span>{t('terminal.portao')}</span>
             </div>
             <div className="quadro">
               <div className="oval"></div>
@@ -121,30 +126,30 @@ export default function HomePage() {
               </div>
               <div className="scan"></div>
               <div className="selo">
-                <b>Liberado</b>
+                <b>{t('terminal.liberado')}</b>
                 <span>0,8 s</span>
               </div>
             </div>
             <dl style={{ margin: 0 }}>
               <div className="linha-dado">
-                <dt>Credenciado</dt>
-                <dd>Marcos A. Reis</dd>
+                <dt>{t('terminal.credenciado')}</dt>
+                <dd>{t('terminal.pessoa')}</dd>
               </div>
               <div className="linha-dado">
-                <dt>Acesso</dt>
-                <dd>Áreas internas</dd>
+                <dt>{t('terminal.acesso')}</dt>
+                <dd>{t('terminal.areas')}</dd>
               </div>
               <div className="linha-dado">
-                <dt>Validade</dt>
-                <dd>Todos os dias do evento</dd>
+                <dt>{t('terminal.validade')}</dt>
+                <dd>{t('terminal.todosOsDias')}</dd>
               </div>
             </dl>
             <div className="rele">
-              <span>Relé</span>
+              <span>{t('terminal.rele')}</span>
               <span className="rele-barra">
                 <i></i>
               </span>
-              <span>aberto</span>
+              <span>{t('terminal.aberto')}</span>
             </div>
           </div>
         </div>
@@ -152,11 +157,9 @@ export default function HomePage() {
 
       <section id="onde">
         <div className="env">
-          <h2>Alguns de nossos clientes</h2>
+          <h2>{t('clientes.titulo')}</h2>
           <p className="intro">
-            Cada evento tem seu jeito de funcionar: portão de expositor, bilheteria de público,
-            catraca de pavilhão, pátio de estacionamento. Estas são operações em que já estivemos
-            dentro do local, com equipe e equipamento.
+            {t('clientes.intro')}
           </p>
 
           <div className="grade-marcas">
@@ -166,56 +169,56 @@ export default function HomePage() {
               <div className="placa">
                 <img src="/logos/expodireto-cotrijal.jpg" alt="Expodireto Cotrijal" />
               </div>
-              <p className="cidade">Expodireto Cotrijal — Não-Me-Toque, RS</p>
-              <p className="meta">Credenciamento e estacionamento.</p>
+              <p className="cidade">{t('clientes.expodireto.lugar')}</p>
+              <p className="meta">{t('clientes.expodireto.servico')}</p>
             </div>
 
             <div className="marca-item">
               <div className="placa">
                 <img className="tile" src="/logos/fenasoja.jpg" alt="Fenasoja" />
               </div>
-              <p className="cidade">Fenasoja — Santa Rosa, RS</p>
-              <p className="meta">Credenciamento e estacionamento.</p>
+              <p className="cidade">{t('clientes.fenasoja.lugar')}</p>
+              <p className="meta">{t('clientes.fenasoja.servico')}</p>
             </div>
 
             <div className="marca-item">
               <div className="placa">
                 <img src="/logos/expofest.png" alt="Expofest" />
               </div>
-              <p className="cidade">Expofest — Ijuí, RS</p>
-              <p className="meta">Credenciamento facial, bilheteria e estacionamento.</p>
+              <p className="cidade">{t('clientes.expofest.lugar')}</p>
+              <p className="meta">{t('clientes.expofest.servico')}</p>
             </div>
 
             <div className="marca-item">
               <div className="placa">
                 <img src="/logos/feicap.jpg" alt="FEICAP" />
               </div>
-              <p className="cidade">FEICAP — Três Passos, RS</p>
-              <p className="meta">Credenciamento e estacionamento.</p>
+              <p className="cidade">{t('clientes.feicap.lugar')}</p>
+              <p className="meta">{t('clientes.feicap.servico')}</p>
             </div>
 
             <div className="marca-item">
               <div className="placa">
                 <img src="/logos/feaagri.jpg" alt="FEAAGRI" />
               </div>
-              <p className="cidade">FEAAGRI — Região das Missões, RS</p>
-              <p className="meta">Credenciamento facial e estacionamento.</p>
+              <p className="cidade">{t('clientes.feaagri.lugar')}</p>
+              <p className="meta">{t('clientes.feaagri.servico')}</p>
             </div>
 
             <div className="marca-item">
               <div className="placa">
                 <img className="tile" src="/logos/construsul.jpg" alt="Construsul" />
               </div>
-              <p className="cidade">Construsul — Porto Alegre, RS</p>
-              <p className="meta">Estacionamento.</p>
+              <p className="cidade">{t('clientes.construsul.lugar')}</p>
+              <p className="meta">{t('clientes.construsul.servico')}</p>
             </div>
 
             <div className="marca-item">
               <div className="placa">
                 <img src="/logos/expoagas.jpg" alt="Expoagas" />
               </div>
-              <p className="cidade">Expoagas — Porto Alegre, RS</p>
-              <p className="meta">Estacionamento.</p>
+              <p className="cidade">{t('clientes.expoagas.lugar')}</p>
+              <p className="meta">{t('clientes.expoagas.servico')}</p>
             </div>
           </div>
         </div>
@@ -223,21 +226,19 @@ export default function HomePage() {
 
       <section className="servicos" id="solucoes">
         <div className="env">
-          <h2>Quatro frentes, uma equipe no local</h2>
+          <h2>{t('frentes.titulo')}</h2>
           <p className="intro">
-            Cada porta do evento tem uma operação própria, e elas funcionam separadas ou juntas.
-            Quando o evento contrata mais de uma, é a mesma equipe que monta, opera e presta contas.
+            {t('frentes.intro')}
           </p>
           <div className="grupo">
             <div className="frente frente-aqui">
-              <p className="selo-aqui">Esta plataforma</p>
+              <p className="selo-aqui">{t('frentes.estaPlataforma')}</p>
               <h3>
                 <i>mega</i>credenciamento
               </h3>
-              <p className="papel">Acesso de público a eventos</p>
+              <p className="papel">{t('frentes.credenciamento.papel')}</p>
               <p className="desc">
-                Credenciamento facial, catracas e portões. Define quem entra, por onde e em quais
-                dias, com o rosto no lugar do crachá e da conferência de documento.
+                {t('frentes.credenciamento.texto')}
               </p>
             </div>
 
@@ -245,11 +246,9 @@ export default function HomePage() {
               <h3>
                 <i>mega</i>entrada
               </h3>
-              <p className="papel">Bilheteria</p>
+              <p className="papel">{t('frentes.entrada.papel')}</p>
               <p className="desc">
-                Venda de ingressos online e na entrada, com ingresso nominal por portador e repasse
-                ao produtor. Integra com a bilheteria que o cliente já usa quando a troca não faz
-                sentido.
+                {t('frentes.entrada.texto')}
               </p>
             </div>
 
@@ -257,10 +256,9 @@ export default function HomePage() {
               <h3>
                 <i>mega</i>estacionamento
               </h3>
-              <p className="papel">Acesso de veículos</p>
+              <p className="papel">{t('frentes.estacionamento.papel')}</p>
               <p className="desc">
-                Gestão de pátios em eventos de grande fluxo: cobrança, equipe de pista, emissão
-                fiscal de cada venda e prestação de contas diária.
+                {t('frentes.estacionamento.texto')}
               </p>
             </div>
 
@@ -268,10 +266,9 @@ export default function HomePage() {
               <h3>
                 <i>mega</i>feira
               </h3>
-              <p className="papel">Soluções integradas para feiras e eventos</p>
+              <p className="papel">{t('frentes.feira.papel')}</p>
               <p className="desc">
-                Quando o evento precisa das frentes operando juntas, com equipamento instalado,
-                equipe em campo e um único interlocutor do começo ao fim.
+                {t('frentes.feira.texto')}
               </p>
             </div>
           </div>
@@ -280,124 +277,100 @@ export default function HomePage() {
 
       <section id="como">
         <div className="env">
-          <h2>Como funciona na prática</h2>
-          <p className="intro">Do primeiro cadastro até o dia em que o portão abre.</p>
+          <h2>{t('como.titulo')}</h2>
+          <p className="intro">{t('como.intro')}</p>
           <div className="passos">
             <div className="passo">
-              <h3>Cadastro pelo celular</h3>
+              <h3>{t('como.cadastro.titulo')}</h3>
               <p>
-                Cada responsável recebe um link próprio. Quem vai entrar preenche os dados e tira a
-                foto ali mesmo, sem instalar aplicativo.
+                {t('como.cadastro.texto')}
               </p>
             </div>
             <div className="passo">
-              <h3>Aprovação de quem libera</h3>
+              <h3>{t('como.aprovacao.titulo')}</h3>
               <p>
-                Quem conhece a equipe é quem aprova. A organização define as vagas e enxerga tudo,
-                com registro de quem aprovou o quê.
+                {t('como.aprovacao.texto')}
               </p>
             </div>
             <div className="passo">
-              <h3>Envio aos terminais</h3>
+              <h3>{t('como.envio.titulo')}</h3>
               <p>
-                O rosto aprovado chega aos equipamentos de todos os pontos de acesso antes da
-                abertura, e a fila reprocessa sozinha o que falhar.
+                {t('como.envio.texto')}
               </p>
             </div>
             <div className="passo">
-              <h3>Evento aberto</h3>
+              <h3>{t('como.aberto.titulo')}</h3>
               <p>
-                A pessoa chega, olha para o terminal e passa. Nossa equipe fica no local todos os
-                dias.
+                {t('como.aberto.texto')}
               </p>
             </div>
           </div>
 
           <h2 id="tecnica" style={{ marginTop: '4rem' }}>
-            Ficha técnica
+            {t('ficha.titulo')}
           </h2>
           <p className="intro">
-            Plataforma desenvolvida por nós, do cadastro ao acionamento do portão. O que está abaixo
-            é o que o seu time de operações vai querer perguntar.
+            {t('ficha.intro')}
           </p>
           <dl className="ficha">
             <div className="ficha-linha">
-              <dt>Terminais</dt>
+              <dt>{t('ficha.terminais.titulo')}</dt>
               <dd>
-                Equipamentos <b>Hikvision</b> de reconhecimento facial, controlados por integração
-                direta via ISAPI. Não há software intermediário entre a nossa plataforma e o
-                aparelho — um elo a menos para quebrar no dia do evento.
+                {t.rich('ficha.terminais.texto', negrito)}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Capacidade</dt>
+              <dt>{t('ficha.capacidade.titulo')}</dt>
               <dd>
-                Até <b>50.000 rostos por equipamento</b>, com vários pontos de acesso operando em
-                paralelo. Cada ponto carrega a base completa de credenciados, então ninguém fica
-                preso a uma única entrada.
+                {t.rich('ficha.capacidade.texto', negrito)}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Tempo de passagem</dt>
+              <dt>{t('ficha.tempo.titulo')}</dt>
               <dd>
-                Menos de um segundo entre o rosto e o acionamento do relé. Sem toque, sem apresentar
-                documento, sem leitura de código.
+                {t('ficha.tempo.texto')}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Queda de internet</dt>
+              <dt>{t('ficha.queda.titulo')}</dt>
               <dd>
-                Um agente instalado no local mantém os terminais liberando acesso mesmo com a rede
-                fora do ar. As alterações feitas nesse período ficam em fila e sobem sozinhas quando
-                a conexão volta.
+                {t('ficha.queda.texto')}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Sincronização</dt>
+              <dt>{t('ficha.sincronizacao.titulo')}</dt>
               <dd>
-                Fila com retentativa automática e reconciliação periódica entre o sistema e cada
-                aparelho. Se um equipamento recusar um cadastro, a falha aparece nomeada, com o erro
-                que o aparelho devolveu e botão para reenviar.
+                {t('ficha.sincronizacao.texto')}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Captura da foto</dt>
+              <dt>{t('ficha.captura.titulo')}</dt>
               <dd>
-                Feita no navegador do próprio celular, sem instalar aplicativo. O rosto é detectado e
-                o enquadramento validado <b>antes</b> do envio, e a imagem é comprimida para o
-                formato que o terminal aceita.
+                {t.rich('ficha.captura.texto', negrito)}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Integração</dt>
+              <dt>{t('ficha.integracao.titulo')}</dt>
               <dd>
-                API para receber dados de bilheterias e sistemas de gestão que o cliente já usa. O
-                ingresso nominal vira acesso facial: o comprador recebe um link, tira a foto e chega
-                ao evento já liberado.
+                {t('ficha.integracao.texto')}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Auditoria</dt>
+              <dt>{t('ficha.auditoria.titulo')}</dt>
               <dd>
-                Cada aprovação, remoção e passagem fica gravada com autor, data e equipamento. Quando
-                a organização delega a aprovação a terceiros, o registro guarda a pessoa real, não um
-                usuário genérico.
+                {t('ficha.auditoria.texto')}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Privacidade e LGPD</dt>
+              <dt>{t('ficha.privacidade.titulo')}</dt>
               <dd>
-                Consentimento registrado no momento do cadastro, template biométrico gerado dentro do
-                próprio equipamento e expurgo da biometria no encerramento do evento, preservando
-                apenas o registro do consentimento.
+                {t('ficha.privacidade.texto')}
               </dd>
             </div>
             <div className="ficha-linha">
-              <dt>Acesso ao sistema</dt>
+              <dt>{t('ficha.acesso.titulo')}</dt>
               <dd>
-                Aplicação web, sem nada a instalar na máquina do cliente. Conta nominal com senha,
-                permissão por papel, sessão que expira em 24 horas, bloqueio automático após
-                tentativas seguidas de senha errada e revogação imediata.
+                {t('ficha.acesso.texto')}
               </dd>
             </div>
           </dl>
@@ -407,43 +380,37 @@ export default function HomePage() {
       <section className="servicos claro" id="painel">
         <div className="env painel-in">
           <div>
-            <h2>Área do cliente</h2>
+            <h2>{t('painel.titulo')}</h2>
             <p className="intro" style={{ marginBottom: '1.4rem' }}>
-              A organização entra com conta nominal, e-mail e senha próprios. Quem entra vê só o que
-              é do seu evento, e toda ação fica registrada com o nome de quem fez. Quem cadastra a
-              equipe do stand não precisa de senha: recebe um link.
+              {t('painel.intro')}
             </p>
             <a className="btn btn-cheio" href="/admin/login">
-              Entrar no painel
+              {t('painel.entrar')}
             </a>
           </div>
           <div className="perfis">
             <div className="perfil">
-              <h3>Organização do evento</h3>
+              <h3>{t('painel.organizacao.titulo')}</h3>
               <p>
-                Entra com conta própria. Acompanha os stands, as vagas contratadas e os credenciados
-                aprovados, gera os links de cadastro e vê o movimento dos portões.
+                {t('painel.organizacao.texto')}
               </p>
             </div>
             <div className="perfil">
-              <h3>Responsável do stand</h3>
+              <h3>{t('painel.responsavel.titulo')}</h3>
               <p>
-                Não precisa de conta nem de senha. Recebe da organização um link exclusivo do seu
-                stand, que abre direto no celular para cadastrar e conferir a equipe.
+                {t('painel.responsavel.texto')}
               </p>
             </div>
             <div className="perfil">
-              <h3>Portaria</h3>
+              <h3>{t('painel.portaria.titulo')}</h3>
               <p>
-                O operador de portão entra numa conta que só enxerga a tela de controle de acesso.
-                Nada de dados do evento, nada de exclusão.
+                {t('painel.portaria.texto')}
               </p>
             </div>
             <div className="perfil">
-              <h3>Acesso concedido, não solicitado</h3>
+              <h3>{t('painel.concedido.titulo')}</h3>
               <p>
-                Não há cadastro aberto nesta tela. Quem cria e revoga as contas é a organização, e a
-                conta bloqueia sozinha após tentativas seguidas de senha errada.
+                {t('painel.concedido.texto')}
               </p>
             </div>
           </div>
@@ -453,18 +420,17 @@ export default function HomePage() {
       <div className="cta" id="contato">
         <div className="env cta-in" style={{ padding: '4rem 0' }}>
           <div>
-            <h2>Qual é o seu evento?</h2>
+            <h2>{t('contato.titulo')}</h2>
             <p>
-              Conte quantas pessoas passam, quantos pontos de acesso e quantos dias. Devolvemos uma
-              proposta com equipe, equipamento e prazo.
+              {t('contato.texto')}
             </p>
           </div>
           <div className="cta-acoes">
             <a className="btn btn-cheio" href="https://wa.me/5551992456196">
-              Chamar no WhatsApp
+              {t('contato.whatsapp')}
             </a>
             <a className="btn btn-linha" href="mailto:megafeira@megafeira.com">
-              Mandar um e-mail
+              {t('contato.email')}
             </a>
           </div>
         </div>
@@ -478,9 +444,9 @@ export default function HomePage() {
             megafeira@megafeira.com
           </div>
           <div className="razao">
-            Plataforma operada por Mega Feira Tecnologia para Acessos Ltda
+            {t('rodape.operada')}
             <br />
-            CNPJ 32.311.191/0001-07 — São Leopoldo, RS
+            {t('rodape.registro')}
           </div>
         </div>
       </footer>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { Inter } from 'next/font/google'
 import { NextIntlClientProvider } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import './globals.css'
 import { Providers } from './providers'
 import { HTML_LANG, i18nAtivo, isLocale, LOCALE_PADRAO } from '../i18n/config'
@@ -60,6 +60,9 @@ export default async function RootLayout({
   const t = await getTranslations('Layout')
   // Sem DEFAULT_LOCALE (produção hoje): sem seletor e sem leitura de ?lang=.
   const multilingue = i18nAtivo()
+  // Os textos da página inicial só são usados no servidor: fora daqui, iriam no
+  // HTML de todas as telas, inclusive no cadastro pelo celular.
+  const { Inicio: _soNoServidor, ...mensagensDoNavegador } = await getMessages()
 
   return (
     <html lang={HTML_LANG[isLocale(locale) ? locale : LOCALE_PADRAO]} className={inter.variable}>
@@ -68,7 +71,7 @@ export default async function RootLayout({
         <meta name="msapplication-tap-highlight" content="no" />
       </head>
       <body className={`${inter.className} antialiased bg-feira-900 text-white`}>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={mensagensDoNavegador}>
           <Providers>
             <div className="min-h-screen">
               {children}

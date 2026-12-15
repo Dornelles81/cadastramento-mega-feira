@@ -1,7 +1,7 @@
 {
   "Layout": {
     "title": "Megacredenciamento — control de acceso y acreditación facial para eventos",
-    "description": "Acreditación facial, boletería y estacionamiento para ferias, shows, salones de eventos y grandes públicos.",
+    "description": "Acreditación facial, boletería y estacionamiento para ferias, shows, salones y eventos masivos.",
     "appTitle": "Mega Feira",
     "installPrompt": "Instale esta app para una mejor experiencia",
     "install": "Instalar",
@@ -11,6 +11,188 @@
     "label": "Idioma",
     "pt": "Português",
     "es": "Español"
+  },
+  "Inicio": {
+    "marcaLema": "control de acceso",
+    "nav": {
+      "clientes": "Clientes",
+      "grupo": "El grupo",
+      "comoFunciona": "Cómo funciona",
+      "ficha": "Ficha técnica"
+    },
+    "topo": {
+      "areaCliente": "Acceso clientes",
+      "falar": "Contáctenos"
+    },
+    "hero": {
+      "titulo": "Su rostro es la credencial.",
+      "texto": "Control de acceso, acreditación facial, boletería y estacionamiento para eventos de cualquier tamaño. El expositor en la entrada del predio, el público en los molinetes del show, el conductor en la playa de estacionamiento: todo en una sola operación.",
+      "proposta": "Solicitar una propuesta",
+      "verFicha": "Ver la ficha técnica",
+      "rodape": "Ferias, shows, salones de eventos y estacionamientos. Nuestro equipo instala, opera y supervisa el acceso todos los días del evento."
+    },
+    "terminal": {
+      "rotulo": "Ejemplo de lectura en un terminal de acceso",
+      "ponto": "Punto A — Terminal 1",
+      "portao": "Entrada principal",
+      "liberado": "Habilitado",
+      "credenciado": "Acreditado",
+      "pessoa": "Marcos A. Reis",
+      "acesso": "Acceso",
+      "areas": "Áreas internas",
+      "validade": "Validez",
+      "todosOsDias": "Todos los días del evento",
+      "rele": "Relé",
+      "aberto": "abierto"
+    },
+    "clientes": {
+      "titulo": "Algunos de nuestros clientes",
+      "intro": "Cada evento funciona a su manera: entrada de expositores, boletería, molinetes en los pabellones, playa de estacionamiento. En todos estos eventos trabajamos en el lugar, con personal y equipamiento.",
+      "expodireto": {
+        "lugar": "Expodireto Cotrijal — Não-Me-Toque, RS",
+        "servico": "Acreditación y estacionamiento."
+      },
+      "fenasoja": {
+        "lugar": "Fenasoja — Santa Rosa, RS",
+        "servico": "Acreditación y estacionamiento."
+      },
+      "expofest": {
+        "lugar": "Expofest — Ijuí, RS",
+        "servico": "Acreditación facial, boletería y estacionamiento."
+      },
+      "feicap": {
+        "lugar": "FEICAP — Três Passos, RS",
+        "servico": "Acreditación y estacionamiento."
+      },
+      "feaagri": {
+        "lugar": "FEAAGRI — Região das Missões, RS",
+        "servico": "Acreditación facial y estacionamiento."
+      },
+      "construsul": {
+        "lugar": "Construsul — Porto Alegre, RS",
+        "servico": "Estacionamiento."
+      },
+      "expoagas": {
+        "lugar": "Expoagas — Porto Alegre, RS",
+        "servico": "Estacionamiento."
+      }
+    },
+    "frentes": {
+      "titulo": "Cuatro áreas, un solo equipo en el lugar",
+      "intro": "Cada ingreso del evento tiene su propia operación, y todas funcionan por separado o en conjunto. Si el evento contrata más de una, el mismo equipo instala, opera y rinde cuentas.",
+      "estaPlataforma": "Esta plataforma",
+      "credenciamento": {
+        "papel": "Acceso de público a eventos",
+        "texto": "Acreditación facial, molinetes y portones. Define quién entra, por dónde y qué días, con el rostro en lugar de la credencial impresa y del control de documentos."
+      },
+      "entrada": {
+        "papel": "Boletería",
+        "texto": "Venta de entradas en línea y en puerta, con entrada nominal para cada persona y liquidación al productor. Si al cliente no le conviene cambiar de boletería, nos integramos con la que ya usa."
+      },
+      "estacionamento": {
+        "papel": "Acceso de vehículos",
+        "texto": "Gestão de pátios em eventos de grande fluxo: cobrança, equipe de pista, emissão fiscal de cada venda e prestação de contas diária."
+      },
+      "feira": {
+        "papel": "Soluciones integradas para ferias y eventos",
+        "texto": "Para el evento que necesita todas las áreas trabajando juntas, con el equipamiento instalado, personal en el lugar y un único interlocutor de principio a fin."
+      }
+    },
+    "como": {
+      "titulo": "Cómo funciona en la práctica",
+      "intro": "Desde la primera inscripción hasta el día de la apertura.",
+      "cadastro": {
+        "titulo": "Inscripción desde el celular",
+        "texto": "Cada responsable recibe su propio enlace. Quien va a ingresar completa sus datos y se toma la foto ahí mismo, sin instalar ninguna aplicación."
+      },
+      "aprovacao": {
+        "titulo": "Aprueba quien conoce al equipo",
+        "texto": "Cada responsable aprueba a su propia gente. La organización define los cupos y ve todo, con registro de quién aprobó qué."
+      },
+      "envio": {
+        "titulo": "Envío a los terminales",
+        "texto": "El rostro aprobado llega a los equipos de todos los puntos de acceso antes de la apertura, y el sistema reintenta solo lo que falle."
+      },
+      "aberto": {
+        "titulo": "Evento en marcha",
+        "texto": "La persona llega, mira al terminal y pasa. Nuestro equipo está en el lugar todos los días."
+      }
+    },
+    "ficha": {
+      "titulo": "Ficha técnica",
+      "intro": "Plataforma de desarrollo propio, desde la inscripción hasta la apertura del portón. Aquí están las respuestas a lo que su equipo de operaciones va a querer preguntar.",
+      "terminais": {
+        "titulo": "Terminales",
+        "texto": "Equipos <b>Hikvision</b> de reconocimiento facial, controlados por integración directa vía ISAPI. No hay software intermediario entre nuestra plataforma y el equipo: un eslabón menos que pueda fallar el día del evento."
+      },
+      "capacidade": {
+        "titulo": "Capacidad",
+        "texto": "Hasta <b>50.000 rostros por equipo</b>, con varios puntos de acceso operando en paralelo. Cada punto tiene la base completa de acreditados, así que nadie depende de una única entrada."
+      },
+      "tempo": {
+        "titulo": "Tiempo de paso",
+        "texto": "Menos de un segundo entre la lectura del rostro y la activación del relé. Sin contacto, sin presentar documentos, sin escanear códigos."
+      },
+      "queda": {
+        "titulo": "Cortes de internet",
+        "texto": "Un agente instalado en el lugar mantiene los terminales habilitando el acceso aunque se caiga la red. Los cambios hechos en ese período quedan en cola y se envían solos cuando vuelve la conexión."
+      },
+      "sincronizacao": {
+        "titulo": "Sincronización",
+        "texto": "Cola con reintento automático y conciliación periódica entre el sistema y cada equipo. Si un equipo rechaza una inscripción, la falla aparece identificada, con el error que devolvió el equipo y un botón para reenviar."
+      },
+      "captura": {
+        "titulo": "Captura de la foto",
+        "texto": "Se hace en el navegador del propio celular, sin instalar ninguna aplicación. El rostro se detecta y el encuadre se valida <b>antes</b> del envío, y la imagen se comprime al formato que acepta el terminal."
+      },
+      "integracao": {
+        "titulo": "Integración",
+        "texto": "API para recibir datos de las boleterías y los sistemas de gestión que el cliente ya usa. La entrada nominal se convierte en acceso facial: el comprador recibe un enlace, se toma la foto y llega al evento ya habilitado."
+      },
+      "auditoria": {
+        "titulo": "Auditoría",
+        "texto": "Cada aprobación, baja y paso queda registrado con autor, fecha y equipo. Cuando la organización delega la aprobación en terceros, el registro guarda a la persona real, no a un usuario genérico."
+      },
+      "privacidade": {
+        "titulo": "Privacidade e LGPD",
+        "texto": "Consentimiento registrado en el momento de la inscripción, plantilla biométrica generada dentro del propio equipo y eliminación de los datos biométricos al cierre del evento, conservando solo el registro del consentimiento."
+      },
+      "acesso": {
+        "titulo": "Acceso al sistema",
+        "texto": "Aplicación web, sin nada que instalar en la computadora del cliente. Cuenta personal con contraseña, permisos según el rol, sesión que vence a las 24 horas, bloqueo automático tras varios intentos seguidos con contraseña incorrecta y revocación inmediata."
+      }
+    },
+    "painel": {
+      "titulo": "Acceso clientes",
+      "intro": "La organización ingresa con cuenta personal, correo electrónico y contraseña propios. Cada usuario ve solo lo que corresponde a su evento, y toda acción queda registrada con el nombre de quien la hizo. Quien inscribe al equipo del stand no necesita contraseña: recibe un enlace.",
+      "entrar": "Ingresar al panel",
+      "organizacao": {
+        "titulo": "Organización del evento",
+        "texto": "Ingresa con cuenta propia. Sigue los stands, los cupos contratados y los acreditados aprobados, genera los enlaces de inscripción y ve el movimiento de los accesos."
+      },
+      "responsavel": {
+        "titulo": "Responsable del stand",
+        "texto": "No necesita cuenta ni contraseña. Recibe de la organización un enlace exclusivo de su stand, que se abre directamente en el celular para inscribir y verificar a su equipo."
+      },
+      "portaria": {
+        "titulo": "Control de ingreso",
+        "texto": "El operador de la entrada usa una cuenta que solo ve la pantalla de control de acceso. No ve los datos del evento ni puede eliminar nada."
+      },
+      "concedido": {
+        "titulo": "Cuentas solo por asignación",
+        "texto": "Aquí no hay registro abierto. La organización crea y revoca las cuentas, y la cuenta se bloquea sola tras varios intentos seguidos con contraseña incorrecta."
+      }
+    },
+    "contato": {
+      "titulo": "¿Cuál es su evento?",
+      "texto": "Cuéntenos cuántas personas asisten, cuántos puntos de acceso hay y cuántos días dura. Le respondemos con una propuesta que incluye personal, equipamiento y plazos.",
+      "whatsapp": "Escribir por WhatsApp",
+      "email": "Enviar un correo"
+    },
+    "rodape": {
+      "operada": "Plataforma operada por Mega Feira Tecnologia para Acessos Ltda",
+      "registro": "CNPJ 32.311.191/0001-07 — São Leopoldo, RS"
+    }
   },
   "Cadastro": {
     "steps": {

@@ -79,6 +79,11 @@ body:has(.institucional){
   color:var(--tinta);
 }
 
+/* Seletor PT/ES do rodapé (só existe com o i18n ligado): ele é branco, para o
+   fundo escuro do resto do sistema, e sumia no fundo branco desta página. */
+body:has(.institucional) [data-testid="seletor-idioma"] button{color:var(--tinta)}
+body:has(.institucional) [data-testid="seletor-idioma"] button[aria-pressed="true"]{background:rgba(18,37,44,.12)}
+
 .institucional *,.institucional{box-sizing:border-box}
 .institucional{-webkit-text-size-adjust:100%}
 .institucional{
