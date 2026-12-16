@@ -304,7 +304,9 @@ export default function StandsManagementPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    // text-gray-900: o <body> do site é texto branco; sem cor própria aqui, título e
+    // código sem classe de cor somem no fundo claro.
+    <div className="min-h-screen bg-gray-50 p-4 text-gray-900">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="bg-white rounded-lg shadow p-6 mb-6">
@@ -739,7 +741,7 @@ export default function StandsManagementPage() {
                               )}
                             </div>
                           ) : (
-                            <span className="text-gray-400 text-sm">-</span>
+                            <span className="text-gray-500 text-sm">-</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
