@@ -256,7 +256,7 @@ body:has(.institucional) [data-testid="seletor-idioma"] button[aria-pressed="tru
   font-size:.84rem;
 }
 .linha-dado dt{color:var(--sobre-escuro-fraco);margin:0}
-.linha-dado dd{margin:0;font-variation-settings:"wght" 600}
+.linha-dado dd{margin:0;color:var(--sobre-escuro);font-variation-settings:"wght" 600}
 .rele{
   margin-top:.9rem;display:flex;align-items:center;gap:.6rem;
   font-size:.8rem;color:var(--sobre-escuro-fraco);
