@@ -58,7 +58,9 @@ async function main() {
     const erro = tel.erroDeTelefoneOpcional(v)
     return erro ? { ok: false, mensagem: erro } : { ok: true, telefone: tel.digitosDoTelefone(v) }
   }
-  const difTel = TELEFONES.filter((v) => JSON.stringify(prepararTelefone(v, false)) !== JSON.stringify(antes(v)))
+  // `codigo` é novo (a tela traduz por ele); gravado e mensagem não podem mudar.
+  const agora = (v: any) => ({ ...prepararTelefone(v, false), codigo: undefined })
+  const difTel = TELEFONES.filter((v) => JSON.stringify(agora(v)) !== JSON.stringify(antes(v)))
   ok(difTel.length === 0, `telefone gravado e mensagem: ${TELEFONES.length} entradas iguais`, difTel.slice(0, 5))
 
   const evoAntes = new (await deAntes('lib/whatsapp/evolution-client.ts', BASE_ENVIO)).EvolutionClient() as any

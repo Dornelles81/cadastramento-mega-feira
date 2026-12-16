@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { useErroApi } from '../../lib/i18n/erro-api-client'
 import { formatRelease } from '../../lib/stand-access/occupancy'
 
 /**
@@ -52,6 +53,7 @@ export default function RemoveCredenciadoButton({
   quotaExhausted?: boolean
 }) {
   const router = useRouter()
+  const erroApi = useErroApi()
   const t = useTranslations('StandAcoes.retirar')
   const locale = useLocale()
   const [open, setOpen] = useState(false)
@@ -77,7 +79,7 @@ export default function RemoveCredenciadoButton({
         }
         router.refresh()
       } else {
-        setError(data.message || t('erro'))
+        setError(erroApi(data, data.message || t('erro')))
       }
     } catch {
       setError(t('erroConexao'))

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useErroApi } from '../../lib/i18n/erro-api-client'
 
 type Status = 'pending' | 'approved' | 'rejected'
 
@@ -49,6 +50,7 @@ export default function AprovarCredenciadoButton({
   status: Status
 }) {
   const t = useTranslations('StandAcoes')
+  const erroApi = useErroApi()
   const [enviando, setEnviando] = useState<'approve' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -75,7 +77,7 @@ export default function AprovarCredenciadoButton({
       }
 
       if (!r.ok) {
-        setErro(j.message || j.error || t('naoConcluiu'))
+        setErro(erroApi(j, j.message || j.error || t('naoConcluiu')))
         return
       }
       window.location.reload()

@@ -48,12 +48,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   console.log('📥 [IMPORT] Stands recebidos:', stands?.length || 0)
 
   if (!slug || typeof slug !== 'string') {
-    res.status(400).json({ error: 'Slug do evento é obrigatório' })
+    res.status(400).json({ error: 'Slug do evento é obrigatório', codigo: 'dadosIncompletos' })
     return
   }
 
   if (!stands || !Array.isArray(stands) || stands.length === 0) {
-    res.status(400).json({ error: 'Lista de stands é obrigatória' })
+    res.status(400).json({ error: 'Lista de stands é obrigatória', codigo: 'listaObrigatoria' })
     return
   }
 
@@ -64,13 +64,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     })
 
     if (!event) {
-      res.status(404).json({ error: 'Evento não encontrado' })
+      res.status(404).json({ error: 'Evento não encontrado', codigo: 'eventoNaoEncontrado' })
       return
     }
 
     // Mesma régua do POST unitário. `hasEventPermission` devolve true p/ SUPER_ADMIN.
     if (!hasEventPermission(session, event.slug, 'canManageStands')) {
-      res.status(403).json({ error: 'Sem permissão para gerenciar os stands deste evento' })
+      res.status(403).json({ error: 'Sem permissão para gerenciar os stands deste evento', codigo: 'semPermissaoStands' })
       return
     }
 
@@ -136,6 +136,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     console.error('📥 [IMPORT] ❌ Erro:', error)
     res.status(500).json({
       error: 'Erro ao importar stands',
+      codigo: 'erroImportarStands',
       message: error.message
     })
   }

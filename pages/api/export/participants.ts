@@ -3,7 +3,10 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import * as XLSX from 'xlsx'
 import { prisma } from '../../../lib/prisma'
 import { tryGetFaceImageDataUrl } from '../../../lib/face-image'
-import { deriveFaceStatus, faceStatusLabel } from '../../../lib/face/status'
+import { deriveFaceStatus } from '../../../lib/face/status'
+import { localeDaRequisicao, tradutorServidor } from '../../../lib/i18n/requisicao'
+import { criarFormatadorData } from '../../../lib/i18n/datas'
+import type { Locale } from '../../../i18n/config'
 
 
 /**
@@ -132,10 +135,10 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     // Format response based on requested format
     switch (format) {
       case 'excel':
-        return exportAsExcel(participants, res)
+        return exportAsExcel(participants, res, localeDaRequisicao(req))
       
       case 'pdf':
-        return exportAsPDF(participants, res)
+        return exportAsPDF(participants, res, localeDaRequisicao(req))
       
       case 'ultrathink':
         return exportAsUltrathink(participants, include_images === 'true', res, totalCount)
@@ -162,41 +165,46 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 }
 
+// Excel e PDF saem no idioma de quem gerou (cookie). Os formatos de integração
+// (standard, ultrathink, hikcenter) não mudam: quem os lê é outro sistema.
+
 // Export as Excel file
-function exportAsExcel(participants: any[], res: NextApiResponse) {
+function exportAsExcel(participants: any[], res: NextApiResponse, locale: Locale) {
+  const t = tradutorServidor(locale, 'AdminExportacao')
+  const fmt = criarFormatadorData(locale)
   // Prepare data for Excel
   const excelData = participants.map((p, index) => {
     const customData = p.customData as any
     const standCode = p.stand?.name || customData?.standCode || customData?.estande || '-'
 
     return {
-      'ID': p.id,
-      'Código no terminal': p.employeeNo || '-',
-      'Nome': p.name,
-      'CPF': p.cpf,
-      'Email': p.email || '-',
-      'Telefone': p.phone || '-',
-      'Stand': standCode,
-      'Evento': formatEventName(p.eventCode),
-      'Status da Face': faceStatusLabel(p.faceInterocularPx),
+      [t('id')]: p.id,
+      [t('codigoTerminal')]: p.employeeNo || '-',
+      [t('nome')]: p.name,
+      [t('documento')]: p.cpf,
+      [t('email')]: p.email || '-',
+      [t('telefone')]: p.phone || '-',
+      [t('stand')]: standCode,
+      [t('evento')]: formatEventName(p.eventCode),
+      [t('rosto')]: t(`rostos.${deriveFaceStatus(p.faceInterocularPx)}`),
       // [assim-mesmo] conferência: "Não" = foto capturada sem validação automática (detector morto)
-      'Captura validada': customData?.__faceUnvalidated ? 'Não' : 'Sim',
-      'Data de Cadastro': new Date(p.createdAt).toLocaleString('pt-BR'),
-      'Consentimento': p.consentAccepted ? 'Sim' : 'Não',
-      'Dispositivo': p.deviceInfo || '-',
-      'IP': p.consentIp || '-'
+      [t('validada')]: customData?.__faceUnvalidated ? t('nao') : t('sim'),
+      [t('dataCadastro')]: fmt.dataHora(p.createdAt),
+      [t('consentimento')]: p.consentAccepted ? t('sim') : t('nao'),
+      [t('dispositivo')]: p.deviceInfo || '-',
+      [t('ip')]: p.consentIp || '-'
     }
   })
 
   // Create workbook and worksheet
   const ws = XLSX.utils.json_to_sheet(excelData)
   const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, ws, 'Participantes')
+  XLSX.utils.book_append_sheet(wb, ws, t('aba'))
 
   // Auto-size columns
   const maxWidths = excelData.reduce((widths, row) => {
     Object.keys(row).forEach((key, i) => {
-      const value = row[key as keyof typeof row]?.toString() || ''
+      const value = row[key]?.toString() || ''
       widths[i] = Math.max(widths[i] || 10, value.length + 2, key.length + 2)
     })
     return widths
@@ -209,12 +217,14 @@ function exportAsExcel(participants: any[], res: NextApiResponse) {
 
   // Send file as download
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-  res.setHeader('Content-Disposition', `attachment; filename="participantes_megafeira_${new Date().toISOString().slice(0, 10)}.xlsx"`)
+  res.setHeader('Content-Disposition', `attachment; filename="${t('arquivo')}_${new Date().toISOString().slice(0, 10)}.xlsx"`)
   res.send(Buffer.from(excelBuffer))
 }
 
 // Export as PDF file - Simplified HTML version
-function exportAsPDF(participants: any[], res: NextApiResponse) {
+function exportAsPDF(participants: any[], res: NextApiResponse, locale: Locale) {
+  const t = tradutorServidor(locale, 'AdminExportacao')
+  const fmt = criarFormatadorData(locale)
   // Generate HTML table
   const tableRows = participants.map((p, index) => {
     const customData = p.customData as any
@@ -229,18 +239,18 @@ function exportAsPDF(participants: any[], res: NextApiResponse) {
       <td>${p.phone || '-'}</td>
       <td>${standCode}</td>
       <td>${formatEventName(p.eventCode)}</td>
-      <td>${faceStatusLabel(p.faceInterocularPx)}</td>
-      <td>${new Date(p.createdAt).toLocaleDateString('pt-BR')}</td>
+      <td>${t(`rostos.${deriveFaceStatus(p.faceInterocularPx)}`)}</td>
+      <td>${fmt.data(p.createdAt)}</td>
     </tr>
     `
   }).join('')
 
   const htmlContent = `
     <!DOCTYPE html>
-    <html>
+    <html${locale === 'pt' ? '' : ` lang="${locale}"`}>
     <head>
       <meta charset="UTF-8">
-      <title>Relatório de Participantes - Mega Feira</title>
+      <title>${t('titulo')}</title>
       <style>
         @page { size: A4 landscape; margin: 20mm; }
         body { font-family: Arial, sans-serif; font-size: 10pt; }
@@ -256,23 +266,23 @@ function exportAsPDF(participants: any[], res: NextApiResponse) {
     </head>
     <body>
       <div class="header">
-        <h1>Relatório de Participantes - Mega Feira</h1>
-        <p>Gerado em: ${new Date().toLocaleString('pt-BR')}</p>
-        <p>Total de registros: ${participants.length}</p>
+        <h1>${t('titulo')}</h1>
+        <p>${t('geradoEm')} ${fmt.dataHora(new Date())}</p>
+        <p>${t('total')} ${participants.length}</p>
       </div>
       
       <table>
         <thead>
           <tr>
             <th>#</th>
-            <th>Nome</th>
-            <th>CPF</th>
-            <th>Email</th>
-            <th>Telefone</th>
-            <th>Stand</th>
-            <th>Evento</th>
-            <th>Status da Face</th>
-            <th>Data</th>
+            <th>${t('nome')}</th>
+            <th>${t('documento')}</th>
+            <th>${t('email')}</th>
+            <th>${t('telefone')}</th>
+            <th>${t('stand')}</th>
+            <th>${t('evento')}</th>
+            <th>${t('rosto')}</th>
+            <th>${t('data')}</th>
           </tr>
         </thead>
         <tbody>
@@ -281,7 +291,7 @@ function exportAsPDF(participants: any[], res: NextApiResponse) {
       </table>
       
       <div class="footer">
-        <p>Mega Feira - Sistema de Cadastramento Facial</p>
+        <p>${t('rodape')}</p>
       </div>
     </body>
     </html>
@@ -289,7 +299,7 @@ function exportAsPDF(participants: any[], res: NextApiResponse) {
 
   // Send HTML as response with PDF content type for browser to handle
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
-  res.setHeader('Content-Disposition', `inline; filename="participantes_megafeira_${new Date().toISOString().slice(0, 10)}.html"`)
+  res.setHeader('Content-Disposition', `inline; filename="${t('arquivo')}_${new Date().toISOString().slice(0, 10)}.html"`)
   res.send(htmlContent)
 }
 

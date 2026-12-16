@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useErroApi } from '../../lib/i18n/erro-api-client'
 
 /**
  * QUEM PRECISA DE FOTO NOVA — a lista, por stand.
@@ -80,6 +81,7 @@ interface Previa {
 
 export default function AvisoRecapturaButton({ slug }: { slug: string }) {
   const t = useTranslations('AdminFotos')
+  const erroApi = useErroApi('AdminErrosApi')
   const [aberto, setAberto] = useState(false)
   const [previa, setPrevia] = useState<Previa | null>(null)
   const [carregando, setCarregando] = useState(false)
@@ -101,7 +103,7 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
     try {
       const r = await fetch(`/api/admin/eventos/${slug}/avisar-recaptura`)
       const j = await r.json()
-      if (!r.ok) throw new Error(j.error || t('erroPrevia'))
+      if (!r.ok) throw new Error(erroApi(j, j.error || t('erroPrevia')))
       setPrevia(j)
     } catch (e: any) {
       setErro(e?.message ?? t('erroCarregar'))
@@ -140,7 +142,7 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
         body: JSON.stringify({ todos: true, tipos: [...selecionadas] })
       })
       const j = await r.json()
-      if (!r.ok) throw new Error(j.error || t('erroEnvio'))
+      if (!r.ok) throw new Error(erroApi(j, j.error || t('erroEnvio')))
       const partes = [t('enviados', { n: String(j.enviados?.length ?? 0) })]
       if (j.falhas?.length) partes.push(t('falhas', { n: String(j.falhas.length) }))
       if (j.semEmail?.length) partes.push(t('semEmail', { n: String(j.semEmail.length) }))

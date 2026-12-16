@@ -4,6 +4,8 @@ import { useState, Suspense } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useErroApi } from '../../../lib/i18n/erro-api-client'
+import { codigoDoErroDeLogin } from '../../../lib/auth/erros-login'
 import '../../institucional.css'
 
 /**
@@ -26,6 +28,7 @@ import '../../institucional.css'
 
 function LoginForm() {
   const t = useTranslations('AdminLogin')
+  const erroApi = useErroApi('AdminErrosApi')
   const router = useRouter()
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
@@ -46,7 +49,7 @@ function LoginForm() {
       })
 
       if (result?.error) {
-        setError(result.error)
+        setError(erroApi(codigoDoErroDeLogin(result.error), result.error))
         setLoading(false)
         return
       }

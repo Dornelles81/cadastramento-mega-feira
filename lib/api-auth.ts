@@ -32,12 +32,12 @@ export function withApiAuth(handler: AuthedHandler, options?: WithApiAuthOptions
     const session = await getServerSession(req, res, authOptions)
 
     if (!session?.user) {
-      return res.status(401).json({ error: 'Não autenticado' })
+      return res.status(401).json({ error: 'Não autenticado', codigo: 'naoAutenticado' })
     }
 
     const role = (session.user as any).role as string | undefined
     if (options?.roles && (!role || !options.roles.includes(role))) {
-      return res.status(403).json({ error: 'Sem permissão para esta operação' })
+      return res.status(403).json({ error: 'Sem permissão para esta operação', codigo: 'semPermissao' })
     }
 
     return handler(req, res, session)

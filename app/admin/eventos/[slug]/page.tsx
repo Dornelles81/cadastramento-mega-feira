@@ -14,6 +14,8 @@ import { EnvelopeIcon } from '@heroicons/react/24/outline'
 import { digitosDoTelefone } from '../../../../lib/participants/telefone'
 import { exibirTelefone, numeroWhatsAppEstrangeiro } from '../../../../lib/participants/telefone-internacional'
 import { useTranslations } from 'next-intl'
+import { useErroApi } from '../../../../lib/i18n/erro-api-client'
+import { useMensagensDoEvento } from '../../../../lib/i18n/mensagens-evento-client'
 import { useFormatadorData } from '../../../../lib/i18n/datas-client'
 
 /**
@@ -152,6 +154,10 @@ interface Event {
 
 export default function EventAdminPage() {
   const t = useTranslations('AdminEvento')
+  const erroApi = useErroApi('AdminErrosApi')
+  // Mensagens que o participante vai receber: no idioma do evento, não no da tela.
+  const [idiomaMensagens, setIdiomaMensagens] = useState<string | null>(null)
+  const tMsg = useMensagensDoEvento('AdminEvento', idiomaMensagens)
   const fmt = useFormatadorData()
   const params = useParams()
   const router = useRouter()
@@ -417,6 +423,7 @@ export default function EventAdminPage() {
         // os resultados, e o dropdown de stands, as contagens por stand e o "Total de
         // registros" eram calculados sobre esse subconjunto.
         const participants = data.participants || []
+        setIdiomaMensagens(data.idiomaMensagens ?? null)
 
         // A lista chega SEM foto nenhuma (só `temFoto`). A miniatura de cada
         // linha é pedida quando ela aparece na tela (useMiniaturas), e a foto
@@ -697,7 +704,7 @@ export default function EventAdminPage() {
         )
         alert(t('aprovadoOk', { nome: String(participant.name) }))
       } else {
-        alert(t('erroAprovar', { erro: String(data.error || data.details || response.status) }))
+        alert(t('erroAprovar', { erro: erroApi(data, String(data.error || data.details || response.status)) }))
       }
     } catch (error: any) {
       console.error('Error approving participant:', error)
@@ -756,7 +763,7 @@ export default function EventAdminPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        alert(data.message || data.error || t('erroReativar'))
+        alert(erroApi(data, data.message || data.error || t('erroReativar')))
         return
       }
       // O link de edição vem quando falta foto: é o caminho para a pessoa
@@ -764,10 +771,10 @@ export default function EventAdminPage() {
       if (data.linkEdicao) {
         try { await navigator.clipboard.writeText(data.linkEdicao) } catch {}
         alert(
-          t('reativadoLink', { mensagem: String(data.message), link: String(data.linkEdicao) })
+          t('reativadoLink', { mensagem: erroApi(data, String(data.message)), link: String(data.linkEdicao) })
         )
       } else {
-        alert(data.message ?? t('reativado'))
+        alert(erroApi(data, data.message ?? t('reativado')))
       }
       loadParticipants()
     } catch (e: any) {
@@ -2115,9 +2122,9 @@ export default function EventAdminPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          const eventName = event?.name || t('wa.evento')
+                          const eventName = event?.name || tMsg('wa.evento')
                           const updateUrl = await ensureEditLink()
-                          const message = t('wa.msgFoto', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
+                          const message = tMsg('wa.msgFoto', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-blue-50 text-blue-700 rounded text-xs hover:bg-blue-100 transition-colors"
@@ -2127,9 +2134,9 @@ export default function EventAdminPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          const eventName = event?.name || t('wa.evento')
+                          const eventName = event?.name || tMsg('wa.evento')
                           const updateUrl = await ensureEditLink()
-                          const message = t('wa.msgDocumento', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
+                          const message = tMsg('wa.msgDocumento', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-green-50 text-green-700 rounded text-xs hover:bg-green-100 transition-colors"
@@ -2139,8 +2146,8 @@ export default function EventAdminPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          const eventName = event?.name || t('wa.evento')
-                          const message = t('wa.msgAprovado', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName) })
+                          const eventName = event?.name || tMsg('wa.evento')
+                          const message = tMsg('wa.msgAprovado', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-green-50 text-green-700 rounded text-xs hover:bg-green-100 transition-colors"
@@ -2150,9 +2157,9 @@ export default function EventAdminPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          const eventName = event?.name || t('wa.evento')
+                          const eventName = event?.name || tMsg('wa.evento')
                           const updateUrl = await ensureEditLink()
-                          const message = t('wa.msgDados', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
+                          const message = tMsg('wa.msgDados', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-yellow-50 text-yellow-700 rounded text-xs hover:bg-yellow-100 transition-colors"
@@ -2199,7 +2206,7 @@ export default function EventAdminPage() {
                       type="button"
                       onClick={() => {
                         const phone = editingParticipant.phone?.replace(/\D/g, '') || ''
-                        const message = (editingParticipant as any).whatsappMessage || t('wa.ola', { nome: String(editingParticipant.name) })
+                        const message = (editingParticipant as any).whatsappMessage || tMsg('wa.ola', { nome: String(editingParticipant.name) })
 
                         if (!phone) {
                           alert(t('wa.semTelefone'))

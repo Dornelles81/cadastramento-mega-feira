@@ -31,6 +31,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
     console.error('Stand API Error:', error);
     res.status(500).json({
       error: 'Internal server error',
+      codigo: 'erroInterno',
       details: error.message
     });
   } finally {
@@ -63,7 +64,7 @@ async function handleGet(req: NextApiRequest, res: NextApiResponse): Promise<voi
     });
 
     if (!stand) {
-      res.status(404).json({ error: 'Stand not found' });
+      res.status(404).json({ error: 'Stand not found', codigo: 'standNaoEncontrado' });
       return;
     }
 
@@ -83,7 +84,7 @@ async function handleGet(req: NextApiRequest, res: NextApiResponse): Promise<voi
     });
 
     if (!stand) {
-      res.status(404).json({ error: 'Stand not found' });
+      res.status(404).json({ error: 'Stand not found', codigo: 'standNaoEncontrado' });
       return;
     }
 
@@ -184,12 +185,12 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse): Promise<vo
 
   // Validação
   if (!name || !code) {
-    res.status(400).json({ error: 'Name and code are required' });
+    res.status(400).json({ error: 'Name and code are required', codigo: 'nomeECodigo' });
     return;
   }
 
   if (maxRegistrations < 1) {
-    res.status(400).json({ error: 'Max registrations must be at least 1' });
+    res.status(400).json({ error: 'Max registrations must be at least 1', codigo: 'limiteMinimo' });
     return;
   }
 
@@ -199,7 +200,7 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse): Promise<vo
   });
 
   if (existingStand) {
-    res.status(409).json({ error: 'Stand code already exists' });
+    res.status(409).json({ error: 'Stand code already exists', codigo: 'codigoJaExiste' });
     return;
   }
 
@@ -233,7 +234,7 @@ async function handlePut(req: NextApiRequest, res: NextApiResponse): Promise<voi
   const { id } = req.query;
 
   if (!id) {
-    res.status(400).json({ error: 'Stand ID is required' });
+    res.status(400).json({ error: 'Stand ID is required', codigo: 'dadosIncompletos' });
     return;
   }
 
@@ -263,7 +264,7 @@ async function handlePut(req: NextApiRequest, res: NextApiResponse): Promise<voi
   });
 
   if (!existingStand) {
-    res.status(404).json({ error: 'Stand not found' });
+    res.status(404).json({ error: 'Stand not found', codigo: 'standNaoEncontrado' });
     return;
   }
 
@@ -271,6 +272,8 @@ async function handlePut(req: NextApiRequest, res: NextApiResponse): Promise<voi
   if (maxRegistrations !== undefined && maxRegistrations < existingStand._count.participants) {
     res.status(400).json({
       error: 'Cannot reduce max registrations below current participant count',
+      codigo: 'limiteAbaixoDosCadastrados',
+      parametros: { atual: String(existingStand._count.participants) },
       currentCount: existingStand._count.participants,
       requestedMax: maxRegistrations
     });
@@ -315,7 +318,7 @@ async function handleDelete(req: NextApiRequest, res: NextApiResponse): Promise<
   const { id } = req.query;
 
   if (!id) {
-    res.status(400).json({ error: 'Stand ID is required' });
+    res.status(400).json({ error: 'Stand ID is required', codigo: 'dadosIncompletos' });
     return;
   }
 
@@ -325,7 +328,7 @@ async function handleDelete(req: NextApiRequest, res: NextApiResponse): Promise<
   });
 
   if (!existingStand) {
-    res.status(404).json({ error: 'Stand not found' });
+    res.status(404).json({ error: 'Stand not found', codigo: 'standNaoEncontrado' });
     return;
   }
 
@@ -338,6 +341,7 @@ async function handleDelete(req: NextApiRequest, res: NextApiResponse): Promise<
   if (activeCount > 0) {
     res.status(400).json({
       error: 'Cannot delete stand with registered participants',
+      codigo: 'standComParticipantes',
       message: 'Não é possível excluir um stand que ainda tem participantes cadastrados. Exclua os participantes pela lista (no botão Editar do stand) e tente novamente.',
       participantCount: activeCount
     });

@@ -27,7 +27,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   }
   const { id } = req.query
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID do participante é obrigatório' })
+    return res.status(400).json({ error: 'ID do participante é obrigatório', codigo: 'dadosIncompletos' })
   }
 
   const email = (session.user as any)?.email ?? '(sessao-sem-email)'
@@ -42,14 +42,16 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
 
   if (!r.ok) {
     if (r.falha === 'nao-encontrado') {
-      return res.status(404).json({ error: 'Participante não encontrado' })
+      return res.status(404).json({ error: 'Participante não encontrado', codigo: 'participanteNaoEncontrado' })
     }
     if (r.falha === 'nao-removido') {
-      return res.status(409).json({ error: 'Este participante não está removido' })
+      return res.status(409).json({ error: 'Este participante não está removido', codigo: 'naoRemovido' })
     }
     if (r.falha === 'vaga-travada') {
       return res.status(409).json({
         error: 'Vaga reservada',
+        codigo: 'vagaReservada',
+        parametros: { quando: r.liberaEm! },
         message:
           'Esta pessoa usou a credencial hoje; a vaga fica reservada até ' +
           `${formatRelease(r.liberaEm!)}.`
@@ -58,6 +60,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     if (r.falha === 'stand-cheio') {
       return res.status(409).json({
         error: 'Stand lotado',
+        codigo: 'standCheioParaReativar',
         message: 'O stand está lotado. Libere uma vaga antes de reativar.'
       })
     }
@@ -88,6 +91,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     cotaDevolvida: r.cotaDevolvida ?? false,
     precisaFoto: r.participante ? !r.participante.temFoto : true,
     linkEdicao,
+    codigo: r.participante && !r.participante.temFoto ? 'voltouSemFoto' : 'voltou',
+    parametros: { nome: r.participante?.name ?? 'Participante' },
     message: r.participante && !r.participante.temFoto
       ? `${r.participante.name} voltou para a equipe. Falta a foto nova para o acesso funcionar.`
       : `${r.participante?.name ?? 'Participante'} voltou para a equipe.`

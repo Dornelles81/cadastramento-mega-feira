@@ -34,6 +34,8 @@ import type { Session } from 'next-auth'
 import { prisma } from '../../../../../lib/prisma'
 import { withApiAuth, ADMIN_ROLES, hasEventPermission } from '../../../../../lib/api-auth'
 import { motivoDaRecaptura, frasePara, type MotivoRecaptura } from '../../../../../lib/participants/recaptura'
+import { localeDaRequisicao } from '../../../../../lib/i18n/requisicao'
+import { localeDoEvento, type Locale } from '../../../../../i18n/config'
 import { sendRecapturaEmail, type PessoaParaRecapturar } from '../../../../../lib/email/recaptura-fotos'
 
 /** Stands por chamada. Ver "Escala" no topo. */
@@ -52,6 +54,8 @@ interface StandPendente {
 
 async function levantar(
   eventId: string,
+  /** Idioma dos motivos: o de quem pede a prévia; no e-mail, o do evento. */
+  locale: Locale,
   /**
    * Classes a incluir. Ausente = todas — o GET de prévia sempre pede tudo, para
    * o operador ver o quadro inteiro antes de escolher.
@@ -111,7 +115,7 @@ async function levantar(
         pessoas: []
       })
     }
-    porStand.get(p.stand.id)!.pessoas.push({ nome: p.name, motivo: frasePara(motivo), tipo: motivo })
+    porStand.get(p.stand.id)!.pessoas.push({ nome: p.name, motivo: frasePara(motivo, locale), tipo: motivo })
   }
   // Maior pendência primeiro: se o lote cortar, corta o que menos importa.
   return [...porStand.values()].sort((a, b) => b.pessoas.length - a.pessoas.length)
@@ -119,20 +123,20 @@ async function levantar(
 
 async function handler(req: NextApiRequest, res: NextApiResponse, session: Session) {
   const slug = typeof req.query.slug === 'string' ? req.query.slug : ''
-  if (!slug) return res.status(400).json({ error: 'slug ausente' })
+  if (!slug) return res.status(400).json({ error: 'slug ausente', codigo: 'dadosIncompletos' })
 
   const event = await prisma.event.findUnique({
     where: { slug: slug.toLowerCase() },
-    select: { id: true, name: true, slug: true }
+    select: { id: true, name: true, slug: true, eventConfigs: { select: { defaultCountry: true } } }
   })
-  if (!event) return res.status(404).json({ error: 'Evento não encontrado' })
+  if (!event) return res.status(404).json({ error: 'Evento não encontrado', codigo: 'eventoNaoEncontrado' })
 
   // ────────────────────────────────────────────────────────────── GET (prévia)
   if (req.method === 'GET') {
     if (!hasEventPermission(session, event.slug, 'canView')) {
-      return res.status(403).json({ error: 'Sem permissão neste evento' })
+      return res.status(403).json({ error: 'Sem permissão neste evento', codigo: 'semPermissaoEvento' })
     }
-    const stands = await levantar(event.id)
+    const stands = await levantar(event.id, localeDaRequisicao(req))
     // Contagem por CLASSE: o painel precisa distinguir "sem foto" de "o
     // equipamento recusou" — são o mesmo pedido para o gestor, mas problemas
     // diferentes para quem opera o evento.
@@ -163,13 +167,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     // Enviar e-mail em nome da organização é ação externa: exige canEdit, não
     // apenas ver.
     if (!hasEventPermission(session, event.slug, 'canEdit')) {
-      return res.status(403).json({ error: 'Sem permissão para enviar avisos neste evento' })
+      return res.status(403).json({ error: 'Sem permissão para enviar avisos neste evento', codigo: 'semPermissaoAvisos' })
     }
 
     const standId = typeof req.body?.standId === 'string' ? req.body.standId : null
     const todos = req.body?.todos === true
     if (!standId && !todos) {
-      return res.status(400).json({ error: 'Informe standId ou todos: true' })
+      return res.status(400).json({ error: 'Informe standId ou todos: true', codigo: 'dadosIncompletos' })
     }
 
     // Classes a avisar. Sem `tipos`, mantém o comportamento antigo (todas) para
@@ -181,13 +185,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
           typeof t === 'string' && (TIPOS_VALIDOS as string[]).includes(t))
       : undefined
     if (Array.isArray(req.body?.tipos) && (!tiposPedidos || tiposPedidos.length === 0)) {
-      return res.status(400).json({ error: 'Nenhuma classe válida em `tipos`.' })
+      return res.status(400).json({ error: 'Nenhuma classe válida em `tipos`.', codigo: 'nenhumTipo' })
     }
 
-    const stands = await levantar(event.id, tiposPedidos)
+    // O responsável não está em tela nenhuma: vale o país do evento.
+    const idiomaDoEmail = localeDoEvento(event.eventConfigs?.defaultCountry)
+    const stands = await levantar(event.id, idiomaDoEmail, tiposPedidos)
     const alvo = standId ? stands.filter((s) => s.standId === standId) : stands
     if (alvo.length === 0) {
-      return res.status(404).json({ error: 'Nenhum stand com pendência corresponde ao pedido' })
+      return res.status(404).json({ error: 'Nenhum stand com pendência corresponde ao pedido', codigo: 'nenhumaPendencia' })
     }
 
     const comEmail = alvo.filter((s) => s.email)
@@ -208,7 +214,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
           // Sem link de painel: gerar token de acesso aqui criaria acesso novo
           // como efeito colateral de "avisar". O gestor já tem o link dele.
           painelLink: null,
-          pessoas: s.pessoas
+          pessoas: s.pessoas,
+          locale: idiomaDoEmail
         })
         enviados.push({ code: s.code, para: s.email!, pessoas: s.pessoas.length })
       } catch (e: any) {

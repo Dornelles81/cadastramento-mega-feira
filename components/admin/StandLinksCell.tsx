@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { isLocale, LOCALE_PADRAO, TAG_FORMATACAO } from '../../i18n/config';
+import { useErroApi } from '../../lib/i18n/erro-api-client';
+import { useMensagensDoEvento } from '../../lib/i18n/mensagens-evento-client';
+import { numeroDoResponsavel } from '../../lib/whatsapp/numero-responsavel';
 
 /**
  * Célula + modal de gestão dos links de acesso do stand por SCOPE (Fatia 6).
@@ -24,7 +27,7 @@ import { isLocale, LOCALE_PADRAO, TAG_FORMATACAO } from '../../i18n/config';
  */
 
 type Scope = 'register' | 'manage';
-type Tradutor = ReturnType<typeof useTranslations>;
+type Tradutor = ReturnType<typeof useMensagensDoEvento>;
 
 // Campos do stand consumidos por esta célula. As páginas passam o objeto Stand
 // inteiro (tipagem estrutural — basta conter estes campos).
@@ -52,6 +55,9 @@ interface StandLinksCellProps {
    *  registrationDeadlineLabel(event). Só entra no convite de cadastro; ausente
    *  → a linha do prazo não aparece. Nunca bloqueia cadastro. */
   registrationDeadline?: string | null;
+  /** Idioma do evento: o dos textos do WhatsApp, que é de quem recebe. Ausente
+   *  → o da tela. */
+  idiomaMensagens?: string | null;
 }
 
 function formatDateTime(locale: string, value?: string | null): string | null {
@@ -121,36 +127,9 @@ function waTextCadastro(t: Tradutor, evento: string, link: string, prazo?: strin
   return t('wa.cadastro', { ...e, elo, evento, link, linhaPrazo });
 }
 
-// DDDs válidos no Brasil — pega typos (ex.: "58" não existe) e manda pro fallback.
-const DDDS_BR = new Set([
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28, 31, 32, 33, 34, 35,
-  37, 38, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 53, 54, 55, 61, 62, 63, 64,
-  65, 66, 67, 68, 69, 71, 73, 74, 75, 77, 79, 81, 82, 83, 84, 85, 86, 87, 88,
-  89, 91, 92, 93, 94, 95, 96, 97, 98, 99,
-]);
-
-/**
- * Normaliza o telefone do responsável para envio DIRETO no wa.me (55 + DDD + 9 dígitos).
- * CONSERVADOR: na dúvida devolve null → o chamador cai no fallback (escolher contato).
- * Nunca adivinha dígito faltando (número errado é pior que fallback). Detecção por
- * COMPRIMENTO, nunca por prefixo — DDD 55 (noroeste do RS) NÃO é código de país.
- *   - 13 díg começando com 55 (55 + DDD + 9) → usa direto
- *   - 11 díg (DDD + 9)                        → prefixa 55
- *   - 10 díg (celular sem o 9, ou fixo), DDD inválido, ou qualquer outro tamanho → null
- */
-function normalizePhoneBR(raw?: string | null): string | null {
-  if (!raw) return null;
-  const d = raw.replace(/\D/g, '');
-  let out: string | null = null;
-  if (d.length === 13 && d.startsWith('55')) out = d;
-  else if (d.length === 11) out = '55' + d;
-  if (!out) return null;
-  return DDDS_BR.has(Number(out.slice(2, 4))) ? out : null;
-}
-
 // Abre o WhatsApp: com número normalizado → conversa direta; senão → picker de contato.
 function openWhatsApp(texto: string, phone?: string | null): void {
-  const num = normalizePhoneBR(phone);
+  const num = numeroDoResponsavel(phone);
   const url = num
     ? `https://wa.me/${num}?text=${encodeURIComponent(texto)}`
     : `https://wa.me/?text=${encodeURIComponent(texto)}`;
@@ -162,8 +141,11 @@ export default function StandLinksCell({
   onChanged,
   eventName,
   registrationDeadline,
+  idiomaMensagens,
 }: StandLinksCellProps) {
   const t = useTranslations('StandLinks');
+  const tMsg = useMensagensDoEvento('StandLinks', idiomaMensagens);
+  const erroApi = useErroApi('AdminErrosApi');
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   // Link em claro retornado pela última geração, por scope (some ao fechar o modal).
@@ -206,7 +188,7 @@ export default function StandLinksCell({
         setCopiedScope(null);
         onChanged();
       } else {
-        alert(data.error || t('erro.gerar'));
+        alert(erroApi(data, data.error || t('erro.gerar')));
       }
     } catch (error) {
       console.error('Error generating access link:', error);
@@ -241,7 +223,7 @@ export default function StandLinksCell({
         setGenerated((prev) => ({ ...prev, manage: undefined }));
         onChanged();
       } else {
-        alert(data.error || t('erro.email'));
+        alert(erroApi(data, data.error || t('erro.email')));
       }
     } catch (error) {
       console.error('Error sending access link:', error);
@@ -269,7 +251,7 @@ export default function StandLinksCell({
         setGenerated((prev) => ({ ...prev, [scope]: undefined }));
         onChanged();
       } else {
-        alert(data.error || t('erro.revogar'));
+        alert(erroApi(data, data.error || t('erro.revogar')));
       }
     } catch (error) {
       console.error('Error revoking access link:', error);
@@ -308,7 +290,7 @@ export default function StandLinksCell({
   const shareRegisterWhatsApp = (generatedLink: string) => {
     if (!eventName) return;
     openWhatsApp(
-      waTextCadastro(t, eventName, `${generatedLink}/cadastro`, registrationDeadline),
+      waTextCadastro(tMsg, eventName, `${generatedLink}/cadastro`, registrationDeadline),
       stand.responsiblePhone
     );
   };
@@ -321,7 +303,7 @@ export default function StandLinksCell({
       !confirm(t('confirmar.compartilharGestao'))
     )
       return;
-    openWhatsApp(waTextGestao(t, eventName, stand.name, generatedLink), stand.responsiblePhone);
+    openWhatsApp(waTextGestao(tMsg, eventName, stand.name, generatedLink), stand.responsiblePhone);
   };
 
   return (

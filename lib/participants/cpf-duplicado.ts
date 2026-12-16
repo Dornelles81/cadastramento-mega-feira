@@ -33,10 +33,18 @@ export const CPF_DUPLICADO_MENSAGEM =
   'Este CPF já possui cadastro neste evento. Se você não está conseguindo ' +
   'acessar, procure o responsável do seu stand.'
 
-/** Corpo do 409, idêntico para participante ativo e removido. */
-export function respostaCpfDuplicado() {
+/** Quem se identificou com outro documento (Cédula, DNI, passaporte) não tem CPF para reconhecer. */
+export const DOCUMENTO_DUPLICADO_MENSAGEM = CPF_DUPLICADO_MENSAGEM.replace('Este CPF', 'Este documento')
+
+/**
+ * Corpo do 409, idêntico para participante ativo e removido.
+ * `documentType` é o do cadastro recusado; vazio = CPF. O `error` não muda: é
+ * um rótulo interno, e há tela que decide por ele.
+ */
+export function respostaCpfDuplicado(documentType?: string | null) {
   return {
     error: 'CPF already registered',
-    message: CPF_DUPLICADO_MENSAGEM
+    codigo: documentType ? 'documentoDuplicado' : 'cpfDuplicado',
+    message: documentType ? DOCUMENTO_DUPLICADO_MENSAGEM : CPF_DUPLICADO_MENSAGEM
   }
 }

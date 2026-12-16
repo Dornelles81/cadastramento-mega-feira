@@ -23,7 +23,7 @@ import { enqueueFaceChange, onBecameEligible } from '../agent/sync-enqueue'
 
 export type FotoPreparada =
   | { ok: true; data: Record<string, unknown>; faceVersion: string }
-  | { ok: false; status: 413; body: { error: string; message: string; bytes: number; limit: number } }
+  | { ok: false; status: 413; body: { error: string; codigo: string; message: string; bytes: number; limit: number } }
 
 /** Normaliza o data URL e recusa foto maior que o limite do terminal. */
 export function prepararFotoNova(faceImage: string, faceData: any): FotoPreparada {
@@ -36,7 +36,7 @@ export function prepararFotoNova(faceImage: string, faceData: any): FotoPreparad
     return {
       ok: false,
       status: 413,
-      body: { error: 'Face image too large', message: FACE_TOO_LARGE_MESSAGE, bytes: tamanho.bytes, limit: tamanho.limite }
+      body: { error: 'Face image too large', codigo: 'fotoGrandeDemais', message: FACE_TOO_LARGE_MESSAGE, bytes: tamanho.bytes, limit: tamanho.limite }
     }
   }
   const faceVersion = faceVersionOf(faceDataUrl) // F5: nova versão

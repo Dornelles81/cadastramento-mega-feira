@@ -7,6 +7,7 @@ import UniversalFaceCapture from '../../../components/UniversalFaceCapture'
 import MegaFeiraLogo from '../../../components/MegaFeiraLogo'
 import { formatTextWithMarkdown } from '../../../utils/formatText'
 import { useLocale, useTranslations } from 'next-intl'
+import { useErroApi } from '../../../lib/i18n/erro-api-client'
 import { TAG_FORMATACAO, isLocale } from '../../../i18n/config'
 
 // Helper function to format date without timezone conversion issues
@@ -173,6 +174,7 @@ export default function EventoPage() {
   const router = useRouter()
   const slug = params?.slug as string
   const t = useTranslations('Cadastro')
+  const erroApi = useErroApi()
   const localeAtual = useLocale()
   const tagData = TAG_FORMATACAO[isLocale(localeAtual) ? localeAtual : 'pt']
 
@@ -456,24 +458,24 @@ export default function EventoPage() {
         let errorData: any = {}
         let errorMessage = t('alerts.unknownError')
 
-        // A mensagem da API ainda vem do servidor sem tradução (Etapa 6).
-        // As checagens abaixo leem o texto da API, não o traduzido.
+        // A tela traduz pelo `codigo` da resposta; as checagens abaixo também
+        // leem o código, nunca o texto.
         try {
           errorData = await response.json()
-          errorMessage = errorData.message || errorData.error || t('alerts.unknownError')
+          errorMessage = erroApi(errorData, errorData.message || errorData.error || t('alerts.unknownError'))
         } catch (jsonError) {
           errorMessage = t('alerts.serverError', { status: response.status })
         }
 
         alert(t('alerts.registrationError', { message: errorMessage }))
 
-        if (errorData.error === 'CPF already registered' || errorMessage.includes('CPF ja')) {
+        if (errorData.error === 'CPF already registered') {
           setIsSubmitting(false)
           setCurrentStep('personal')
           return
         }
 
-        if (errorData.error === 'Stand limit reached' || errorMessage.includes('limite')) {
+        if (errorData.codigo === 'limiteDoStand') {
           window.location.reload()
           return
         }

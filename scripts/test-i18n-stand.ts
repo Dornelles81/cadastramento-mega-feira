@@ -72,7 +72,7 @@ async function main() {
 
   // ── 2 ──────────────────────────────────────────────────────────────────────
   console.log('\n── 2. WhatsApp em pt = funções de antes')
-  const recorte = (src: string) => src.slice(src.indexOf('const WA_EMOJI'), src.indexOf('// DDDs válidos'))
+  const recorte = (src: string, fim = '// DDDs válidos') => src.slice(src.indexOf('const WA_EMOJI'), src.indexOf(fim))
   const dir = mkdtempSync(join(tmpdir(), 'stand-antes-'))
   const importa = async (nome: string, codigo: string) => {
     writeFileSync(join(dir, nome), codigo + '\nexport { waTextGestao, waTextCadastro, WA_EMOJI }\n')
@@ -80,7 +80,7 @@ async function main() {
   }
   const { readFileSync } = await import('fs')
   const antes = await importa('antes.ts', recorte(deAntes('components/admin/StandLinksCell.tsx')))
-  const agora = await importa('agora.ts', 'type Tradutor = any\n' + recorte(readFileSync('components/admin/StandLinksCell.tsx', 'utf8')))
+  const agora = await importa('agora.ts', 'type Tradutor = any\n' + recorte(readFileSync('components/admin/StandLinksCell.tsx', 'utf8'), '// Abre o WhatsApp'))
   const L = (t: any) => (k: string, v?: any) => t(`StandLinks.${k}`, v)
   const LINK = 'https://exemplo.test/stand/abc_DEF-123'
   for (const [ev, st] of [['Feira Demo', 'Stand 1'], ["Feira d'Oeste {2026} <x>", "L'Atelier & Cia"]]) {

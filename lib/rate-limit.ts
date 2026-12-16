@@ -69,6 +69,7 @@ export function rateLimitOrReject(
   if (!checkRateLimit(`${scope}:${ip}`, maxRequests, windowMs)) {
     res.status(429).json({
       error: 'Too many requests',
+      codigo: 'muitasTentativas',
       message: 'Muitas tentativas. Aguarde alguns instantes e tente novamente.',
     })
     return false

@@ -37,7 +37,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   const { id } = req.query
 
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'Invalid participant ID' })
+    return res.status(400).json({ error: 'Invalid participant ID', codigo: 'dadosIncompletos' })
   }
 
   // Get admin IP
@@ -75,7 +75,7 @@ async function handleGet(id: string, res: NextApiResponse) {
     })
 
     if (!participant) {
-      return res.status(404).json({ error: 'Participant not found' })
+      return res.status(404).json({ error: 'Participant not found', codigo: 'participanteNaoEncontrado' })
     }
 
     return res.status(200).json({ participant })
@@ -93,7 +93,7 @@ async function handleUpdate(id: string, data: any, adminIp: string, adminUser: s
     })
 
     if (!currentParticipant) {
-      return res.status(404).json({ error: 'Participant not found' })
+      return res.status(404).json({ error: 'Participant not found', codigo: 'participanteNaoEncontrado' })
     }
 
     // Update the participant.
@@ -201,7 +201,7 @@ async function handleUpdate(id: string, data: any, adminIp: string, adminUser: s
     })
   } catch (error) {
     console.error('Error updating participant:', error)
-    return res.status(500).json({ error: 'Failed to update participant' })
+    return res.status(500).json({ error: 'Failed to update participant', codigo: 'erroAtualizarParticipante' })
   }
 }
 
@@ -213,7 +213,7 @@ async function handleDelete(id: string, adminIp: string, adminUser: string, res:
     })
 
     if (!participant) {
-      return res.status(404).json({ error: 'Participant not found' })
+      return res.status(404).json({ error: 'Participant not found', codigo: 'participanteNaoEncontrado' })
     }
 
     // LGPD: NUNCA guardar cópia do dado sensível no audit log — ver
@@ -279,7 +279,8 @@ async function handleDelete(id: string, adminIp: string, adminUser: string, res:
       // catraca sem nenhum rastro de quem remover.
       console.error('Falha ao enfileirar remoção no device; delete abortado:', removalErr)
       return res.status(503).json({
-        error: 'Não foi possível agendar a remoção da biometria nos terminais. Exclusão cancelada — tente novamente.'
+        error: 'Não foi possível agendar a remoção da biometria nos terminais. Exclusão cancelada — tente novamente.',
+        codigo: 'remocaoNaoAgendada'
       })
     }
 
@@ -310,7 +311,7 @@ async function handleDelete(id: string, adminIp: string, adminUser: string, res:
     })
   } catch (error) {
     console.error('Error deleting participant:', error)
-    return res.status(500).json({ error: 'Failed to delete participant' })
+    return res.status(500).json({ error: 'Failed to delete participant', codigo: 'erroExcluirParticipante' })
   }
 }
 export default withApiAuth(handler, { roles: ADMIN_ROLES })

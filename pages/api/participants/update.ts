@@ -29,12 +29,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const { token, name, email, phone, faceImage, faceData, customData, documents } = req.body
 
     if (!token || typeof token !== 'string') {
-      return res.status(401).json({ error: 'Token de edição obrigatório' })
+      return res.status(401).json({ error: 'Token de edição obrigatório', codigo: 'tokenEdicaoObrigatorio' })
     }
 
     const access = await validateEditToken(token)
     if (!access) {
-      return res.status(401).json({ error: 'Link de edição inválido ou expirado' })
+      return res.status(401).json({ error: 'Link de edição inválido ou expirado', codigo: 'linkEdicaoInvalido' })
     }
 
     // participantId SÓ do token; o `id` do body é ignorado de propósito
@@ -45,7 +45,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       include: { event: { select: { eventConfigs: { select: { defaultCountry: true } } } } }
     })
     if (!existing) {
-      return res.status(404).json({ error: 'Participant not found' })
+      return res.status(404).json({ error: 'Participant not found', codigo: 'participanteNaoEncontrado' })
     }
 
     const updateData: any = {}
@@ -64,7 +64,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         lerTelefoneEstrangeiro(existing.phone) !== null
       const telefone = prepararTelefone(phone, aceitaExterior)
       if (!telefone.ok) {
-        return res.status(400).json({ error: 'Invalid phone', message: telefone.mensagem })
+        return res.status(400).json({ error: 'Invalid phone', codigo: telefone.codigo, message: telefone.mensagem })
       }
       updateData.phone = telefone.telefone
     }
@@ -119,6 +119,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     })
   } catch (error) {
     console.error('Error updating participant (self):', error)
-    return res.status(500).json({ error: 'Internal server error', message: 'Erro ao atualizar cadastro' })
+    return res.status(500).json({ error: 'Internal server error', codigo: 'erroAoAtualizar', message: 'Erro ao atualizar cadastro' })
   }
 }

@@ -28,7 +28,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
 
     const file = files.file?.[0];
     if (!file) {
-      res.status(400).json({ error: 'Nenhum arquivo enviado' });
+      res.status(400).json({ error: 'Nenhum arquivo enviado', codigo: 'nenhumArquivo' });
       return;
     }
 
@@ -41,7 +41,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
     const data: any[] = xlsx.utils.sheet_to_json(worksheet);
 
     if (data.length === 0) {
-      res.status(400).json({ error: 'Arquivo Excel vazio' });
+      res.status(400).json({ error: 'Arquivo Excel vazio', codigo: 'arquivoVazio' });
       return;
     }
 
@@ -148,6 +148,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
     res.status(200).json({
       success: true,
       message: `Importação concluída: ${results.created} criados, ${results.updated} atualizados`,
+      codigo: 'importacaoConcluida',
+      parametros: { criados: String(results.created), atualizados: String(results.updated) },
       results
     });
 
@@ -155,6 +157,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
     console.error('Import error:', error);
     res.status(500).json({
       error: 'Internal server error',
+      codigo: 'erroInterno',
       details: error.message
     });
   } finally {

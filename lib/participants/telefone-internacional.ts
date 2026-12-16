@@ -11,7 +11,7 @@
  * "+54 99988-7766" é gaúcho, não argentino. Por isso só é estrangeiro o que
  * tem o "+", o código E a forma de um número daquele país.
  */
-import { digitosDoTelefone, erroDeTelefoneOpcional, formatarTelefone } from './telefone'
+import { digitosDoTelefone, formatarTelefone, validarTelefone, type CodigoTelefone } from './telefone'
 
 export const DDIS = ['595', '54', '55'] as const
 export type Ddi = (typeof DDIS)[number]
@@ -87,6 +87,17 @@ export function numeroWhatsAppEstrangeiro(valor?: string | null): string | null 
   return e.ddi === '54' && !e.numero.startsWith('9') ? `549${e.numero}` : `${e.ddi}${e.numero}`
 }
 
+/** `codigo` das respostas da API, traduzido pela tela (messages/*.json, ErrosApi). */
+const CODIGO_BR: Record<CodigoTelefone, string> = {
+  padrao: 'telefonePadrao',
+  incompleto: 'telefoneIncompleto',
+  digitosDemais: 'telefoneDigitosDemais',
+  dddInvalido: 'telefoneDddInvalido',
+  celularSem9: 'telefoneCelularSem9',
+  faltaDigito: 'telefoneFaltaDigito'
+}
+const CODIGO_EXTERIOR: Record<DdiEstrangeiro, string> = { '595': 'telefoneParaguai', '54': 'telefoneArgentina' }
+
 /**
  * Validação + normalização do SERVIDOR, igual nos três caminhos de escrita
  * (página pública, link de stand e edição). Vazio passa, como sempre.
@@ -95,7 +106,7 @@ export function numeroWhatsAppEstrangeiro(valor?: string | null): string | null 
 export function prepararTelefone(
   valor: string | null | undefined,
   aceitaExterior: boolean
-): { ok: true; telefone: string } | { ok: false; mensagem: string } {
+): { ok: true; telefone: string } | { ok: false; mensagem: string; codigo: string } {
   if (aceitaExterior) {
     const m = /^\s*\+\s*(595|54)/.exec(String(valor ?? ''))
     if (m) {
@@ -103,9 +114,13 @@ export function prepararTelefone(
       const resto = String(valor).slice(m[0].length)
       return telefoneEstrangeiroValido(ddi, resto)
         ? { ok: true, telefone: montarTelefone(ddi, resto) }
-        : { ok: false, mensagem: REGRAS[ddi].mensagem }
+        : { ok: false, mensagem: REGRAS[ddi].mensagem, codigo: CODIGO_EXTERIOR[ddi] }
     }
   }
-  const erro = erroDeTelefoneOpcional(valor)
-  return erro ? { ok: false, mensagem: erro } : { ok: true, telefone: digitosDoTelefone(valor) }
+  const digitos = digitosDoTelefone(valor)
+  if (!digitos) return { ok: true, telefone: digitos }
+  const br = validarTelefone(valor)
+  return br.ok
+    ? { ok: true, telefone: digitos }
+    : { ok: false, mensagem: br.mensagem, codigo: CODIGO_BR[br.codigo] }
 }

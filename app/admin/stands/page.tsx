@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import StandLinksCell from '../../../components/admin/StandLinksCell';
 import { useTranslations } from 'next-intl';
+import { useErroApi } from '../../../lib/i18n/erro-api-client';
 
 interface Participant {
   id: string;
@@ -65,6 +66,7 @@ function getOccupancyStatus(stand: Stand, t: (chave: string) => string): { label
 
 export default function StandsManagementPage() {
   const t = useTranslations('AdminStands');
+  const erroApi = useErroApi('AdminErrosApi');
   const router = useRouter();
   const formRef = useRef<HTMLDivElement>(null);
   const [stands, setStands] = useState<Stand[]>([]);
@@ -139,7 +141,7 @@ export default function StandsManagementPage() {
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || t('erroSalvar'));
+        alert(erroApi(error, error.error || t('erroSalvar')));
       }
     } catch (error) {
       console.error('Error saving stand:', error);
@@ -191,7 +193,7 @@ export default function StandsManagementPage() {
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || t('erroDeletar'));
+        alert(erroApi(error, error.error || t('erroDeletar')));
       }
     } catch (error) {
       console.error('Error deleting stand:', error);
@@ -220,7 +222,7 @@ export default function StandsManagementPage() {
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || t('erroRemover'));
+        alert(erroApi(error, error.error || t('erroRemover')));
       }
     } catch (error) {
       console.error('Error removing participant:', error);
@@ -251,7 +253,7 @@ export default function StandsManagementPage() {
 
       if (response.ok) {
         const result = await response.json();
-        alert(t('importResultado', { mensagem: String(result.message), criados: String(result.results.created), atualizados: String(result.results.updated), erros: String(result.results.errors.length) }));
+        alert(t('importResultado', { mensagem: erroApi(result, String(result.message)), criados: String(result.results.created), atualizados: String(result.results.updated), erros: String(result.results.errors.length) }));
 
         if (result.results.errors.length > 0) {
           console.log('Erros na importação:', result.results.errors);
@@ -262,7 +264,7 @@ export default function StandsManagementPage() {
         loadStands();
       } else {
         const error = await response.json();
-        alert(t('erroImportacao', { erro: String(error.error || t('erroDesconhecido')) }));
+        alert(t('erroImportacao', { erro: erroApi(error, String(error.error || t('erroDesconhecido'))) }));
       }
     } catch (error) {
       console.error('Import error:', error);

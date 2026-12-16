@@ -1,3 +1,4 @@
+import { localeDoEvento, type Locale } from '../../../i18n/config'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import type { Session } from 'next-auth'
 import { prisma } from '../../../lib/prisma'
@@ -56,6 +57,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
       whereClause.eventId = eventId
     }
 
+    let idiomaMensagens: Locale | undefined
     if (whereClause.eventCode || whereClause.eventId) {
       // Recorte pedido: resolve o evento e exige canView NELE.
       //
@@ -73,11 +75,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
                 { slug: (whereClause.eventCode as string).toLowerCase() }
               ]
             },
-        select: { id: true, slug: true }
+        select: { id: true, slug: true, eventConfigs: { select: { defaultCountry: true } } }
       })
 
+      idiomaMensagens = localeDoEvento(alvo?.eventConfigs?.defaultCountry)
+
       if (!alvo) {
-        return res.status(404).json({ error: 'Evento não encontrado' })
+        return res.status(404).json({ error: 'Evento não encontrado', codigo: 'eventoNaoEncontrado' })
       }
 
       // hasEventPermission casa por id OU slug e já devolve true para SUPER_ADMIN.
@@ -148,7 +152,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
 
     res.status(200).json({
       participants: formattedParticipants,
-      total: formattedParticipants.length
+      total: formattedParticipants.length,
+      // Idioma das mensagens que o painel manda ao participante por WhatsApp.
+      idiomaMensagens
     })
 
   } catch (error: any) {

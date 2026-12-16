@@ -56,6 +56,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.log('❌ Validation failed:', error.details[0].message)
       return res.status(400).json({ 
         error: 'Validation failed', 
+        codigo: 'dadosInvalidos',
         message: error.details[0].message 
       })
     }
@@ -85,6 +86,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.log('❌ Event not found:', eventCodeOrSlug)
       return res.status(400).json({
         error: 'Event not found',
+        codigo: 'eventoNaoEncontrado',
         message: 'Evento não encontrado'
       })
     }
@@ -99,7 +101,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Vem depois do evento porque é ele que diz se +595/+54 valem.
     const telefone = prepararTelefone(phone, paisPadrao !== null)
     if (!telefone.ok) {
-      return res.status(400).json({ error: 'Invalid phone', message: telefone.mensagem })
+      return res.status(400).json({ error: 'Invalid phone', codigo: telefone.codigo, message: telefone.mensagem })
     }
 
     // Check if face capture is required for this event
@@ -109,6 +111,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (requireFace && !value.faceImage) {
       return res.status(400).json({
         error: 'Validation failed',
+        codigo: 'fotoObrigatoria',
         message: 'Foto facial é obrigatória para este evento'
       })
     }
@@ -182,7 +185,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     )
     if (!identidade.ok) {
       console.log('❌ Invalid identity:', identidade.error)
-      return res.status(400).json({ error: identidade.error, message: identidade.message })
+      return res.status(400).json({
+        error: identidade.error, codigo: identidade.codigo, message: identidade.message
+      })
     }
     const cleanCPF = identidade.identidade
 
@@ -215,7 +220,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (existingUser) {
       console.log('❌ CPF already exists in this event')
       return res.status(409).json({
-        ...respostaCpfDuplicado()
+        ...respostaCpfDuplicado(identidade.documentType)
       })
     }
 
@@ -228,8 +233,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (removidoAntes) {
       return res.status(409).json({
         error: 'Previous registration found',
+        codigo: identidade.documentType ? 'documentoRemovido' : 'cpfRemovido',
         message:
-          'Este CPF teve um cadastro que foi removido neste evento. Use o link de ' +
+          `Este ${identidade.documentType ? 'documento' : 'CPF'} teve um cadastro que foi removido neste evento. Use o link de ` +
           'cadastro do seu stand para se inscrever novamente, ou procure a organização.'
       })
     }
@@ -260,6 +266,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           console.log('❌ Stand not found but field requires limits')
           return res.status(400).json({
             error: 'Configuration error',
+            codigo: 'standNaoConfigurado',
             message: 'Stand não configurado. Entre em contato com o administrador.'
           })
         }
@@ -272,6 +279,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         console.log('❌ Stand is inactive')
         return res.status(400).json({
           error: 'Stand inactive',
+          codigo: 'standInativo',
           message: 'Este stand está inativo'
         })
       }
@@ -283,6 +291,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         console.log('❌ Stand limit reached')
         return res.status(400).json({
           error: 'Stand limit reached',
+          codigo: 'limiteDoStand',
           message: `O limite de credenciais para este stand foi excedido. Entre em contato com o responsável.`,
           standName: stand.name,
           currentCount: currentCount,
@@ -317,6 +326,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!tamanho.ok) {
         return res.status(413).json({
           error: 'Face image too large',
+          codigo: 'fotoGrandeDemais',
           message: FACE_TOO_LARGE_MESSAGE,
           bytes: tamanho.bytes,
           limit: tamanho.limite
@@ -352,6 +362,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (e instanceof ConsentVersionMismatch) {
         return res.status(409).json({
           error: 'Consent term updated',
+          codigo: 'termoAtualizado',
           message: 'O termo de consentimento foi atualizado. Recarregue a página para ler e aceitar a nova versão.',
           currentVersion: e.expected
         })
@@ -425,13 +436,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Handle Prisma errors
     if (error.code === 'P2002') {
       return res.status(409).json({
-        ...respostaCpfDuplicado()
+        ...respostaCpfDuplicado(req.body?.documentType)
       })
     }
     
     if (error.code === 'P2025') {
       return res.status(400).json({
         error: 'Record not found',
+        codigo: 'registroNaoEncontrado',
         message: 'Registro não encontrado'
       })
     }
@@ -440,6 +452,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Other Prisma errors
       return res.status(400).json({
         error: 'Database error',
+        codigo: 'erroAoSalvar',
         message: 'Erro ao salvar dados. Verifique as informações e tente novamente.',
         details: error.message
       })
@@ -447,6 +460,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(500).json({
       error: 'Internal server error',
+      codigo: 'erroInterno',
       message: 'Erro interno do servidor. Tente novamente.',
       details: process.env.NODE_ENV === 'development' ? error.message : undefined
     })

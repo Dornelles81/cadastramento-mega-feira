@@ -133,6 +133,7 @@ export async function registrarCredenciado(
   if (!event) {
     return { ok: false, recusa: { status: 400, body: {
       error: 'Event not found',
+      codigo: 'eventoDoStandNaoEncontrado',
       message: 'Evento do stand não encontrado. Contate a organização.'
     } } }
   }
@@ -141,6 +142,7 @@ export async function registrarCredenciado(
   if (requireFace && !faceImage) {
     return { ok: false, recusa: { status: 400, body: {
       error: 'Validation failed',
+      codigo: 'fotoObrigatoria',
       message: 'Foto facial é obrigatória para este evento'
     } } }
   }
@@ -154,7 +156,9 @@ export async function registrarCredenciado(
     eventoAceitaDocumentoEstrangeiro(event.eventConfigs)
   )
   if (!identidade.ok) {
-    return { ok: false, recusa: { status: 400, body: { error: identidade.error, message: identidade.message } } }
+    return { ok: false, recusa: { status: 400, body: {
+      error: identidade.error, codigo: identidade.codigo, message: identidade.message
+    } } }
   }
   const cleanCPF = identidade.identidade
 
@@ -169,7 +173,7 @@ export async function registrarCredenciado(
   const telefone = prepararTelefone(phone, paisPadraoDe(event.eventConfigs?.defaultCountry) !== null)
   if (!telefone.ok) {
     return { ok: false, recusa: { status: 400, body: {
-      error: 'Invalid phone', message: telefone.mensagem
+      error: 'Invalid phone', codigo: telefone.codigo, message: telefone.mensagem
     } } }
   }
 
@@ -214,7 +218,7 @@ export async function registrarCredenciado(
   const revivivel = !!existente && existente.status === 'removed' && !existente.isDeleted
 
   if (existente && !revivivel) {
-    return { ok: false, recusa: { status: 409, body: { ...respostaCpfDuplicado() } } }
+    return { ok: false, recusa: { status: 409, body: { ...respostaCpfDuplicado(identidade.documentType) } } }
   }
 
   // Vaga travada pela regra anti-rotatividade (Fase 7) vale para a revivência
@@ -245,6 +249,7 @@ export async function registrarCredenciado(
     if (!tamanho.ok) {
       return { ok: false, recusa: { status: 413, body: {
         error: 'Face image too large',
+        codigo: 'fotoGrandeDemais',
         message: FACE_TOO_LARGE_MESSAGE,
         bytes: tamanho.bytes,
         limit: tamanho.limite
@@ -277,6 +282,7 @@ export async function registrarCredenciado(
     if (e instanceof ConsentVersionMismatch) {
       return { ok: false, recusa: { status: 409, body: {
         error: 'Consent term updated',
+        codigo: 'termoAtualizado',
         message: 'O termo de consentimento foi atualizado. Recarregue a página para ler e aceitar a nova versão.',
         currentVersion: e.expected
       } } }

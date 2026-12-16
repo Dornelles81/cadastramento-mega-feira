@@ -30,7 +30,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../lib/prisma'
 import { rateLimitOrReject, getClientIp } from '../../lib/rate-limit'
 import { validateStandToken } from '../../lib/stand-access/validate'
-import { aplicarAprovacao, MENSAGEM_FALHA } from '../../lib/participants/approval'
+import { aplicarAprovacao, CODIGO_FALHA, MENSAGEM_FALHA } from '../../lib/participants/approval'
 import { riscoDeFace } from '../../lib/participants/face-risk'
 import { deriveFaceStatus } from '../../lib/face/status'
 
@@ -44,10 +44,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const { token, participantId, acao, confirmaFotoNaoValidada } = req.body ?? {}
   if (!token || typeof token !== 'string' || !participantId || typeof participantId !== 'string') {
-    return res.status(400).json({ error: 'Bad request', message: 'Dados incompletos.' })
+    return res.status(400).json({ error: 'Bad request', codigo: 'dadosIncompletos', message: 'Dados incompletos.' })
   }
   if (acao !== 'approve' && acao !== 'reject') {
-    return res.status(400).json({ error: 'Bad request', message: "Ação inválida." })
+    return res.status(400).json({ error: 'Bad request', codigo: 'acaoInvalida', message: "Ação inválida." })
   }
 
   // Erro genérico para token inválido: não revelar se o stand existe.
@@ -55,12 +55,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!access) {
     return res.status(404).json({
       error: 'Invalid link',
+      codigo: 'linkInvalido',
       message: 'Link inválido ou expirado. Contate a organização.'
     })
   }
   if (access.scope !== 'manage') {
     return res.status(403).json({
       error: 'Forbidden',
+      codigo: 'linkSoCadastroAprovacao',
       message: 'Este link permite apenas cadastro. A aprovação é restrita ao responsável do stand.'
     })
   }
@@ -75,6 +77,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!cfg?.standApprovalEnabled) {
     return res.status(403).json({
       error: 'Forbidden',
+      codigo: 'aprovacaoDesligada',
       message:
         'A aprovação pelo painel do stand não está habilitada neste evento. ' +
         'Quem aprova é a organização.'
@@ -92,6 +95,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!p) {
     return res.status(404).json({
       error: 'Not found',
+      codigo: 'credenciadoNaoEncontrado',
       message: 'Credenciado não encontrado neste stand.'
     })
   }
@@ -99,6 +103,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (p.status !== 'active') {
     return res.status(409).json({
       error: 'Conflict',
+      codigo: 'foiRetirada',
       message:
         'Esta pessoa foi retirada da equipe. Para voltar, ela precisa se cadastrar ' +
         'novamente pelo link de cadastro do stand.'
@@ -120,6 +125,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (acao === 'approve' && p.approvalStatus === 'rejected') {
     return res.status(409).json({
       error: 'Conflict',
+      codigo: 'recusadoPelaOrganizacao',
+      parametros: { nome: p.name },
       message:
         `${p.name} teve o cadastro recusado pela organização do evento. ` +
         'Só a organização pode liberar — fale com ela antes de aprovar.'
@@ -159,7 +166,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   })
 
   if (!resultado) {
-    return res.status(404).json({ error: 'Not found', message: 'Credenciado não encontrado.' })
+    return res.status(404).json({ error: 'Not found', codigo: 'credenciadoSumiu', message: 'Credenciado não encontrado.' })
   }
   if (!resultado.ok) {
     // Hoje só `sem-biometria`: aprovar sem foto produz um "Aprovado" que a
@@ -168,6 +175,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(422).json({
       error: 'Unprocessable',
       falha: resultado.falha,
+      codigo: CODIGO_FALHA[resultado.falha],
       message: MENSAGEM_FALHA[resultado.falha]
     })
   }

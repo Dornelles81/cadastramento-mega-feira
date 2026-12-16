@@ -8,6 +8,7 @@ import StandLinksCell from '../../../../../components/admin/StandLinksCell';
 import { registrationDeadlineLabel } from '../../../../../lib/event/registration-deadline';
 import { textoRemocao } from '../../../../../lib/participants/removal-label';
 import { useLocale, useTranslations } from 'next-intl';
+import { useErroApi } from '../../../../../lib/i18n/erro-api-client';
 import { colunasDoModelo, lerColuna } from '../../../../../lib/stands/planilha-modelo';
 import { useFormatadorData } from '../../../../../lib/i18n/datas-client';
 
@@ -92,6 +93,8 @@ interface Event {
   slug: string;
   code: string;
   startDate?: string;
+  /** Idioma das mensagens ao responsável (vem do país padrão do evento). */
+  idiomaMensagens?: string;
   /** Prazo recomendado de cadastro definido no evento; vazio → calculado. */
   registrationDeadline?: string | null;
 }
@@ -116,6 +119,7 @@ function getApprovalLabel(status: string | undefined, t: (chave: string) => stri
 
 export default function EventStandsPage({ params }: { params: Promise<{ slug: string }> }) {
   const t = useTranslations('AdminStands');
+  const erroApi = useErroApi('AdminErrosApi');
   const locale = useLocale();
   const fmt = useFormatadorData();
   const resolvedParams = use(params);
@@ -396,7 +400,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || t('erroSalvar'));
+        alert(erroApi(error, error.error || t('erroSalvar')));
       }
     } catch (error) {
       console.error('Error saving stand:', error);
@@ -467,7 +471,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.message || error.error || t('erroDeletar'));
+        alert(erroApi(error, error.message || error.error || t('erroDeletar')));
       }
     } catch (error) {
       console.error('Error deleting stand:', error);
@@ -515,7 +519,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.message || error.error || t('erroExcluir'));
+        alert(erroApi(error, error.message || error.error || t('erroExcluir')));
       }
     } catch (error) {
       console.error('Error deleting participant:', error);
@@ -662,7 +666,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         loadStands();
       } else {
         const error = await response.json();
-        alert(t('erroImportacao', { erro: String(error.error) }));
+        alert(t('erroImportacao', { erro: erroApi(error, String(error.error)) }));
       }
     } catch (error) {
       console.error('Error importing:', error);
@@ -1384,6 +1388,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                   stand={stand}
                                   onChanged={loadStands}
                                   eventName={event?.name}
+                                  idiomaMensagens={event?.idiomaMensagens}
                                   registrationDeadline={event ? registrationDeadlineLabel(event) : null}
                                 />
                               </td>

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { useErroApi } from '../../lib/i18n/erro-api-client'
 import DynamicForm from '../DynamicForm'
 import UniversalFaceCapture from '../UniversalFaceCapture'
 import MegaFeiraLogo from '../MegaFeiraLogo'
@@ -80,6 +81,7 @@ export default function StandCadastroFlow({
   permiteDocumentoEstrangeiro = false,
   paisPadrao = null
 }: StandCadastroFlowProps) {
+  const erroApi = useErroApi()
   const t = useTranslations('StandCadastro')
   const isFull = stand.activeCount >= stand.maxRegistrations
 
@@ -169,14 +171,16 @@ export default function StandCadastroFlow({
       }
 
       let message = t('erroServidor', { status: String(response.status) })
+      let codigo: string | undefined
       try {
         const err = await response.json()
-        message = err.message || err.error || message
+        codigo = err.codigo
+        message = erroApi(err, err.message || err.error || message)
       } catch {}
       alert(t('erroCadastro', { mensagem: message }))
 
-      // Texto em português de propósito: a mensagem vem da API, que só muda na Etapa 6.
-      if (message.includes('lotado')) {
+      // Pelo código, não pelo texto: o texto muda com o idioma.
+      if (codigo === 'standLotado') {
         // Recarrega para refletir a ocupação atual vinda do servidor
         window.location.reload()
         return

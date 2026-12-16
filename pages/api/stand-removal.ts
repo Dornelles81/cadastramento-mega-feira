@@ -55,6 +55,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (error) {
       return res.status(400).json({
         error: 'Validation failed',
+        codigo: 'dadosInvalidos',
         message: error.details[0].message
       })
     }
@@ -64,6 +65,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!access) {
       return res.status(404).json({
         error: 'Invalid link',
+        codigo: 'linkInvalido',
         message: 'Link inválido ou expirado. Contate a organização.'
       })
     }
@@ -74,6 +76,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (access.scope !== 'manage') {
       return res.status(403).json({
         error: 'Forbidden',
+        codigo: 'linkSoCadastroExclusao',
         message:
           'Este link permite apenas cadastro. A exclusão é restrita ao responsável do stand.'
       })
@@ -97,6 +100,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!participant) {
       return res.status(404).json({
         error: 'Not found',
+        codigo: 'credenciadoJaRemovido',
         message: 'Credenciado não encontrado neste stand ou já removido.'
       })
     }
@@ -281,12 +285,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (error instanceof QuotaExceededError) {
       return res.status(403).json({
         error: 'Quota exceeded',
+        codigo: 'cotaAtingida',
+        parametros: { limite: String(error.quotaLimit) },
         message: `A cota de substituições do stand foi atingida (${error.quotaLimit}). Novas trocas devem ser solicitadas à organização do evento.`
       })
     }
     console.error('Stand removal error:', error)
     return res.status(500).json({
       error: 'Internal server error',
+      codigo: 'erroInterno',
       message: 'Erro interno do servidor. Tente novamente.'
     })
   }

@@ -26,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const { token, participantId } = req.body ?? {}
   if (!token || typeof token !== 'string' || !participantId || typeof participantId !== 'string') {
-    return res.status(400).json({ error: 'Bad request', message: 'Dados incompletos.' })
+    return res.status(400).json({ error: 'Bad request', codigo: 'dadosIncompletos', message: 'Dados incompletos.' })
   }
 
   // Erro genérico para token inválido: não revelar se o stand existe.
@@ -34,12 +34,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!access) {
     return res.status(404).json({
       error: 'Invalid link',
+      codigo: 'linkInvalido',
       message: 'Link inválido ou expirado. Contate a organização.'
     })
   }
   if (access.scope !== 'manage') {
     return res.status(403).json({
       error: 'Forbidden',
+      codigo: 'linkSoCadastroReativacao',
       message: 'Este link permite apenas cadastro. A reativação é restrita ao responsável do stand.'
     })
   }
@@ -62,12 +64,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (r.falha === 'nao-encontrado' || r.falha === 'nao-removido') {
       return res.status(404).json({
         error: 'Not found',
+        codigo: 'credenciadoJaAtivo',
         message: 'Credenciado não encontrado neste stand, ou já está ativo.'
       })
     }
     if (r.falha === 'vaga-travada') {
       return res.status(409).json({
         error: 'Slot locked',
+        codigo: 'vagaReservada',
+        parametros: { quando: r.liberaEm! },
         message:
           'Esta pessoa usou a credencial hoje, então a vaga fica reservada até ' +
           `${formatRelease(r.liberaEm!)}. Depois disso a reativação fica liberada.`
@@ -76,6 +81,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (r.falha === 'stand-cheio') {
       return res.status(409).json({
         error: 'Stand full',
+        codigo: 'standCheioParaReativar',
         message: 'O stand está lotado. Para reativar, é preciso liberar uma vaga antes.'
       })
     }

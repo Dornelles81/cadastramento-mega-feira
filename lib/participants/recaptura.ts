@@ -31,6 +31,7 @@
  * assim: o campo AFIRMA "tenho a foto versão X" sobre um registro sem foto
  * nenhuma. A fonte é `faceData` / `faceImageUrl`.
  */
+import type { Locale } from '../../i18n/config'
 import { riscoDeFace, type RiscoFace } from './face-risk'
 import { deriveFaceStatus } from '../face/status'
 
@@ -73,16 +74,22 @@ export function motivoDaRecaptura(p: ParticipanteParaRecaptura): MotivoRecaptura
  * foto, não do gate: o gestor não sabe o que é distância interocular, e não
  * precisa saber para agir.
  */
-export function frasePara(motivo: MotivoRecaptura): string {
-  switch (motivo) {
-    case 'sem-foto':
-      return 'não há foto no cadastro'
-    case 'recusada-device':
-      return 'a foto não foi aceita pelo equipamento de acesso'
-    case 'nao-validada':
-      return 'o rosto não foi confirmado na foto'
-    case 'medida-baixa':
-      return 'o rosto ficou pequeno demais na foto'
+export function frasePara(motivo: MotivoRecaptura, locale: Locale = 'pt'): string {
+  return FRASES[locale][motivo]
+}
+
+const FRASES: Record<Locale, Record<MotivoRecaptura, string>> = {
+  pt: {
+    'sem-foto': 'não há foto no cadastro',
+    'recusada-device': 'a foto não foi aceita pelo equipamento de acesso',
+    'nao-validada': 'o rosto não foi confirmado na foto',
+    'medida-baixa': 'o rosto ficou pequeno demais na foto'
+  },
+  es: {
+    'sem-foto': 'no hay foto en la inscripción',
+    'recusada-device': 'el equipo de acceso no aceptó la foto',
+    'nao-validada': 'no se confirmó el rostro en la foto',
+    'medida-baixa': 'el rostro salió demasiado pequeño en la foto'
   }
 }
 

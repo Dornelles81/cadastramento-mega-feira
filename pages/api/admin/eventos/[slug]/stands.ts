@@ -1,3 +1,4 @@
+import { localeDoEvento } from '../../../../../i18n/config';
 import { NextApiRequest, NextApiResponse } from 'next';
 import type { Session } from 'next-auth';
 import { invalidateStandCache } from '../../../../../lib/cache';
@@ -21,7 +22,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   const { slug } = req.query;
 
   if (!slug || typeof slug !== 'string') {
-    res.status(400).json({ error: 'Event slug is required' });
+    res.status(400).json({ error: 'Event slug is required', codigo: 'dadosIncompletos' });
     return;
   }
 
@@ -35,7 +36,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     });
 
     if (!event) {
-      res.status(404).json({ error: 'Event not found' });
+      res.status(404).json({ error: 'Event not found', codigo: 'eventoNaoEncontrado' });
       return;
     }
 
@@ -49,7 +50,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
       res.status(403).json({
         error: req.method === 'GET'
           ? 'Sem permissão para ver os stands deste evento'
-          : 'Sem permissão para gerenciar os stands deste evento'
+          : 'Sem permissão para gerenciar os stands deste evento',
+        codigo: req.method === 'GET' ? 'semPermissaoVerStands' : 'semPermissaoStands'
       });
       return;
     }
@@ -80,6 +82,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     console.error('Event Stand API Error:', error);
     res.status(500).json({
       error: 'Internal server error',
+      codigo: 'erroInterno',
       details: error.message
     });
   } finally {
@@ -132,7 +135,7 @@ async function handleGet(req: NextApiRequest, res: NextApiResponse, eventId: str
     });
 
     if (!stand) {
-      res.status(404).json({ error: 'Stand not found in this event' });
+      res.status(404).json({ error: 'Stand not found in this event', codigo: 'standNaoEncontrado' });
       return;
     }
 
@@ -233,11 +236,18 @@ async function handleGet(req: NextApiRequest, res: NextApiResponse, eventId: str
   // Get event info for the response
   const eventInfo = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, name: true, code: true, slug: true }
+    select: {
+      id: true, name: true, code: true, slug: true,
+      eventConfigs: { select: { defaultCountry: true } }
+    }
   });
 
   res.status(200).json({
-    event: eventInfo,
+    event: eventInfo && {
+      id: eventInfo.id, name: eventInfo.name, code: eventInfo.code, slug: eventInfo.slug,
+      // Idioma das mensagens ao responsável do stand (WhatsApp).
+      idiomaMensagens: localeDoEvento(eventInfo.eventConfigs?.defaultCountry)
+    },
     stands: stats,
     total: stands.length,
     active: stands.filter(s => s.isActive).length,
@@ -262,12 +272,12 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse, eventId: st
 
   // Validação
   if (!name || !code) {
-    res.status(400).json({ error: 'Name and code are required' });
+    res.status(400).json({ error: 'Name and code are required', codigo: 'nomeECodigo' });
     return;
   }
 
   if (maxRegistrations < 1) {
-    res.status(400).json({ error: 'Max registrations must be at least 1' });
+    res.status(400).json({ error: 'Max registrations must be at least 1', codigo: 'limiteMinimo' });
     return;
   }
 
@@ -280,7 +290,7 @@ async function handlePost(req: NextApiRequest, res: NextApiResponse, eventId: st
   });
 
   if (existingStand) {
-    res.status(409).json({ error: 'Stand code already exists in this event' });
+    res.status(409).json({ error: 'Stand code already exists in this event', codigo: 'codigoJaExiste' });
     return;
   }
 
@@ -315,7 +325,7 @@ async function handlePut(req: NextApiRequest, res: NextApiResponse, eventId: str
   const { id } = req.query;
 
   if (!id) {
-    res.status(400).json({ error: 'Stand ID is required' });
+    res.status(400).json({ error: 'Stand ID is required', codigo: 'dadosIncompletos' });
     return;
   }
 
@@ -347,7 +357,7 @@ async function handlePut(req: NextApiRequest, res: NextApiResponse, eventId: str
   });
 
   if (!existingStand) {
-    res.status(404).json({ error: 'Stand not found in this event' });
+    res.status(404).json({ error: 'Stand not found in this event', codigo: 'standNaoEncontrado' });
     return;
   }
 
@@ -355,6 +365,8 @@ async function handlePut(req: NextApiRequest, res: NextApiResponse, eventId: str
   if (maxRegistrations !== undefined && maxRegistrations < existingStand._count.participants) {
     res.status(400).json({
       error: 'Cannot reduce max registrations below current participant count',
+      codigo: 'limiteAbaixoDosCadastrados',
+      parametros: { atual: String(existingStand._count.participants) },
       currentCount: existingStand._count.participants,
       requestedMax: maxRegistrations
     });
@@ -400,7 +412,7 @@ async function handleDelete(req: NextApiRequest, res: NextApiResponse, eventId: 
   const { id } = req.query;
 
   if (!id) {
-    res.status(400).json({ error: 'Stand ID is required' });
+    res.status(400).json({ error: 'Stand ID is required', codigo: 'dadosIncompletos' });
     return;
   }
 
@@ -413,7 +425,7 @@ async function handleDelete(req: NextApiRequest, res: NextApiResponse, eventId: 
   });
 
   if (!existingStand) {
-    res.status(404).json({ error: 'Stand not found in this event' });
+    res.status(404).json({ error: 'Stand not found in this event', codigo: 'standNaoEncontrado' });
     return;
   }
 
@@ -429,6 +441,7 @@ async function handleDelete(req: NextApiRequest, res: NextApiResponse, eventId: 
   if (activeCount > 0) {
     res.status(400).json({
       error: 'Cannot delete stand with registered participants',
+      codigo: 'standComParticipantes',
       message: 'Não é possível excluir um stand que ainda tem participantes cadastrados. Exclua os participantes pela lista (no botão Editar do stand) e tente novamente.',
       participantCount: activeCount
     });

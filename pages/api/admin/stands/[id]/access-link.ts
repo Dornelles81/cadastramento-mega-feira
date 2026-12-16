@@ -7,6 +7,7 @@ import {
   revokeStandAccessTokens,
   buildStandLink
 } from '../../../../../lib/stand-access/tokens'
+import { localeDoEvento } from '../../../../../i18n/config'
 import { sendStandAccessEmail } from '../../../../../lib/email/stand-access'
 
 /**
@@ -36,7 +37,7 @@ function parseScopeForPost(raw: unknown): 'register' | 'manage' | null {
 async function handler(req: NextApiRequest, res: NextApiResponse, session: Session) {
   const { id } = req.query
   if (typeof id !== 'string') {
-    return res.status(400).json({ error: 'Stand ID é obrigatório' })
+    return res.status(400).json({ error: 'Stand ID é obrigatório', codigo: 'dadosIncompletos' })
   }
 
   const actor = {
@@ -74,7 +75,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     select: { id: true, event: { select: { slug: true } } }
   })
   if (!standAlvo) {
-    return res.status(404).json({ error: 'Stand não encontrado' })
+    return res.status(404).json({ error: 'Stand não encontrado', codigo: 'standNaoEncontrado' })
   }
   // `Stand.eventId` é nullable no schema (0 órfãos hoje, mas o tipo permite).
   // O slug sentinela nunca casa com vínculo nenhum: SUPER_ADMIN passa — a função
@@ -82,14 +83,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   // é o lado seguro para um stand sem dono.
   if (!hasEventPermission(session, standAlvo.event?.slug ?? '__stand_sem_evento__', 'canManageStands')) {
     return res.status(403).json({
-      error: 'Sem permissão para gerenciar os links de acesso deste stand'
+      error: 'Sem permissão para gerenciar os links de acesso deste stand',
+      codigo: 'semPermissaoLinks'
     })
   }
 
   if (req.method === 'POST') {
     const scope = parseScopeForPost(req.body?.scope ?? req.query.scope)
     if (!scope) {
-      return res.status(400).json({ error: "scope inválido — use 'register' ou 'manage'." })
+      return res.status(400).json({ error: "scope inválido — use 'register' ou 'manage'.", codigo: 'tipoDeLinkInvalido' })
     }
 
     // Envio de e-mail é OPT-IN (Sub-fatia 4.1): a geração nunca emaila sozinha.
@@ -97,22 +99,24 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
 
     const stand = await prisma.stand.findUnique({
       where: { id },
-      include: { event: { select: { name: true } } }
+      include: { event: { select: { name: true, eventConfigs: { select: { defaultCountry: true } } } } }
     })
     if (!stand) {
-      return res.status(404).json({ error: 'Stand não encontrado' })
+      return res.status(404).json({ error: 'Stand não encontrado', codigo: 'standNaoEncontrado' })
     }
 
     // Validações do envio ANTES de gerar, para não criar token à toa quando o
     // e-mail pedido não pode ser entregue.
     if (sendEmail && scope !== 'manage') {
       return res.status(400).json({
-        error: 'Envio por e-mail disponível apenas para o link de gestão (cadastro: Fatia 5).'
+        error: 'Envio por e-mail disponível apenas para o link de gestão (cadastro: Fatia 5).',
+        codigo: 'emailSoGestao'
       })
     }
     if (sendEmail && !stand.responsibleEmail) {
       return res.status(400).json({
-        error: 'Stand sem e-mail de responsável. Cadastre o e-mail antes de enviar.'
+        error: 'Stand sem e-mail de responsável. Cadastre o e-mail antes de enviar.',
+        codigo: 'standSemEmail'
       })
     }
 
@@ -131,7 +135,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
           standCode: stand.code,
           eventName: stand.event?.name ?? 'Mega Feira',
           link,
-          expiresAt
+          expiresAt,
+          // O responsável não está em tela nenhuma: vale o país do evento.
+          locale: localeDoEvento(stand.event?.eventConfigs?.defaultCountry)
         })
         sentTo = stand.responsibleEmail!
       } catch (emailError: any) {
@@ -140,6 +146,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
         console.error('Erro ao enviar e-mail de acesso do stand:', emailError)
         return res.status(502).json({
           error: 'Token gerado, mas o envio do e-mail falhou. O token foi revogado — tente novamente.',
+          codigo: 'emailFalhou',
           details: emailError.message
         })
       }
@@ -162,7 +169,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     if (rawScope !== undefined && rawScope !== null && rawScope !== '') {
       const v = Array.isArray(rawScope) ? rawScope[0] : rawScope
       if (v !== 'register' && v !== 'manage') {
-        return res.status(400).json({ error: "scope inválido — use 'register' ou 'manage'." })
+        return res.status(400).json({ error: "scope inválido — use 'register' ou 'manage'.", codigo: 'tipoDeLinkInvalido' })
       }
       scope = v
     }
@@ -172,7 +179,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
       throw e
     })
     if (revoked === null) {
-      return res.status(404).json({ error: 'Stand não encontrado' })
+      return res.status(404).json({ error: 'Stand não encontrado', codigo: 'standNaoEncontrado' })
     }
     return res.status(200).json({ success: true, revoked, scope: scope ?? 'all' })
   }
@@ -187,7 +194,7 @@ export default withApiAuth(
       await handler(req, res, session)
     } catch (error: any) {
       console.error('Stand access-link API error:', error)
-      res.status(500).json({ error: 'Internal server error', details: error.message })
+      res.status(500).json({ error: 'Internal server error', codigo: 'erroInterno', details: error.message })
     }
   },
   { roles: ADMIN_ROLES }

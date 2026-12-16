@@ -2,6 +2,7 @@ import NextAuth, { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { prisma } from '../../../lib/prisma'
+import { ERROS_LOGIN, mensagemContaBloqueadaPor } from '../../../lib/auth/erros-login'
 import { visibleParticipantsRelationWhere } from '../../../lib/participants/visibility'
 
 
@@ -15,7 +16,7 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
-          throw new Error('Email e senha são obrigatórios')
+          throw new Error(ERROS_LOGIN.loginObrigatorio)
         }
 
         // Find admin by email (normalizado: navegadores móveis capitalizam
@@ -53,11 +54,11 @@ export const authOptions: NextAuthOptions = {
         })
 
         if (!admin) {
-          throw new Error('Credenciais inválidas')
+          throw new Error(ERROS_LOGIN.loginInvalido)
         }
 
         if (!admin.isActive) {
-          throw new Error('Conta desativada. Contate o administrador.')
+          throw new Error(ERROS_LOGIN.contaDesativada)
         }
 
         // Check if account is locked
@@ -65,9 +66,7 @@ export const authOptions: NextAuthOptions = {
           const minutesLeft = Math.ceil(
             (admin.lockedUntil.getTime() - new Date().getTime()) / 60000
           )
-          throw new Error(
-            `Conta bloqueada temporariamente. Tente novamente em ${minutesLeft} minuto(s).`
-          )
+          throw new Error(mensagemContaBloqueadaPor(minutesLeft))
         }
 
         // Verify password
@@ -92,12 +91,10 @@ export const authOptions: NextAuthOptions = {
           })
 
           if (shouldLock) {
-            throw new Error(
-              'Muitas tentativas falhas. Conta bloqueada por 15 minutos.'
-            )
+            throw new Error(ERROS_LOGIN.contaBloqueada)
           }
 
-          throw new Error('Credenciais inválidas')
+          throw new Error(ERROS_LOGIN.loginInvalido)
         }
 
         // Reset login attempts and update last login

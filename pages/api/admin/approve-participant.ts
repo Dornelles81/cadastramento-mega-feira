@@ -1,5 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import EvolutionClient, { formatApprovalMessage } from '../../../lib/whatsapp/evolution-client';
+import EvolutionClient from '../../../lib/whatsapp/evolution-client';
+import { mensagemDeAprovacao } from '../../../lib/whatsapp/mensagem-aprovacao';
+import { localeDoEvento, type Locale } from '../../../i18n/config';
 import { prisma } from '../../../lib/prisma'
 import { withApiAuth, ADMIN_ROLES } from '../../../lib/api-auth'
 import { aplicarAprovacao, atorDaSessao, MENSAGEM_FALHA } from '../../../lib/participants/approval'
@@ -67,28 +69,27 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: any) 
 
         // Get event info for message
         let eventName = 'Mega Feira';
-        let eventDate = '';
+        let eventStart: Date | null = null;
+        let idioma: Locale = 'pt'; // sem tela: vale o país padrão do evento
         if (participant.eventId) {
           const event = await prisma.event.findUnique({
             where: { id: participant.eventId },
-            select: { name: true, startDate: true }
+            select: { name: true, startDate: true, eventConfigs: { select: { defaultCountry: true } } }
           });
           if (event) {
             eventName = event.name;
-            eventDate = event.startDate ? new Date(event.startDate).toLocaleDateString('pt-BR') : '';
+            eventStart = event.startDate;
+            idioma = localeDoEvento(event.eventConfigs?.defaultCountry);
           }
         }
 
-        const messageTemplate = textConfig?.label ||
-          'Ola {nome}!\n\nSeu cadastro para o evento *{evento}* foi *APROVADO* com sucesso!\n\nVoce ja pode acessar o evento utilizando o reconhecimento facial.\n\nNos vemos la!\n\n_Equipe Mega Feira_';
-
-        const message = formatApprovalMessage(messageTemplate, {
+        const message = mensagemDeAprovacao(idioma, textConfig?.label, {
           name: participant.name,
           cpf: participant.cpf,
-          email: participant.email || '',
-          phone: participant.phone || '',
-          eventName: eventName,
-          eventDate: eventDate
+          email: participant.email,
+          phone: participant.phone,
+          eventName,
+          eventStart
         });
 
         // Send via Evolution API

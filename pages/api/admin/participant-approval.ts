@@ -1,9 +1,11 @@
 import { NextApiRequest, NextApiResponse } from 'next'
 import type { Session } from 'next-auth'
-import EvolutionClient, { formatApprovalMessage } from '../../../lib/whatsapp/evolution-client'
+import EvolutionClient from '../../../lib/whatsapp/evolution-client'
+import { mensagemDeAprovacao } from '../../../lib/whatsapp/mensagem-aprovacao'
+import { localeDoEvento, type Locale } from '../../../i18n/config'
 import { prisma } from '../../../lib/prisma'
 import { withApiAuth, ADMIN_ROLES, hasEventPermission } from '../../../lib/api-auth'
-import { aplicarAprovacao, atorDaSessao, MENSAGEM_FALHA } from '../../../lib/participants/approval'
+import { aplicarAprovacao, atorDaSessao, CODIGO_FALHA, MENSAGEM_FALHA } from '../../../lib/participants/approval'
 
 
 /**
@@ -29,11 +31,11 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
   const { participantId, action, reason, notes } = req.body
 
   if (!participantId || !action) {
-    return res.status(400).json({ error: 'Missing required fields' })
+    return res.status(400).json({ error: 'Missing required fields', codigo: 'dadosIncompletos' })
   }
 
   if (!['approve', 'reject'].includes(action)) {
-    return res.status(400).json({ error: 'Invalid action' })
+    return res.status(400).json({ error: 'Invalid action', codigo: 'acaoInvalida' })
   }
 
   try {
@@ -43,7 +45,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     })
 
     if (!participant) {
-      return res.status(404).json({ error: 'Participant not found' })
+      return res.status(404).json({ error: 'Participant not found', codigo: 'participanteNaoEncontrado' })
     }
 
     // Permissão no evento DO PARTICIPANTE, antes de qualquer escrita.
@@ -54,7 +56,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     // demais roles são recusadas, que é o lado seguro para um registro órfão.
     if (!hasEventPermission(session, participant.eventId ?? '__participante_sem_evento__', 'canApprove')) {
       return res.status(403).json({
-        error: 'Sem permissão para aprovar ou rejeitar participantes deste evento'
+        error: 'Sem permissão para aprovar ou rejeitar participantes deste evento',
+        codigo: 'semPermissaoAprovar'
       })
     }
 
@@ -70,11 +73,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
       ip: req.headers['x-forwarded-for']?.toString() || req.socket.remoteAddress || null
     })
     if (!resultado) {
-      return res.status(404).json({ error: 'Participant not found' })
+      return res.status(404).json({ error: 'Participant not found', codigo: 'participanteNaoEncontrado' })
     }
     if (!resultado.ok) {
       // Recusa por regra (ex.: sem biometria): nada foi gravado.
-      return res.status(422).json({ error: MENSAGEM_FALHA[resultado.falha], falha: resultado.falha })
+      return res.status(422).json({
+        error: MENSAGEM_FALHA[resultado.falha],
+        falha: resultado.falha,
+        codigo: CODIGO_FALHA[resultado.falha]
+      })
     }
     const previousStatus = resultado.statusAnterior
     const newStatus = resultado.statusNovo
@@ -101,28 +108,27 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
 
         // Get event info for message
         let eventName = 'Mega Feira'
-        let eventDate = ''
+        let eventStart: Date | null = null
+        let idioma: Locale = 'pt' // sem tela: vale o país padrão do evento
         if (participant.eventId) {
           const event = await prisma.event.findUnique({
             where: { id: participant.eventId },
-            select: { name: true, startDate: true }
+            select: { name: true, startDate: true, eventConfigs: { select: { defaultCountry: true } } }
           })
           if (event) {
             eventName = event.name
-            eventDate = event.startDate ? new Date(event.startDate).toLocaleDateString('pt-BR') : ''
+            eventStart = event.startDate
+            idioma = localeDoEvento(event.eventConfigs?.defaultCountry)
           }
         }
 
-        const messageTemplate = textConfig?.label ||
-          'Ola {nome}!\n\nSeu cadastro para o evento *{evento}* foi *APROVADO* com sucesso!\n\nVoce ja pode acessar o evento utilizando o reconhecimento facial.\n\nNos vemos la!\n\n_Equipe Mega Feira_'
-
-        const message = formatApprovalMessage(messageTemplate, {
+        const message = mensagemDeAprovacao(idioma, textConfig?.label, {
           name: participant.name,
           cpf: participant.cpf,
-          email: participant.email || '',
-          phone: participant.phone || '',
-          eventName: eventName,
-          eventDate: eventDate
+          email: participant.email,
+          phone: participant.phone,
+          eventName,
+          eventStart
         })
 
         // Send via Evolution API
@@ -157,6 +163,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse, session: Sessi
     console.error('Error updating participant approval:', error?.message, error?.code, error?.meta)
     res.status(500).json({
       error: 'Erro ao aprovar participante',
+      codigo: 'erroAprovar',
       details: error.message,
       code: error.code
     })

@@ -50,6 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (error) {
       return res.status(400).json({
         error: 'Validation failed',
+        codigo: 'dadosInvalidos',
         message: error.details[0].message
       })
     }
@@ -62,6 +63,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!access) {
       return res.status(404).json({
         error: 'Invalid link',
+        codigo: 'linkInvalido',
         message: 'Link inválido ou expirado. Contate a organização.'
       })
     }
@@ -86,6 +88,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (access.scope !== 'register') {
       return res.status(403).json({
         error: 'Forbidden',
+        codigo: 'linkDeGestao',
         message:
           'Este é o link de gestão do stand, que não cadastra. Peça à organização o link de ' +
           'cadastro da equipe — é ele que deve ser compartilhado com quem vai se credenciar.'
@@ -129,18 +132,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (error.nextRelease) {
         return res.status(409).json({
           error: 'Slots locked',
+          codigo: 'semVagasAgora',
+          parametros: { quando: error.nextRelease },
           message: `Stand sem vagas disponíveis no momento. Próxima liberação: ${formatRelease(error.nextRelease)}.`,
           nextRelease: error.nextRelease
         })
       }
       return res.status(409).json({
         error: 'Stand full',
+        codigo: 'standLotado', // a tela recarrega por este código, não pelo texto
         message: 'Stand lotado. Para liberar uma vaga, o responsável precisa excluir um credenciado.'
       })
     }
     if (error.code === 'P2002') {
       return res.status(409).json({
-        ...respostaCpfDuplicado()
+        ...respostaCpfDuplicado(req.body?.documentType)
       })
     }
     // Contenção de conexão/transação: transitório. Devolve 503 (não 500) para o
@@ -149,12 +155,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       console.error(`Stand registration contention (${error.code}):`, error.message)
       return res.status(503).json({
         error: 'Service busy',
+        codigo: 'servicoOcupado',
         message: 'Muitas pessoas cadastrando ao mesmo tempo. Aguarde um instante e tente novamente.'
       })
     }
     console.error('Stand registration error:', error?.code ?? '(sem código)', error)
     return res.status(500).json({
       error: 'Internal server error',
+      codigo: 'erroInterno',
       message: 'Erro interno do servidor. Tente novamente.'
     })
   }

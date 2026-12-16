@@ -49,3 +49,16 @@ export function resolverLocale(cookie: string | undefined, env: Env = process.en
   if (!i18nAtivo(env)) return LOCALE_PADRAO
   return isLocale(cookie) ? cookie : localePadrao(env)
 }
+
+/** País padrão do evento → idioma das mensagens. País fora da lista = português. */
+const IDIOMA_DO_PAIS: Record<string, Locale> = { PY: 'es', AR: 'es' }
+
+/**
+ * Idioma do que chega a quem NÃO está em tela nenhuma (e-mail, WhatsApp): o do
+ * país padrão do evento (EventConfig.defaultCountry; vazio = português). Vale
+ * mesmo quando o envio sai de um clique no painel: manda o idioma de quem
+ * recebe, não o de quem clicou. Com o i18n desligado, sempre português.
+ */
+export function localeDoEvento(pais: string | null | undefined, env: Env = process.env): Locale {
+  return (i18nAtivo(env) && pais && IDIOMA_DO_PAIS[pais]) || LOCALE_PADRAO
+}

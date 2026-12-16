@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useErroApi } from '../../lib/i18n/erro-api-client'
 
 /**
  * Botão de reativar, no painel do gestor.
@@ -21,6 +22,7 @@ export default function ReativarCredenciadoButton({
   participantId: string
   participantName: string
 }) {
+  const erroApi = useErroApi()
   const t = useTranslations('StandAcoes')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -39,7 +41,7 @@ export default function ReativarCredenciadoButton({
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) {
-        setErro(j.message || j.error || t('reativar.erro'))
+        setErro(erroApi(j, j.message || j.error || t('reativar.erro')))
         return
       }
       // Recarrega: a lista é renderizada no servidor.

@@ -80,6 +80,9 @@ export const MENSAGEM_FALHA: Record<FalhaAprovacao, string> = {
     'e aprove depois.'
 }
 
+/** O `codigo` da mesma recusa, para a tela traduzir. */
+export const CODIGO_FALHA: Record<FalhaAprovacao, string> = { 'sem-biometria': 'semBiometria' }
+
 /**
  * A foto é obrigatória neste evento? Espelha a leitura que o cadastro já faz
  * (`eventConfig?.requireFace !== false`): só um `false` EXPLÍCITO dispensa a
