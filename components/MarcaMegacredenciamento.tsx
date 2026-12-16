@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import './marca-megacredenciamento.css'
 
 /**
@@ -61,9 +62,10 @@ export function LinhaOperadora({
   className?: string
   darkMode?: boolean
 }) {
+  const t = useTranslations('AdminPainel')
   return (
     <p className={`marca-mc-operadora ${darkMode ? 'marca-mc-operadora-escuro' : ''} ${className}`.trim()}>
-      Solução Mega Feira Tecnologia para Acessos
+      {t('assinatura')}
     </p>
   )
 }

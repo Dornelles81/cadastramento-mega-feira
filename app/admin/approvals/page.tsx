@@ -117,7 +117,7 @@ export default function ApprovalsPage() {
             <div className="flex items-center gap-4">
               <MarcaMegacredenciamento className="text-base md:text-lg" darkMode={darkMode} />
               <div>
-                <h1 className={`text-2xl font-bold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+                <h1 className={`text-2xl [&:lang(es)]:text-xl md:[&:lang(es)]:text-2xl font-bold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>
                   {t('titulo')}
                 </h1>
                 <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>

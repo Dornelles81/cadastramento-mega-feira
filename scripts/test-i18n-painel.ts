@@ -34,6 +34,7 @@ const TELAS: Record<string, string> = {
   'app/admin/eventos/[slug]/participantes/page.tsx': 'AdminPainel',
   'app/admin/eventos/[slug]/approvals/page.tsx': 'AdminAprovacoes',
   'app/admin/eventos/[slug]/stands/page.tsx': 'AdminStands',
+  'components/MarcaMegacredenciamento.tsx': 'AdminPainel',
   'components/admin/SyncResumo.tsx': 'AdminSync',
   'components/admin/AvisoRecapturaButton.tsx': 'AdminFotos'
 }
@@ -82,6 +83,12 @@ ok(acha(/[ãõçêôâà]|\b(você|não|cadastr\w+|participante\w*|credenciad\w+
 ok(acha(/LGPD|\bCPF\b|\bRG\b|\bCNH\b/).length === 0, 'es sem LGPD nem documento brasileiro', acha(/LGPD|\bCPF\b|\bRG\b|\bCNH\b/))
 const TU = /\b(tú|tu|tus|te|ti|contigo|vos|tenés|podés|querés|hacé|entrá|elegí|haz|puedes|tienes|quieres|ingresa|selecciona|escribe|confirma|revisa|copia|intenta|permite)\b/i
 ok(acha(TU).length === 0, 'es trata por "usted"', acha(TU))
+
+// Termos revisados pelo usuário em 15/12/2026: valem para o projeto todo.
+const VETADOS = /\bmostrador\b|\badentro\b/i
+const vetados = folhas(es).filter(([, v]) => VETADOS.test(v))
+ok(vetados.length === 0, 'es usa "mesa de acreditación" e "en el predio"', vetados)
+ok((es as any).AdminAprovacoes.titulo === '✅ Aprobaciones', 'título das aprovações')
 
 // ── 3 ────────────────────────────────────────────────────────────────────────
 console.log('\n── 3. chaves usadas nas telas')

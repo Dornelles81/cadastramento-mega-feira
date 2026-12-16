@@ -614,7 +614,7 @@
       "nadaMais": "Por ahora, usted no necesita hacer nada más."
     },
     "outraPessoa": "Inscribir a otra persona",
-    "modoBalcao": "Modo mostrador — operado por la organización"
+    "modoBalcao": "Modo mesa de acreditación — operado por la organización"
   },
   "StandLinks": {
     "wa": {
@@ -701,6 +701,7 @@
     "carregando": "Cargando..."
   },
   "AdminPainel": {
+    "assinatura": "Una solución de Mega Feira Tecnologia para Acessos",
     "carregando": "Cargando...",
     "tituloSuper": "👑 Panel de superadministrador",
     "titulo": "📊 Panel administrativo",
@@ -726,7 +727,7 @@
     "semAtribuicao": "Todavía no tiene ningún evento asignado",
     "criarPrimeiro": "➕ Crear el primer evento",
     "cadastrados": "Inscriptos",
-    "dentro": "Adentro ahora",
+    "dentro": "En el predio",
     "entradas": "Entradas",
     "saidas": "Salidas",
     "unicos": "Únicos",
@@ -829,7 +830,7 @@
   "AdminAprovacoes": {
     "verificando": "Verificando la sesión...",
     "carregandoEvento": "Cargando evento...",
-    "titulo": "✅ Historial",
+    "titulo": "✅ Aprobaciones",
     "subtituloEvento": "- Historial de aprobaciones y rechazos",
     "atualizar": "Actualizar",
     "voltarEvento": "← Volver al evento",
@@ -1158,8 +1159,8 @@
     "qrCsvDica": "Exportar códigos QR (CSV para integración)",
     "logsDica": "Ver el registro de auditoría",
     "logs": "Registros",
-    "balcaoDica": "Enlaces del mostrador para volver a tomar fotos",
-    "balcao": "Mostrador",
+    "balcaoDica": "Enlaces de la mesa de acreditación para volver a tomar fotos",
+    "balcao": "Mesa de acreditación",
     "modoClaro": "Modo claro",
     "modoEscuro": "Modo oscuro",
     "claro": "Claro",
