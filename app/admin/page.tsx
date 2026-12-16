@@ -2,8 +2,10 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 export default function AdminRedirectPage() {
+  const t = useTranslations('AdminPainel')
   const router = useRouter()
 
   useEffect(() => {
@@ -15,7 +17,7 @@ export default function AdminRedirectPage() {
     <div className="min-h-screen bg-fundo-claro flex items-center justify-center">
       <div className="text-center">
         <div className="text-6xl mb-4">⏳</div>
-        <p className="text-cinza">Redirecionando para o dashboard...</p>
+        <p className="text-cinza">{t('redirecionando')}</p>
       </div>
     </div>
   )

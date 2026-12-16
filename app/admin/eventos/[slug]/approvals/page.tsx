@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useParams } from 'next/navigation'
 import MarcaMegacredenciamento from '../../../../../components/MarcaMegacredenciamento'
+import { useTranslations } from 'next-intl'
+import { useFormatadorData } from '../../../../../lib/i18n/datas-client'
 
 interface ApprovalLog {
   id: string
@@ -38,6 +40,8 @@ interface Event {
 }
 
 export default function EventApprovalsPage() {
+  const t = useTranslations('AdminAprovacoes')
+  const fmt = useFormatadorData()
   const { data: session, status } = useSession()
   const router = useRouter()
   const params = useParams()
@@ -118,7 +122,7 @@ export default function EventApprovalsPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4 animate-pulse">⏳</div>
-          <p className="text-gray-600">Verificando autenticacao...</p>
+          <p className="text-gray-600">{t('verificando')}</p>
         </div>
       </div>
     )
@@ -135,7 +139,7 @@ export default function EventApprovalsPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4 animate-pulse">⏳</div>
-          <p className="text-gray-600">Carregando evento...</p>
+          <p className="text-gray-600">{t('carregandoEvento')}</p>
         </div>
       </div>
     )
@@ -163,10 +167,10 @@ export default function EventApprovalsPage() {
               <MarcaMegacredenciamento className="text-base md:text-lg" darkMode={darkMode} />
               <div>
                 <h1 className={`text-2xl font-bold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-800'}`}>
-                  ✅ Central de Aprovacoes
+                  {t('titulo')}
                 </h1>
                 <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                  {event.name} - Historico de aprovacoes e rejeicoes
+                  {event.name} {t('subtituloEvento')}
                 </p>
               </div>
             </div>
@@ -176,7 +180,7 @@ export default function EventApprovalsPage() {
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                 disabled={loading}
               >
-                {loading ? '⏳' : '🔄'} Atualizar
+                {loading ? '⏳' : '🔄'} {t('atualizar')}
               </button>
               <button
                 onClick={toggleDarkMode}
@@ -194,7 +198,7 @@ export default function EventApprovalsPage() {
                   darkMode ? 'bg-gray-700 text-white hover:bg-gray-600' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
-                ← Voltar ao Evento
+                {t('voltarEvento')}
               </button>
             </div>
           </div>
@@ -207,7 +211,7 @@ export default function EventApprovalsPage() {
             <div className={`text-3xl font-bold ${darkMode ? 'text-green-400' : 'text-green-800'}`}>
               {logs.filter(l => l.action === 'approved').length}
             </div>
-            <div className={darkMode ? 'text-green-300' : 'text-green-600'}>Aprovados</div>
+            <div className={darkMode ? 'text-green-300' : 'text-green-600'}>{t('aprovados')}</div>
           </div>
 
           <div className={`rounded-lg p-6 ${darkMode ? 'bg-red-900/30 border border-red-700' : 'bg-red-50'}`}>
@@ -215,7 +219,7 @@ export default function EventApprovalsPage() {
             <div className={`text-3xl font-bold ${darkMode ? 'text-red-400' : 'text-red-800'}`}>
               {logs.filter(l => l.action === 'rejected').length}
             </div>
-            <div className={darkMode ? 'text-red-300' : 'text-red-600'}>Rejeitados</div>
+            <div className={darkMode ? 'text-red-300' : 'text-red-600'}>{t('rejeitados')}</div>
           </div>
 
           <div className={`rounded-lg p-6 ${darkMode ? 'bg-blue-900/30 border border-blue-700' : 'bg-blue-50'}`}>
@@ -223,7 +227,7 @@ export default function EventApprovalsPage() {
             <div className={`text-3xl font-bold ${darkMode ? 'text-blue-400' : 'text-blue-800'}`}>
               {logs.length}
             </div>
-            <div className={darkMode ? 'text-blue-300' : 'text-blue-600'}>Total de Acoes</div>
+            <div className={darkMode ? 'text-blue-300' : 'text-blue-600'}>{t('totalAcoes')}</div>
           </div>
         </div>
 
@@ -240,7 +244,7 @@ export default function EventApprovalsPage() {
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
             >
-              📋 Todos ({logs.length})
+              {t('filtroTodos')}{logs.length})
             </button>
             <button
               onClick={() => setFilter('approved')}
@@ -252,7 +256,7 @@ export default function EventApprovalsPage() {
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
             >
-              ✅ Aprovados ({logs.filter(l => l.action === 'approved').length})
+              {t('filtroAprovados')}{logs.filter(l => l.action === 'approved').length})
             </button>
             <button
               onClick={() => setFilter('rejected')}
@@ -264,7 +268,7 @@ export default function EventApprovalsPage() {
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
             >
-              ❌ Rejeitados ({logs.filter(l => l.action === 'rejected').length})
+              {t('filtroRejeitados')}{logs.filter(l => l.action === 'rejected').length})
             </button>
           </div>
         </div>
@@ -275,19 +279,19 @@ export default function EventApprovalsPage() {
             <table className="w-full">
               <thead className={darkMode ? 'bg-gray-700' : 'bg-gray-50'}>
                 <tr>
-                  <th className={`text-left px-4 py-3 font-semibold text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Data/Hora</th>
-                  <th className={`text-left px-4 py-3 font-semibold text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Participante</th>
-                  <th className={`text-left px-4 py-3 font-semibold text-sm hidden md:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>CPF</th>
-                  <th className={`text-left px-4 py-3 font-semibold text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Acao</th>
-                  <th className={`text-left px-4 py-3 font-semibold text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Motivo</th>
-                  <th className={`text-left px-4 py-3 font-semibold text-sm hidden md:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Admin</th>
+                  <th className={`text-left px-4 py-3 font-semibold text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('data')}</th>
+                  <th className={`text-left px-4 py-3 font-semibold text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('participante')}</th>
+                  <th className={`text-left px-4 py-3 font-semibold text-sm hidden md:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('documento')}</th>
+                  <th className={`text-left px-4 py-3 font-semibold text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('acao')}</th>
+                  <th className={`text-left px-4 py-3 font-semibold text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('motivo')}</th>
+                  <th className={`text-left px-4 py-3 font-semibold text-sm hidden md:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('admin')}</th>
                 </tr>
               </thead>
               <tbody className={`divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
                 {filteredLogs.map((log) => (
                   <tr key={log.id} className={darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-50'}>
                     <td className={`px-4 py-3 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                      {new Date(log.createdAt).toLocaleString('pt-BR')}
+                      {fmt.dataHora(log.createdAt)}
                     </td>
                     <td className={`px-4 py-3 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                       <div className="font-medium">{log.participant?.name || 'N/A'}</div>
@@ -298,11 +302,11 @@ export default function EventApprovalsPage() {
                     <td className="px-4 py-3">
                       {log.action === 'approved' || log.newStatus === 'approved' ? (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                          ✅ Aprovado
+                          {t('aprovado')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          ❌ Rejeitado
+                          {t('rejeitado')}
                         </span>
                       )}
                     </td>
@@ -322,10 +326,10 @@ export default function EventApprovalsPage() {
             <div className="text-center py-12">
               <div className="text-4xl mb-4">📋</div>
               <p className={darkMode ? 'text-gray-400' : 'text-gray-500'}>
-                {loading ? 'Carregando logs...' : 'Nenhum log de aprovacao encontrado para este evento'}
+                {loading ? t('carregandoLogs') : t('vazioEvento')}
               </p>
               <p className={`text-sm mt-2 ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-                Os logs sao gerados quando participantes sao aprovados ou rejeitados na pagina do evento
+                {t('vazioTexto')}
               </p>
             </div>
           )}
@@ -334,12 +338,10 @@ export default function EventApprovalsPage() {
         {/* Info Card */}
         <div className={`rounded-lg p-4 mt-6 ${darkMode ? 'bg-blue-900/20 border border-blue-700' : 'bg-blue-50 border border-blue-200'}`}>
           <h3 className={`font-semibold mb-2 ${darkMode ? 'text-blue-300' : 'text-blue-800'}`}>
-            ℹ️ Como funciona?
+            {t('comoTitulo')}
           </h3>
           <p className={`text-sm ${darkMode ? 'text-blue-200' : 'text-blue-700'}`}>
-            Esta pagina mostra o historico de aprovacoes e rejeicoes de participantes do evento <strong>{event.name}</strong>.
-            Para aprovar ou rejeitar participantes, volte para a pagina de gerenciamento do evento
-            e use os botoes "Aprovar" ou "Rejeitar" em cada participante.
+            {t('comoEvento1')} <strong>{event.name}</strong>{t('comoEvento2')}
           </p>
         </div>
       </div>

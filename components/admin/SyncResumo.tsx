@@ -16,6 +16,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface Resumo {
   totalTerminais: number;
@@ -30,7 +31,7 @@ interface Resumo {
   semNenhumHeartbeat: boolean;
 }
 
-function duracao(ms: number | null): string {
+function duracao(ms: number | null, t: (chave: string, valores?: Record<string, string>) => string): string {
   if (ms === null) return '—';
   const s = Math.floor(ms / 1000);
   if (s < 60) return `${s}s`;
@@ -38,10 +39,11 @@ function duracao(ms: number | null): string {
   if (m < 60) return `${m}min`;
   const h = Math.floor(m / 60);
   if (h < 48) return `${h}h`;
-  return `${Math.floor(h / 24)} dias`;
+  return t('dias', { n: String(Math.floor(h / 24)) });
 }
 
 export default function SyncResumo({ eventSlug, darkMode }: { eventSlug: string; darkMode?: boolean }) {
+  const t = useTranslations('AdminSync');
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [erro, setErro] = useState(false);
   const [carregando, setCarregando] = useState(true);
@@ -91,20 +93,20 @@ export default function SyncResumo({ eventSlug, darkMode }: { eventSlug: string;
 
   let texto: string;
   if (erro || !resumo) {
-    texto = 'não foi possível ler a saúde do sync';
+    texto = t('erro');
   } else if (resumo.semNenhumHeartbeat) {
-    texto = 'NENHUM terminal deu sinal na última hora';
+    texto = t('nenhum');
   } else {
-    const partes = [`${resumo.totalTerminais} ${resumo.totalTerminais === 1 ? 'terminal' : 'terminais'}`];
-    partes.push(resumo.terminaisAtrasados > 0 ? `${resumo.terminaisAtrasados} sem heartbeat` : 'todos com heartbeat');
-    if (resumo.divergenciaSincronizados > 0) partes.push(`${resumo.divergenciaSincronizados} de diferença entre eles`);
-    if (resumo.totalPendentes > 0) partes.push(`${resumo.totalPendentes} pendente(s)`);
-    if (resumo.totalFalhas > 0) partes.push(`${resumo.totalFalhas} falha(s)`);
-    if (filaTravada) partes.push(`item parado há ${duracao(resumo.maisAntigoPendenteMs)}`);
+    const partes = [`${resumo.totalTerminais} ${resumo.totalTerminais === 1 ? t('terminal') : t('terminais')}`];
+    partes.push(resumo.terminaisAtrasados > 0 ? t('semHeartbeat', { n: String(resumo.terminaisAtrasados) }) : t('todosHeartbeat'));
+    if (resumo.divergenciaSincronizados > 0) partes.push(t('diferenca', { n: String(resumo.divergenciaSincronizados) }));
+    if (resumo.totalPendentes > 0) partes.push(t('pendentes', { n: String(resumo.totalPendentes) }));
+    if (resumo.totalFalhas > 0) partes.push(t('falhas', { n: String(resumo.totalFalhas) }));
+    if (filaTravada) partes.push(t('parado', { tempo: String(duracao(resumo.maisAntigoPendenteMs, t)) }));
     // Enchimento de terminal só tem solução ANTES de acontecer — por isso vem
     // para a faixa, e não fica esperando alguém abrir a tela cheia.
-    if (resumo.terminaisCriticos > 0) partes.push(`${resumo.terminaisCriticos} QUASE SEM VAGA`);
-    else if (resumo.terminaisQuaseCheios > 0) partes.push(`${resumo.terminaisQuaseCheios} com device enchendo`);
+    if (resumo.terminaisCriticos > 0) partes.push(t('critico', { n: String(resumo.terminaisCriticos) }));
+    else if (resumo.terminaisQuaseCheios > 0) partes.push(t('enchendo', { n: String(resumo.terminaisQuaseCheios) }));
     texto = partes.join(' · ');
   }
 
@@ -115,9 +117,9 @@ export default function SyncResumo({ eventSlug, darkMode }: { eventSlug: string;
     >
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium">
-          {problema ? '🔴' : atencao ? '🟡' : '🟢'} Sync dos terminais — {texto}
+          {problema ? '🔴' : atencao ? '🟡' : '🟢'} {t('titulo')} {texto}
         </span>
-        <span className="text-xs whitespace-nowrap opacity-80">ver detalhes →</span>
+        <span className="text-xs whitespace-nowrap opacity-80">{t('detalhes')}</span>
       </div>
     </a>
   );

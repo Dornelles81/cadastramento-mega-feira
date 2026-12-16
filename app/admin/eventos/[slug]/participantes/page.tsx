@@ -3,8 +3,10 @@
 import { useRouter, useParams } from 'next/navigation'
 import { useEffect } from 'react'
 import { useSession } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 
 export default function EventoDashboardPage() {
+  const t = useTranslations('AdminPainel')
   const router = useRouter()
   const params = useParams()
   const { status } = useSession()
@@ -24,7 +26,7 @@ export default function EventoDashboardPage() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center">
       <div className="text-center">
         <div className="text-6xl mb-4">⏳</div>
-        <p className="text-gray-600">Redirecionando para o painel do evento...</p>
+        <p className="text-gray-600">{t('redirecionandoEvento')}</p>
       </div>
     </div>
   )

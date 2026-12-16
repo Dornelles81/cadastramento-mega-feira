@@ -56,9 +56,20 @@ export function riscoDeFace(p: ParticipanteComFace): RiscoFace {
   return null
 }
 
-/** Texto do `title` — explica o risco em uma frase, sem jargão. */
-export function tituloRiscoDeFace(p: ParticipanteComFace): string {
+/**
+ * Texto do `title` — explica o risco em uma frase, sem jargão.
+ * Telas traduzidas passam o tradutor delas (chaves `risco.*`); sem ele, português.
+ */
+export function tituloRiscoDeFace(
+  p: ParticipanteComFace,
+  t?: (chave: string, valores?: Record<string, string>) => string
+): string {
   const r = riscoDeFace(p)
+  if (t) {
+    if (r === 'nao-validada') return t(p.faceStatus === 'no_face' ? 'risco.semRosto' : 'risco.naoValidada')
+    if (r === 'medida-baixa') return t('risco.medidaBaixa', { px: String(p.faceInterocularPx), piso: String(MIN_INTEROCULAR_PX) })
+    return ''
+  }
   if (r === 'nao-validada') {
     return p.faceStatus === 'no_face'
       ? 'O detector rodou e NÃO encontrou rosto nesta foto. Confira antes de aprovar.'

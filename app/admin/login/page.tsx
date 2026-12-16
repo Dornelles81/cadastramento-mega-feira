@@ -3,6 +3,7 @@
 import { useState, Suspense } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import '../../institucional.css'
 
 /**
@@ -24,6 +25,7 @@ import '../../institucional.css'
  */
 
 function LoginForm() {
+  const t = useTranslations('AdminLogin')
   const router = useRouter()
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
@@ -55,7 +57,7 @@ function LoginForm() {
         router.push(callbackUrl)
       }
     } catch (err) {
-      setError('Erro ao fazer login. Tente novamente.')
+      setError(t('erroLogin'))
       setLoading(false)
     }
   }
@@ -66,8 +68,8 @@ function LoginForm() {
         <i>mega</i>credenciamento
       </span>
 
-      <h1 className="login-titulo">Área do cliente</h1>
-      <p className="login-sub">Acesso ao painel do seu evento.</p>
+      <h1 className="login-titulo">{t('titulo')}</h1>
+      <p className="login-sub">{t('subtitulo')}</p>
 
       {/* Error Message — o texto vem do NextAuth, inalterado. */}
       {error && (
@@ -79,20 +81,20 @@ function LoginForm() {
       {/* Login Form */}
       <form onSubmit={handleSubmit}>
         <div className="login-campo">
-          <label htmlFor="login-email">Email</label>
+          <label htmlFor="login-email">{t('email')}</label>
           <input
             id="login-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="seu@email.com"
+            placeholder={t('emailExemplo')}
             required
             disabled={loading}
           />
         </div>
 
         <div className="login-campo">
-          <label htmlFor="login-senha">Senha</label>
+          <label htmlFor="login-senha">{t('senha')}</label>
           <input
             id="login-senha"
             type="password"
@@ -105,15 +107,15 @@ function LoginForm() {
         </div>
 
         <button type="submit" disabled={loading} className="login-btn">
-          {loading ? 'Entrando...' : 'Entrar'}
+          {loading ? t('entrando') : t('entrar')}
         </button>
       </form>
 
       {/* Footer */}
       <div className="login-rodape">
-        <a href="/">← Voltar para o site</a>
+        <a href="/">{t('voltar')}</a>
         <p className="login-operado">
-          Plataforma operada por Mega Feira Tecnologia para Acessos Ltda
+          {t('operada')}
         </p>
       </div>
     </div>
@@ -121,13 +123,14 @@ function LoginForm() {
 }
 
 function LoginFormFallback() {
+  const t = useTranslations('AdminLogin')
   return (
     <div className="login-cartao">
       <span className="login-marca">
         <i>mega</i>credenciamento
       </span>
-      <h1 className="login-titulo">Área do cliente</h1>
-      <p className="login-sub">Carregando...</p>
+      <h1 className="login-titulo">{t('titulo')}</h1>
+      <p className="login-sub">{t('carregando')}</p>
     </div>
   )
 }

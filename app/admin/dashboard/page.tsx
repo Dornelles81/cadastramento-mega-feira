@@ -4,6 +4,7 @@ import { useSession, signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import MarcaMegacredenciamento, { LinhaOperadora } from '../../../components/MarcaMegacredenciamento'
+import { useTranslations } from 'next-intl'
 
 interface Event {
   id: string
@@ -32,6 +33,7 @@ interface AccessStats {
 }
 
 export default function AdminDashboard() {
+  const t = useTranslations('AdminPainel')
   const { data: session, status } = useSession()
   const router = useRouter()
   const [events, setEvents] = useState<Event[]>([])
@@ -96,7 +98,7 @@ export default function AdminDashboard() {
       <div className="min-h-screen bg-fundo-claro flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4">⏳</div>
-          <p className="text-cinza">Carregando...</p>
+          <p className="text-cinza">{t('carregando')}</p>
         </div>
       </div>
     )
@@ -131,11 +133,11 @@ export default function AdminDashboard() {
               <MarcaMegacredenciamento className="text-base md:text-lg" darkMode={false} />
               <div>
                 <h1 className="text-2xl font-bold text-azul-marinho">
-                  {isSuperAdmin ? '👑 Super Admin Dashboard' : '📊 Dashboard Administrativo'}
+                  {isSuperAdmin ? t('tituloSuper') : t('titulo')}
                 </h1>
                 <p className="text-sm text-cinza">
-                  Bem-vindo, <strong className="text-azul-marinho">{session.user.name}</strong>
-                  {isSuperAdmin && <span className="ml-2 px-2 py-0.5 bg-verde-agua/20 text-verde-agua-dark text-xs rounded-full font-semibold">SUPER ADMIN</span>}
+                  {t('boasVindas')} <strong className="text-azul-marinho">{session.user.name}</strong>
+                  {isSuperAdmin && <span className="ml-2 px-2 py-0.5 bg-verde-agua/20 text-verde-agua-dark text-xs rounded-full font-semibold">{t('seloSuper')}</span>}
                 </p>
               </div>
             </div>
@@ -143,7 +145,7 @@ export default function AdminDashboard() {
               onClick={() => signOut({ callbackUrl: '/admin/login' })}
               className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
             >
-              🚪 Sair
+              {t('sair')}
             </button>
           </div>
         </div>
@@ -159,8 +161,8 @@ export default function AdminDashboard() {
               className="p-6 bg-gradient-to-r from-verde-agua to-verde text-white rounded-lg hover:shadow-lg transition-all text-left"
             >
               <div className="text-3xl mb-2">➕</div>
-              <div className="font-semibold text-lg">Criar Novo Evento</div>
-              <div className="text-sm opacity-90">Adicionar um novo evento ao sistema</div>
+              <div className="font-semibold text-lg">{t('criarEvento')}</div>
+              <div className="text-sm opacity-90">{t('criarEventoTexto')}</div>
             </button>
 
             <button
@@ -168,8 +170,8 @@ export default function AdminDashboard() {
               className="p-6 bg-gradient-to-r from-azul-medio to-azul-marinho text-white rounded-lg hover:shadow-lg transition-all text-left"
             >
               <div className="text-3xl mb-2">👥</div>
-              <div className="font-semibold text-lg">Gerenciar Admins</div>
-              <div className="text-sm opacity-90">Criar e configurar administradores</div>
+              <div className="font-semibold text-lg">{t('admins')}</div>
+              <div className="text-sm opacity-90">{t('adminsTexto')}</div>
             </button>
 
             <button
@@ -177,8 +179,8 @@ export default function AdminDashboard() {
               className="p-6 bg-gradient-to-r from-verde to-verde-agua text-white rounded-lg hover:shadow-lg transition-all text-left"
             >
               <div className="text-3xl mb-2">📋</div>
-              <div className="font-semibold text-lg">Logs Globais</div>
-              <div className="text-sm opacity-90">Ver auditoria de todos os eventos</div>
+              <div className="font-semibold text-lg">{t('logs')}</div>
+              <div className="text-sm opacity-90">{t('logsTexto')}</div>
             </button>
 
             <button
@@ -186,8 +188,8 @@ export default function AdminDashboard() {
               className="p-6 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:shadow-lg transition-all text-left"
             >
               <div className="text-3xl mb-2">🚪</div>
-              <div className="font-semibold text-lg">Controle de Acesso</div>
-              <div className="text-sm opacity-90">Entrada e saida de participantes</div>
+              <div className="font-semibold text-lg">{t('acesso')}</div>
+              <div className="text-sm opacity-90">{t('acessoTexto')}</div>
             </button>
 
             <button
@@ -195,8 +197,8 @@ export default function AdminDashboard() {
               className="p-6 bg-gradient-to-r from-purple-500 to-indigo-500 text-white rounded-lg hover:shadow-lg transition-all text-left"
             >
               <div className="text-3xl mb-2">📊</div>
-              <div className="font-semibold text-lg">Relatorios de Acesso</div>
-              <div className="text-sm opacity-90">Historico de entradas e saidas</div>
+              <div className="font-semibold text-lg">{t('relatorios')}</div>
+              <div className="text-sm opacity-90">{t('relatoriosTexto')}</div>
             </button>
 
             <button
@@ -204,8 +206,8 @@ export default function AdminDashboard() {
               className="p-6 bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-lg hover:shadow-lg transition-all text-left"
             >
               <div className="text-3xl mb-2">✅</div>
-              <div className="font-semibold text-lg">Aprovacoes</div>
-              <div className="text-sm opacity-90">Aprovar ou rejeitar cadastros</div>
+              <div className="font-semibold text-lg">{t('aprovacoes')}</div>
+              <div className="text-sm opacity-90">{t('aprovacoesTexto')}</div>
             </button>
           </div>
         )}
@@ -213,26 +215,26 @@ export default function AdminDashboard() {
         {/* Events Grid */}
         <div className="mb-6">
           <h2 className="text-xl font-bold text-azul-marinho mb-4">
-            {isSuperAdmin ? '🌍 Todos os Eventos' : '📅 Meus Eventos'}
+            {isSuperAdmin ? t('todosEventos') : t('meusEventos')}
           </h2>
 
           {events.length === 0 ? (
             <div className="bg-white rounded-lg shadow-sm p-12 text-center border border-cinza-200">
               <div className="text-6xl mb-4">📭</div>
               <h3 className="text-xl font-semibold text-azul-marinho mb-2">
-                Nenhum evento disponível
+                {t('nenhumEvento')}
               </h3>
               <p className="text-cinza mb-6">
                 {isSuperAdmin
-                  ? 'Crie seu primeiro evento para começar'
-                  : 'Você ainda não foi atribuído a nenhum evento'}
+                  ? t('crieEvento')
+                  : t('semAtribuicao')}
               </p>
               {isSuperAdmin && (
                 <button
                   onClick={() => router.push('/admin/super/eventos/novo')}
                   className="px-6 py-3 bg-verde-agua text-white rounded-lg hover:bg-verde-agua-dark transition-colors"
                 >
-                  ➕ Criar Primeiro Evento
+                  {t('criarPrimeiro')}
                 </button>
               )}
             </div>
@@ -261,14 +263,14 @@ export default function AdminDashboard() {
                         <div className="text-2xl font-bold text-verde-agua leading-none">
                           {event._count?.participants || 0}
                         </div>
-                        <div className="text-xs text-cinza mt-0.5">Cadastrados</div>
+                        <div className="text-xs text-cinza mt-0.5">{t('cadastrados')}</div>
                       </div>
                       {accessStats[event.slug] && (
                         <div className="px-2 py-1 rounded-lg bg-orange-50 border border-orange-200 text-center">
                           <div className="text-lg font-bold text-orange-600 leading-none">
                             {accessStats[event.slug].currentInsideCount}
                           </div>
-                          <div className="text-xs text-orange-500">Dentro agora</div>
+                          <div className="text-xs text-orange-500">{t('dentro')}</div>
                         </div>
                       )}
                     </div>
@@ -280,24 +282,24 @@ export default function AdminDashboard() {
                           <div className="text-base font-bold text-green-700 leading-none">
                             {accessStats[event.slug].totalEntries}
                           </div>
-                          <div className="text-xs text-green-600 mt-0.5">Entradas</div>
+                          <div className="text-xs text-green-600 mt-0.5">{t('entradas')}</div>
                         </div>
                         <div className="bg-red-50 border border-red-200 rounded-lg p-2 text-center">
                           <div className="text-base font-bold text-red-600 leading-none">
                             {accessStats[event.slug].totalExits}
                           </div>
-                          <div className="text-xs text-red-500 mt-0.5">Saídas</div>
+                          <div className="text-xs text-red-500 mt-0.5">{t('saidas')}</div>
                         </div>
                         <div className="bg-azul-marinho/5 border border-azul-marinho/20 rounded-lg p-2 text-center">
                           <div className="text-base font-bold text-azul-marinho leading-none">
                             {accessStats[event.slug].uniqueVisitors}
                           </div>
-                          <div className="text-xs text-azul-marinho/70 mt-0.5">Únicos</div>
+                          <div className="text-xs text-azul-marinho/70 mt-0.5">{t('unicos')}</div>
                         </div>
                       </div>
                     ) : (
                       <div className="grid grid-cols-3 gap-2">
-                        {['Entradas', 'Saídas', 'Únicos'].map(label => (
+                        {[t('entradas'), t('saidas'), t('unicos')].map(label => (
                           <div key={label} className="bg-cinza-50 border border-cinza-200 rounded-lg p-2 text-center animate-pulse">
                             <div className="text-base font-bold text-cinza-300 leading-none">—</div>
                             <div className="text-xs text-cinza-400 mt-0.5">{label}</div>
@@ -309,31 +311,31 @@ export default function AdminDashboard() {
 
                   {/* Permissions */}
                   <div className="mb-4">
-                    <div className="text-xs text-cinza mb-2">Suas permissões:</div>
+                    <div className="text-xs text-cinza mb-2">{t('permissoes')}</div>
                     <div className="flex flex-wrap gap-1">
                       {event.permissions.canView && (
                         <span className="px-2 py-0.5 bg-azul-medio/10 text-azul-medio text-xs rounded">
-                          👁️ Ver
+                          {t('permVer')}
                         </span>
                       )}
                       {event.permissions.canEdit && (
                         <span className="px-2 py-0.5 bg-verde/10 text-verde text-xs rounded">
-                          ✏️ Editar
+                          {t('permEditar')}
                         </span>
                       )}
                       {event.permissions.canApprove && (
                         <span className="px-2 py-0.5 bg-verde-agua/10 text-verde-agua-dark text-xs rounded">
-                          ✅ Aprovar
+                          {t('permAprovar')}
                         </span>
                       )}
                       {event.permissions.canDelete && (
                         <span className="px-2 py-0.5 bg-red-100 text-red-700 text-xs rounded">
-                          🗑️ Deletar
+                          {t('permDeletar')}
                         </span>
                       )}
                       {event.permissions.canExport && (
                         <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-xs rounded">
-                          📊 Exportar
+                          {t('permExportar')}
                         </span>
                       )}
                     </div>
@@ -345,7 +347,7 @@ export default function AdminDashboard() {
                       onClick={() => router.push(`/admin/eventos/${event.slug}/participantes`)}
                       className="w-full py-2 bg-verde-agua text-white rounded-lg hover:bg-verde-agua-dark transition-colors font-semibold"
                     >
-                      📊 Abrir Dashboard
+                      {t('abrir')}
                     </button>
                     {isSuperAdmin && (
                       <>
@@ -353,13 +355,13 @@ export default function AdminDashboard() {
                           onClick={() => router.push(`/admin/super/eventos/${event.slug}/editar`)}
                           className="w-full py-2 bg-azul-medio text-white rounded-lg hover:bg-azul-medio-dark transition-colors font-semibold text-sm"
                         >
-                          ✏️ Editar Evento
+                          {t('editarEvento')}
                         </button>
                         <button
                           onClick={() => router.push(`/admin/eventos/${event.slug}/campos`)}
                           className="w-full py-2 bg-azul-marinho text-white rounded-lg hover:bg-azul-marinho-dark transition-colors font-semibold text-sm"
                         >
-                          🔧 Gerenciar Campos
+                          {t('campos')}
                         </button>
                       </>
                     )}
@@ -367,22 +369,22 @@ export default function AdminDashboard() {
                       onClick={() => router.push(`/admin/access-control?event=${event.slug}`)}
                       className="w-full py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors font-semibold text-sm"
                     >
-                      🚪 Controle de Acesso
+                      {t('acessoBotao')}
                     </button>
                     <button
                       onClick={() => router.push(`/admin/eventos/${event.slug}/terminais`)}
                       className="w-full py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 transition-colors font-semibold text-sm"
-                      title="Comparação entre terminais: está tudo sincronizando?"
+                      title={t('syncDica')}
                     >
-                      📡 Saúde do Sync
+                      {t('sync')}
                     </button>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         onClick={() => router.push(`/eventos/${event.slug}/cadastro`)}
                         className="py-1.5 bg-cinza-100 text-cinza-700 rounded text-sm hover:bg-cinza-200 transition-colors"
-                        title="Ver formulário público de cadastro"
+                        title={t('urlDica')}
                       >
-                        🔗 URL Pública
+                        {t('url')}
                       </button>
                       {event.permissions.canExport && (
                         <button

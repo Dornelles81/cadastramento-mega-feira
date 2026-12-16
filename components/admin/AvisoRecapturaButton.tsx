@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 /**
  * QUEM PRECISA DE FOTO NOVA — a lista, por stand.
@@ -38,29 +39,22 @@ import { useState } from 'react'
 
 type Tipo = 'sem-foto' | 'recusada-device' | 'nao-validada' | 'medida-baixa'
 
-const CLASSES: { tipo: Tipo; rotulo: string; explica: string; concreta: boolean }[] = [
+// Rótulo e explicação de cada classe: messages/<idioma>.json, AdminFotos.classes.
+const CLASSES: { tipo: Tipo; concreta: boolean }[] = [
   {
     tipo: 'sem-foto',
-    rotulo: 'Sem foto',
-    explica: 'Não há foto no cadastro. Não entra no evento — é fato, não estimativa.',
     concreta: true
   },
   {
     tipo: 'recusada-device',
-    rotulo: 'Recusada pelo equipamento',
-    explica: 'O terminal recebeu a foto e não conseguiu usá-la. Não entra no evento.',
     concreta: true
   },
   {
     tipo: 'nao-validada',
-    rotulo: 'Sem validação',
-    explica: 'A captura não confirmou rosto. Risco que só aparece no portão — o equipamento aceitou todas as que chegaram até ele.',
     concreta: false
   },
   {
     tipo: 'medida-baixa',
-    rotulo: 'Rosto pequeno',
-    explica: 'Rosto perto do piso da medição. Mesmo caso: o equipamento aceitou todas as que chegaram.',
     concreta: false
   }
 ]
@@ -85,6 +79,7 @@ interface Previa {
 }
 
 export default function AvisoRecapturaButton({ slug }: { slug: string }) {
+  const t = useTranslations('AdminFotos')
   const [aberto, setAberto] = useState(false)
   const [previa, setPrevia] = useState<Previa | null>(null)
   const [carregando, setCarregando] = useState(false)
@@ -106,10 +101,10 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
     try {
       const r = await fetch(`/api/admin/eventos/${slug}/avisar-recaptura`)
       const j = await r.json()
-      if (!r.ok) throw new Error(j.error || 'Não foi possível carregar a prévia')
+      if (!r.ok) throw new Error(j.error || t('erroPrevia'))
       setPrevia(j)
     } catch (e: any) {
-      setErro(e?.message ?? 'Falha ao carregar')
+      setErro(e?.message ?? t('erroCarregar'))
     } finally {
       setCarregando(false)
     }
@@ -134,9 +129,7 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
 
   const enviar = async () => {
     if (!confirm(
-      `Enviar pedido de foto nova para ${comEmail.length} responsável(is), ` +
-      `sobre ${totalPessoas} pessoa(s)?\n\n` +
-      'Isto manda e-mail em nome da organização e não tem como desfazer.'
+      t('confirmar', { stands: String(comEmail.length), pessoas: String(totalPessoas) })
     )) return
     setEnviando(true)
     setErro(null)
@@ -147,15 +140,15 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
         body: JSON.stringify({ todos: true, tipos: [...selecionadas] })
       })
       const j = await r.json()
-      if (!r.ok) throw new Error(j.error || 'Falha no envio')
-      const partes = [`${j.enviados?.length ?? 0} e-mail(s) enviado(s)`]
-      if (j.falhas?.length) partes.push(`${j.falhas.length} falha(s)`)
-      if (j.semEmail?.length) partes.push(`${j.semEmail.length} stand(s) sem e-mail`)
-      if (j.restantes) partes.push(`${j.restantes} restante(s) — clique de novo para continuar`)
+      if (!r.ok) throw new Error(j.error || t('erroEnvio'))
+      const partes = [t('enviados', { n: String(j.enviados?.length ?? 0) })]
+      if (j.falhas?.length) partes.push(t('falhas', { n: String(j.falhas.length) }))
+      if (j.semEmail?.length) partes.push(t('semEmail', { n: String(j.semEmail.length) }))
+      if (j.restantes) partes.push(t('restantes', { n: String(j.restantes) }))
       setResultado(partes.join(' · '))
       await abrirSilencioso()
     } catch (e: any) {
-      setErro(e?.message ?? 'Falha ao enviar')
+      setErro(e?.message ?? t('erroEnviar'))
     } finally {
       setEnviando(false)
     }
@@ -171,16 +164,16 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
 
   /** Texto plano para repassar por WhatsApp/documento: nome, stand e o que fazer. */
   const textoDaLista = () => {
-    const L: string[] = [`PESSOAS QUE PRECISAM DE FOTO NOVA — ${previa?.evento ?? ''}`, '']
+    const L: string[] = [t('listaTitulo', { evento: String(previa?.evento ?? '') }), '']
     for (const s of standsFiltrados) {
       L.push(`STAND ${s.code}`)
       for (const p of s.pessoas) L.push(`  - ${p.nome} — ${p.motivo}`)
       L.push('')
     }
-    L.push('O QUE A PESSOA PRECISA FAZER:')
-    L.push('Tirar uma foto nova. A organização envia um link individual para cada uma;')
-    L.push('ela abre no celular e faz a captura. Depois disso, o cadastro precisa ser')
-    L.push('APROVADO de novo no painel — sem essa aprovação a pessoa não entra no evento.')
+    L.push(t('lista1'))
+    L.push(t('lista2'))
+    L.push(t('lista3'))
+    L.push(t('lista4'))
     return L.join(String.fromCharCode(10))
   }
 
@@ -190,7 +183,7 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2500)
     } catch {
-      setErro('Não foi possível copiar. Selecione o texto da lista manualmente.')
+      setErro(t('erroCopiar'))
     }
   }
 
@@ -199,9 +192,9 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
       <button
         onClick={abrir}
         className="inline-flex items-center px-3 py-2 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors shadow-sm"
-        title="Pedir foto nova aos responsáveis dos stands"
+        title={t('botaoDica')}
       >
-        📸 <span className="hidden sm:inline ml-1">Pedir fotos</span>
+        📸 <span className="hidden sm:inline ml-1">{t('botao')}</span>
       </button>
 
       {aberto && (
@@ -209,24 +202,23 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
           <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="px-6 py-4 border-b flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold text-gray-900">Pedir foto nova</h2>
+                <h2 className="text-lg font-bold text-gray-900">{t('titulo')}</h2>
                 <p className="text-sm text-gray-600 mt-0.5">
-                  Lista por stand, para repassar aos responsáveis. <strong>O envio por
-                  e-mail não é o canal adotado</strong> — copie a lista.
+                  {t('intro1')} <strong>{t('intro2')}</strong> {t('intro3')}
                 </p>
               </div>
-              <button onClick={() => setAberto(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="Fechar">×</button>
+              <button onClick={() => setAberto(false)} className="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label={t('fechar')}>×</button>
             </div>
 
             <div className="overflow-auto p-6 space-y-5 flex-1">
-              {carregando && <p className="text-sm text-gray-500">Carregando prévia…</p>}
+              {carregando && <p className="text-sm text-gray-500">{t('carregando')}</p>}
               {erro && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">{erro}</p>}
               {resultado && <p className="text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg p-3">{resultado}</p>}
 
               {previa && (
                 <>
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-900 mb-2">Quem avisar</h3>
+                    <h3 className="text-sm font-semibold text-gray-900 mb-2">{t('quemAvisar')}</h3>
                     <div className="space-y-2">
                       {CLASSES.map((c) => {
                         const n = previa.porTipo?.[c.tipo] ?? 0
@@ -246,12 +238,12 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
                             />
                             <span className="flex-1">
                               <span className="font-medium text-gray-900">
-                                {c.rotulo} — {n} pessoa{n === 1 ? '' : 's'}
+                                {t(`classes.${c.tipo}.rotulo`)} — {t('nPessoas', { n, total: String(n) })}
                               </span>
                               {c.concreta && (
-                                <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-medium">não entra</span>
+                                <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-medium">{t('naoEntra')}</span>
                               )}
-                              <span className="block text-xs text-gray-600 mt-0.5">{c.explica}</span>
+                              <span className="block text-xs text-gray-600 mt-0.5">{t(`classes.${c.tipo}.explica`)}</span>
                             </span>
                           </label>
                         )
@@ -260,27 +252,27 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
                   </div>
 
                   <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm text-gray-700">
-                    Vai avisar <strong>{comEmail.length}</strong> responsável(is) sobre{' '}
-                    <strong>{totalPessoas}</strong> pessoa(s).
+                    {t('vaiAvisar')} <strong>{comEmail.length}</strong> {t('responsaveisSobre')}{' '}
+                    <strong>{totalPessoas}</strong> {t('pessoas')}
                     {semEmail.length > 0 && (
                       <span className="block text-amber-800 mt-1">
-                        ⚠ {semEmail.length} stand(s) sem e-mail cadastrado ficam de fora:{' '}
+                        ⚠ {semEmail.length} {t('standsSemEmail')}{' '}
                         {semEmail.map((s) => s.code).join(', ')}
                       </span>
                     )}
                     {comEmail.length > previa.lote && (
                       <span className="block text-gray-600 mt-1">
-                        O envio vai em lotes de {previa.lote} stands. Depois do primeiro, clique de novo para continuar.
+                        {t('lotes1')} {previa.lote} {t('lotes2')}
                       </span>
                     )}
                   </div>
 
                   <div>
                     <h3 className="text-sm font-semibold text-gray-900 mb-2">
-                      Prévia — exatamente quem recebe o quê
+                      {t('previa')}
                     </h3>
                     {standsFiltrados.length === 0 ? (
-                      <p className="text-sm text-gray-500">Nenhuma pessoa nas classes marcadas.</p>
+                      <p className="text-sm text-gray-500">{t('ninguem')}</p>
                     ) : (
                       <ul className="space-y-3">
                         {standsFiltrados.map((s) => (
@@ -288,7 +280,7 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
                             <div className="flex items-baseline justify-between gap-2">
                               <span className="font-medium text-gray-900">{s.code}</span>
                               <span className={`text-xs ${s.temEmail ? 'text-gray-500' : 'text-amber-700 font-medium'}`}>
-                                {s.email ?? 'sem e-mail — não recebe'}
+                                {s.email ?? t('naoRecebe')}
                               </span>
                             </div>
                             <ul className="mt-1.5 text-sm text-gray-700 space-y-0.5">
@@ -307,25 +299,25 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
 
             <div className="px-6 py-3 border-t bg-gray-50 flex flex-wrap justify-between items-center gap-3">
               <button onClick={() => setAberto(false)} className="px-4 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300 text-sm font-medium">
-                Fechar
+                {t('fechar')}
               </button>
               <div className="flex items-center gap-3">
                 {!mostrarEnvio ? (
                   <button
                     onClick={() => setMostrarEnvio(true)}
                     className="text-xs text-gray-500 underline hover:text-gray-700"
-                    title="O e-mail não é o canal adotado — a organização repassa pelo canal dela"
+                    title={t('emailDica')}
                   >
-                    enviar por e-mail
+                    {t('porEmail')}
                   </button>
                 ) : (
                   <button
                     onClick={enviar}
                     disabled={enviando || comEmail.length === 0}
                     className="px-4 py-2 rounded-lg border border-amber-500 bg-white text-amber-800 text-sm font-medium hover:bg-amber-50 disabled:opacity-50"
-                    title="E-mail não é o canal adotado. Confirme só se souber por quê."
+                    title={t('emailConfirma')}
                   >
-                    {enviando ? 'Enviando…' : `⚠ Enviar e-mail a ${comEmail.length} responsável(is)`}
+                    {enviando ? t('enviando') : t('enviarA', { n: String(comEmail.length) })}
                   </button>
                 )}
                 <button
@@ -333,7 +325,7 @@ export default function AvisoRecapturaButton({ slug }: { slug: string }) {
                   disabled={totalPessoas === 0}
                   className="px-5 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {copiado ? '✓ Copiado' : `Copiar lista (${totalPessoas})`}
+                  {copiado ? t('copiado') : t('copiar', { n: String(totalPessoas) })}
                 </button>
               </div>
             </div>

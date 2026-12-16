@@ -60,9 +60,12 @@ export default async function RootLayout({
   const t = await getTranslations('Layout')
   // Sem DEFAULT_LOCALE (produção hoje): sem seletor e sem leitura de ?lang=.
   const multilingue = i18nAtivo()
-  // Os textos da página inicial só são usados no servidor: fora daqui, iriam no
-  // HTML de todas as telas, inclusive no cadastro pelo celular.
-  const { Inicio: _soNoServidor, ...mensagensDoNavegador } = await getMessages()
+  // Os textos da página inicial (só usados no servidor) e os do painel (entregues
+  // por app/admin/layout.tsx) ficam de fora: iriam no HTML de todas as telas,
+  // inclusive no cadastro pelo celular.
+  const mensagensDoNavegador = Object.fromEntries(
+    Object.entries(await getMessages()).filter(([ns]) => ns !== 'Inicio' && !ns.startsWith('Admin'))
+  )
 
   return (
     <html lang={HTML_LANG[isLocale(locale) ? locale : LOCALE_PADRAO]} className={inter.variable}>

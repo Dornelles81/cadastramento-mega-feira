@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import StandLinksCell from '../../../components/admin/StandLinksCell';
+import { useTranslations } from 'next-intl';
 
 interface Participant {
   id: string;
@@ -53,16 +54,17 @@ interface StandStats {
   withoutRegistrations?: number;
 }
 
-function getOccupancyStatus(stand: Stand): { label: string; color: string; bg: string } {
+function getOccupancyStatus(stand: Stand, t: (chave: string) => string): { label: string; color: string; bg: string } {
   const count = stand.currentCount ?? 0;
   const pct = stand.usagePercentage ?? 0;
-  if (count === 0) return { label: 'Sem cadastro', color: 'text-gray-700', bg: 'bg-gray-100' };
-  if (pct >= 100) return { label: 'Completo', color: 'text-red-700', bg: 'bg-red-100' };
-  if (pct >= 50) return { label: 'Em andamento', color: 'text-blue-700', bg: 'bg-blue-100' };
-  return { label: 'Iniciado', color: 'text-yellow-700', bg: 'bg-yellow-100' };
+  if (count === 0) return { label: t('occ.semCadastro'), color: 'text-gray-700', bg: 'bg-gray-100' };
+  if (pct >= 100) return { label: t('occ.completo'), color: 'text-red-700', bg: 'bg-red-100' };
+  if (pct >= 50) return { label: t('occ.andamento'), color: 'text-blue-700', bg: 'bg-blue-100' };
+  return { label: t('occ.iniciado'), color: 'text-yellow-700', bg: 'bg-yellow-100' };
 }
 
 export default function StandsManagementPage() {
+  const t = useTranslations('AdminStands');
   const router = useRouter();
   const formRef = useRef<HTMLDivElement>(null);
   const [stands, setStands] = useState<Stand[]>([]);
@@ -101,11 +103,11 @@ export default function StandsManagementPage() {
         setStats(data);
         setStands(data.stands || []);
       } else {
-        alert('Erro ao carregar stands');
+        alert(t('erroCarregar'));
       }
     } catch (error) {
       console.error('Error loading stands:', error);
-      alert('Erro ao carregar stands');
+      alert(t('erroCarregar'));
     } finally {
       setLoading(false);
     }
@@ -130,18 +132,18 @@ export default function StandsManagementPage() {
       });
 
       if (response.ok) {
-        alert(editingStand ? 'Stand atualizado!' : 'Stand criado!');
+        alert(editingStand ? t('atualizado') : t('criado'));
         setShowForm(false);
         setEditingStand(null);
         resetForm();
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || 'Erro ao salvar stand');
+        alert(error.error || t('erroSalvar'));
       }
     } catch (error) {
       console.error('Error saving stand:', error);
-      alert('Erro ao salvar stand');
+      alert(t('erroSalvar'));
     }
   };
 
@@ -168,16 +170,16 @@ export default function StandsManagementPage() {
         setShowForm(true);
         setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
       } else {
-        alert('Erro ao carregar detalhes do stand');
+        alert(t('erroDetalhes'));
       }
     } catch (error) {
       console.error('Error loading stand details:', error);
-      alert('Erro ao carregar detalhes do stand');
+      alert(t('erroDetalhes'));
     }
   };
 
   const handleDelete = async (standId: string) => {
-    if (!confirm('Tem certeza que deseja deletar este stand?')) return;
+    if (!confirm(t('confirmaDeletar'))) return;
 
     try {
       const response = await fetch(`/api/admin/stands?id=${standId}`, {
@@ -185,20 +187,20 @@ export default function StandsManagementPage() {
       });
 
       if (response.ok) {
-        alert('Stand deletado!');
+        alert(t('deletado'));
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || 'Erro ao deletar stand');
+        alert(error.error || t('erroDeletar'));
       }
     } catch (error) {
       console.error('Error deleting stand:', error);
-      alert('Erro ao deletar stand');
+      alert(t('erroDeletar'));
     }
   };
 
   const handleRemoveParticipant = async (participantId: string) => {
-    if (!confirm('Tem certeza que deseja remover este participante do stand?')) return;
+    if (!confirm(t('confirmaRemover'))) return;
 
     try {
       const response = await fetch(`/api/admin/participants/${participantId}`, {
@@ -210,7 +212,7 @@ export default function StandsManagementPage() {
       });
 
       if (response.ok) {
-        alert('Participante removido do stand!');
+        alert(t('removido'));
         // Recarregar detalhes do stand
         if (editingStand) {
           handleEdit(editingStand);
@@ -218,11 +220,11 @@ export default function StandsManagementPage() {
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || 'Erro ao remover participante');
+        alert(error.error || t('erroRemover'));
       }
     } catch (error) {
       console.error('Error removing participant:', error);
-      alert('Erro ao remover participante');
+      alert(t('erroRemover'));
     }
   };
 
@@ -233,7 +235,7 @@ export default function StandsManagementPage() {
 
   const handleImportExcel = async () => {
     if (!importFile) {
-      alert('Por favor, selecione um arquivo Excel');
+      alert(t('selecioneArquivo'));
       return;
     }
 
@@ -249,7 +251,7 @@ export default function StandsManagementPage() {
 
       if (response.ok) {
         const result = await response.json();
-        alert(`✅ ${result.message}\n\nCriados: ${result.results.created}\nAtualizados: ${result.results.updated}\nErros: ${result.results.errors.length}`);
+        alert(t('importResultado', { mensagem: String(result.message), criados: String(result.results.created), atualizados: String(result.results.updated), erros: String(result.results.errors.length) }));
 
         if (result.results.errors.length > 0) {
           console.log('Erros na importação:', result.results.errors);
@@ -260,11 +262,11 @@ export default function StandsManagementPage() {
         loadStands();
       } else {
         const error = await response.json();
-        alert(`Erro na importação: ${error.error || 'Erro desconhecido'}`);
+        alert(t('erroImportacao', { erro: String(error.error || t('erroDesconhecido')) }));
       }
     } catch (error) {
       console.error('Import error:', error);
-      alert('Erro ao importar arquivo Excel');
+      alert(t('erroImportar'));
     } finally {
       setImporting(false);
     }
@@ -308,14 +310,14 @@ export default function StandsManagementPage() {
         <div className="bg-white rounded-lg shadow p-6 mb-6">
           <div className="flex justify-between items-center mb-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Gerenciar Stands</h1>
-              <p className="text-gray-600 mt-1">Configure limites de registros faciais por stand</p>
+              <h1 className="text-3xl font-bold text-gray-900">{t('gerenciar')}</h1>
+              <p className="text-gray-600 mt-1">{t('gerenciarTexto')}</p>
             </div>
             <button
               onClick={() => router.push('/admin')}
               className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
             >
-              ← Voltar
+              {t('voltarSeta')}
             </button>
           </div>
 
@@ -323,23 +325,23 @@ export default function StandsManagementPage() {
           {stats && (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">
               <div className="bg-blue-50 p-4 rounded-lg">
-                <p className="text-sm text-blue-600 font-medium">Total de Stands</p>
+                <p className="text-sm text-blue-600 font-medium">{t('cards.total')}</p>
                 <p className="text-3xl font-bold text-blue-900">{stats.total}</p>
               </div>
               <div className="bg-green-50 p-4 rounded-lg">
-                <p className="text-sm text-green-600 font-medium">Stands Ativos</p>
+                <p className="text-sm text-green-600 font-medium">{t('cards.ativos')}</p>
                 <p className="text-3xl font-bold text-green-900">{stats.active}</p>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                <p className="text-sm text-gray-600 font-medium">Sem Cadastro</p>
+                <p className="text-sm text-gray-600 font-medium">{t('cards.semCadastro')}</p>
                 <p className="text-3xl font-bold text-gray-700">{stats.withoutRegistrations ?? 0}</p>
               </div>
               <div className="bg-red-50 p-4 rounded-lg">
-                <p className="text-sm text-red-600 font-medium">Stands Cheios</p>
+                <p className="text-sm text-red-600 font-medium">{t('cards.cheios')}</p>
                 <p className="text-3xl font-bold text-red-900">{stats.full}</p>
               </div>
               <div className="bg-purple-50 p-4 rounded-lg">
-                <p className="text-sm text-purple-600 font-medium">Total de Registros</p>
+                <p className="text-sm text-purple-600 font-medium">{t('cards.registros')}</p>
                 <p className="text-3xl font-bold text-purple-900">
                   {stands.reduce((sum, s) => sum + (s.currentCount || 0), 0)}
                 </p>
@@ -358,13 +360,13 @@ export default function StandsManagementPage() {
             }}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
           >
-            {showForm ? 'Cancelar' : '+ Novo Stand'}
+            {showForm ? t('cancelar') : t('novoMais')}
           </button>
           <button
             onClick={() => setShowImportModal(true)}
             className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium flex items-center gap-2"
           >
-            📊 Importar Excel
+            {t('importarBotao')}
           </button>
         </div>
 
@@ -372,17 +374,17 @@ export default function StandsManagementPage() {
         {showImportModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-lg shadow-xl p-6 max-w-md w-full">
-              <h3 className="text-xl font-bold mb-4">Importar Stands via Excel</h3>
+              <h3 className="text-xl font-bold mb-4">{t('importarTitulo')}</h3>
 
               <div className="space-y-4">
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <p className="text-sm text-blue-800 mb-2">
-                    📋 <strong>Instruções:</strong>
+                    📋 <strong>{t('instrucoesTitulo')}</strong>
                   </p>
                   <ul className="text-sm text-blue-700 list-disc list-inside space-y-1">
-                    <li>Baixe o modelo Excel clicando no botão abaixo</li>
-                    <li>Preencha com seus dados</li>
-                    <li>Faça o upload do arquivo preenchido</li>
+                    <li>{t('instrucao1')}</li>
+                    <li>{t('instrucao2')}</li>
+                    <li>{t('instrucao3')}</li>
                   </ul>
                 </div>
 
@@ -390,7 +392,7 @@ export default function StandsManagementPage() {
                   onClick={downloadExcelTemplate}
                   className="w-full px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
                 >
-                  ⬇️ Baixar Modelo Excel
+                  {t('baixarModelo')}
                 </button>
 
                 <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
@@ -402,7 +404,7 @@ export default function StandsManagementPage() {
                   />
                   {importFile && (
                     <p className="text-sm text-green-600 mt-2">
-                      ✅ Arquivo selecionado: {importFile.name}
+                      {t('arquivoSelecionado')} {importFile.name}
                     </p>
                   )}
                 </div>
@@ -416,14 +418,14 @@ export default function StandsManagementPage() {
                     className="flex-1 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300"
                     disabled={importing}
                   >
-                    Cancelar
+                    {t('cancelar')}
                   </button>
                   <button
                     onClick={handleImportExcel}
                     disabled={!importFile || importing}
                     className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {importing ? 'Importando...' : 'Importar'}
+                    {importing ? t('importando') : t('importar')}
                   </button>
                 </div>
               </div>
@@ -435,13 +437,13 @@ export default function StandsManagementPage() {
         {showForm && (
           <div ref={formRef} className="bg-white rounded-lg shadow p-6 mb-6">
             <h2 className="text-xl font-bold mb-4">
-              {editingStand ? 'Editar Stand' : 'Novo Stand'}
+              {editingStand ? t('editarStand') : t('novo')}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Nome do Stand *
+                    {t('form.nome')}
                   </label>
                   <input
                     type="text"
@@ -449,13 +451,13 @@ export default function StandsManagementPage() {
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="Ex: Samsung, Apple, Stand 1"
+                    placeholder={t('form.nomeExemplo')}
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Código do Stand *
+                    {t('form.codigo')}
                   </label>
                   <input
                     type="text"
@@ -463,14 +465,14 @@ export default function StandsManagementPage() {
                     value={formData.code}
                     onChange={(e) => setFormData({...formData, code: e.target.value.toUpperCase()})}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="Ex: SAMSUNG, STAND001"
+                    placeholder={t('form.codigoExemplo')}
                     disabled={!!editingStand}
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Limite de Registros *
+                    {t('form.limite')}
                   </label>
                   <input
                     type="number"
@@ -484,7 +486,7 @@ export default function StandsManagementPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Código do Evento
+                    {t('form.codigoEvento')}
                   </label>
                   <input
                     type="text"
@@ -496,7 +498,7 @@ export default function StandsManagementPage() {
 
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Descrição
+                    {t('form.descricao')}
                   </label>
                   <textarea
                     value={formData.description}
@@ -508,7 +510,7 @@ export default function StandsManagementPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Nome do Responsável
+                    {t('form.respNome')}
                   </label>
                   <input
                     type="text"
@@ -520,7 +522,7 @@ export default function StandsManagementPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Email do Responsável
+                    {t('form.respEmail')}
                   </label>
                   <input
                     type="email"
@@ -532,7 +534,7 @@ export default function StandsManagementPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Telefone do Responsável
+                    {t('form.respTelefone')}
                   </label>
                   <input
                     type="tel"
@@ -544,14 +546,14 @@ export default function StandsManagementPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Localização
+                    {t('form.localizacao')}
                   </label>
                   <input
                     type="text"
                     value={formData.location}
                     onChange={(e) => setFormData({...formData, location: e.target.value})}
                     className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-                    placeholder="Ex: Pavilhão A - Setor 3"
+                    placeholder={t('form.localExemplo')}
                   />
                 </div>
 
@@ -564,7 +566,7 @@ export default function StandsManagementPage() {
                     className="h-4 w-4 text-blue-600"
                   />
                   <label htmlFor="isActive" className="ml-2 text-sm text-gray-700">
-                    Stand Ativo
+                    {t('form.ativo')}
                   </label>
                 </div>
               </div>
@@ -573,18 +575,18 @@ export default function StandsManagementPage() {
               {editingStand && editingStand.participants && editingStand.participants.length > 0 && (
                 <div className="mt-6 border-t pt-6">
                   <h3 className="text-lg font-bold mb-4">
-                    Participantes Vinculados ({editingStand.participants.length})
+                    {t('vinculados')}{editingStand.participants.length})
                   </h3>
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Nome</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">CPF</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Email</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Telefone</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
-                          <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">Ações</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.nome')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.cpf')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.email')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.telefone')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.status')}</th>
+                          <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">{t('col.acoes')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -600,9 +602,9 @@ export default function StandsManagementPage() {
                                 participant.approvalStatus === 'rejected' ? 'bg-red-100 text-red-800' :
                                 'bg-yellow-100 text-yellow-800'
                               }`}>
-                                {participant.approvalStatus === 'approved' ? 'Aprovado' :
-                                 participant.approvalStatus === 'rejected' ? 'Rejeitado' :
-                                 'Pendente'}
+                                {participant.approvalStatus === 'approved' ? t('aprov.aprovado') :
+                                 participant.approvalStatus === 'rejected' ? t('aprov.rejeitado') :
+                                 t('aprov.pendente')}
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -610,13 +612,13 @@ export default function StandsManagementPage() {
                                 onClick={() => handleEditParticipant(participant.id)}
                                 className="text-blue-600 hover:text-blue-800 text-sm font-medium mr-3"
                               >
-                                Editar
+                                {t('editar')}
                               </button>
                               <button
                                 onClick={() => handleRemoveParticipant(participant.id)}
                                 className="text-red-600 hover:text-red-800 text-sm font-medium"
                               >
-                                Remover
+                                {t('remover')}
                               </button>
                             </td>
                           </tr>
@@ -632,7 +634,7 @@ export default function StandsManagementPage() {
                   type="submit"
                   className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
                 >
-                  {editingStand ? 'Atualizar' : 'Criar'} Stand
+                  {editingStand ? t('atualizar') : t('criar')} {t('stand')}
                 </button>
                 <button
                   type="button"
@@ -643,7 +645,7 @@ export default function StandsManagementPage() {
                   }}
                   className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium"
                 >
-                  Cancelar
+                  {t('cancelar')}
                 </button>
               </div>
             </form>
@@ -653,30 +655,30 @@ export default function StandsManagementPage() {
         {/* Stands List */}
         <div className="bg-white rounded-lg shadow overflow-hidden">
           <div className="p-6">
-            <h2 className="text-xl font-bold mb-4">Lista de Stands</h2>
+            <h2 className="text-xl font-bold mb-4">{t('lista')}</h2>
 
             {loading && stands.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-gray-500">Carregando...</p>
+                <p className="text-gray-500">{t('carregando')}</p>
               </div>
             ) : stands.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-gray-500">Nenhum stand cadastrado</p>
+                <p className="text-gray-500">{t('nenhumStand')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Nome</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Código</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Uso</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Progresso</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Ocupação</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Responsável</th>
-                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Link de Acesso</th>
-                      <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">Ações</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.nome')}</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.codigo')}</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.uso')}</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.progresso')}</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.ocupacao')}</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.status')}</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.responsavel')}</th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.link')}</th>
+                      <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">{t('col.acoes')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -713,7 +715,7 @@ export default function StandsManagementPage() {
                         </td>
                         <td className="px-4 py-3">
                           {(() => {
-                            const occ = getOccupancyStatus(stand);
+                            const occ = getOccupancyStatus(stand, t);
                             return (
                               <span className={`px-2 py-1 rounded-full text-xs font-medium ${occ.bg} ${occ.color}`}>
                                 {occ.label}
@@ -725,7 +727,7 @@ export default function StandsManagementPage() {
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                             stand.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
                           }`}>
-                            {stand.isActive ? 'Ativo' : 'Inativo'}
+                            {stand.isActive ? t('ativo') : t('inativo')}
                           </span>
                         </td>
                         <td className="px-4 py-3">
@@ -748,13 +750,13 @@ export default function StandsManagementPage() {
                             onClick={() => handleEdit(stand)}
                             className="text-blue-600 hover:text-blue-800 text-sm font-medium mr-3"
                           >
-                            Editar
+                            {t('editar')}
                           </button>
                           <button
                             onClick={() => handleDelete(stand.id)}
                             className="text-red-600 hover:text-red-800 text-sm font-medium"
                           >
-                            Deletar
+                            {t('deletar')}
                           </button>
                         </td>
                       </tr>

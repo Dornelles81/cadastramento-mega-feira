@@ -7,6 +7,9 @@ import * as XLSX from 'xlsx';
 import StandLinksCell from '../../../../../components/admin/StandLinksCell';
 import { registrationDeadlineLabel } from '../../../../../lib/event/registration-deadline';
 import { textoRemocao } from '../../../../../lib/participants/removal-label';
+import { useLocale, useTranslations } from 'next-intl';
+import { colunasDoModelo, lerColuna } from '../../../../../lib/stands/planilha-modelo';
+import { useFormatadorData } from '../../../../../lib/i18n/datas-client';
 
 interface Participant {
   id: string;
@@ -95,23 +98,26 @@ interface Event {
 
 type OccupancyFilter = 'all' | 'empty' | 'partial' | 'full';
 
-function getOccupancyStatus(stand: Stand): { label: string; color: string; bg: string } {
+function getOccupancyStatus(stand: Stand, t: (chave: string) => string): { label: string; color: string; bg: string } {
   const count = stand.currentCount ?? 0;
   const pct = stand.usagePercentage ?? 0;
-  if (count === 0) return { label: 'Sem cadastro', color: 'text-gray-700', bg: 'bg-gray-100' };
-  if (pct >= 100) return { label: 'Completo', color: 'text-red-700', bg: 'bg-red-100' };
-  if (pct >= 50) return { label: 'Em andamento', color: 'text-blue-700', bg: 'bg-blue-100' };
-  return { label: 'Iniciado', color: 'text-yellow-700', bg: 'bg-yellow-100' };
+  if (count === 0) return { label: t('occ.semCadastro'), color: 'text-gray-700', bg: 'bg-gray-100' };
+  if (pct >= 100) return { label: t('occ.completo'), color: 'text-red-700', bg: 'bg-red-100' };
+  if (pct >= 50) return { label: t('occ.andamento'), color: 'text-blue-700', bg: 'bg-blue-100' };
+  return { label: t('occ.iniciado'), color: 'text-yellow-700', bg: 'bg-yellow-100' };
 }
 
-function getApprovalLabel(status?: string) {
-  if (status === 'approved') return { label: 'Aprovado', cls: 'bg-green-100 text-green-800' };
-  if (status === 'rejected') return { label: 'Rejeitado', cls: 'bg-red-100 text-red-800' };
-  return { label: 'Pendente', cls: 'bg-yellow-100 text-yellow-800' };
+function getApprovalLabel(status: string | undefined, t: (chave: string) => string) {
+  if (status === 'approved') return { label: t('aprov.aprovado'), cls: 'bg-green-100 text-green-800' };
+  if (status === 'rejected') return { label: t('aprov.rejeitado'), cls: 'bg-red-100 text-red-800' };
+  return { label: t('aprov.pendente'), cls: 'bg-yellow-100 text-yellow-800' };
 }
 
 
 export default function EventStandsPage({ params }: { params: Promise<{ slug: string }> }) {
+  const t = useTranslations('AdminStands');
+  const locale = useLocale();
+  const fmt = useFormatadorData();
   const resolvedParams = use(params);
   const slug = resolvedParams.slug;
   const router = useRouter();
@@ -170,15 +176,15 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       } else {
         const errorData = await response.json().catch(() => ({}));
         if (errorData.error === 'Event not found') {
-          alert('Evento não encontrado');
+          alert(t('eventoNaoEncontrado'));
           router.push('/admin/dashboard');
         } else {
-          alert('Erro ao carregar stands');
+          alert(t('erroCarregar'));
         }
       }
     } catch (error) {
       console.error('Error loading stands:', error);
-      alert('Erro ao carregar stands');
+      alert(t('erroCarregar'));
     } finally {
       setLoading(false);
     }
@@ -231,11 +237,11 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         const data = await response.json();
         setReportStands(data.stands || []);
       } else {
-        alert('Erro ao carregar relatório');
+        alert(t('erroRelatorio'));
       }
     } catch (error) {
       console.error('Error loading report:', error);
-      alert('Erro ao carregar relatório');
+      alert(t('erroRelatorio'));
     } finally {
       setReportLoading(false);
     }
@@ -271,7 +277,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
 
   const exportOccupancyReport = () => {
     if (reportStands.length === 0) {
-      alert('Nenhum dado para exportar. Carregue o relatório primeiro.');
+      alert(t('nadaExportar'));
       return;
     }
 
@@ -279,20 +285,20 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
 
     // Aba 1: Resumo de stands
     const summaryData = reportStands.map(stand => {
-      const occ = getOccupancyStatus(stand);
+      const occ = getOccupancyStatus(stand, t);
       return {
-        'Stand': stand.name,
-        'Código': stand.code,
-        'Localização': stand.location || '',
-        'Responsável': stand.responsibleName || '',
-        'Email Responsável': stand.responsibleEmail || '',
-        'Telefone Responsável': stand.responsiblePhone || '',
-        'Limite': stand.maxRegistrations,
-        'Cadastrados': stand.currentCount ?? 0,
-        'Vagas Disponíveis': stand.availableSlots ?? 0,
-        'Ocupação (%)': Math.round(stand.usagePercentage ?? 0),
-        'Status': occ.label,
-        'Stand Ativo': stand.isActive ? 'Sim' : 'Não',
+        [t('plan.col.stand')]: stand.name,
+        [t('plan.col.codigo')]: stand.code,
+        [t('plan.col.localizacao')]: stand.location || '',
+        [t('plan.col.responsavel')]: stand.responsibleName || '',
+        [t('plan.col.respEmail')]: stand.responsibleEmail || '',
+        [t('plan.col.respTelefone')]: stand.responsiblePhone || '',
+        [t('plan.col.limite')]: stand.maxRegistrations,
+        [t('plan.col.cadastrados')]: stand.currentCount ?? 0,
+        [t('plan.col.vagas')]: stand.availableSlots ?? 0,
+        [t('plan.col.ocupacao')]: Math.round(stand.usagePercentage ?? 0),
+        [t('plan.col.status')]: occ.label,
+        [t('plan.col.standAtivo')]: stand.isActive ? t('sim') : t('nao'),
       };
     });
 
@@ -301,7 +307,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       { wch: 25 }, { wch: 15 }, { wch: 20 }, { wch: 25 }, { wch: 30 },
       { wch: 20 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 12 }
     ];
-    XLSX.utils.book_append_sheet(wb, wsSummary, 'Ocupação dos Stands');
+    XLSX.utils.book_append_sheet(wb, wsSummary, t('plan.abaOcupacao'));
 
     // Aba 2: Participantes por stand
     const participantRows: any[] = [];
@@ -309,29 +315,29 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       const participants = stand.participants || [];
       if (participants.length === 0) {
         participantRows.push({
-          'Stand': stand.name,
-          'Código Stand': stand.code,
-          'Responsável Stand': stand.responsibleName || '',
-          'Nome Participante': '-- SEM CADASTRO --',
-          'CPF': '',
-          'Email': '',
-          'Telefone': '',
-          'Status Aprovação': '',
-          'Data Cadastro': '',
+          [t('plan.col.stand')]: stand.name,
+          [t('plan.col.codigoStand')]: stand.code,
+          [t('plan.col.respStand')]: stand.responsibleName || '',
+          [t('plan.col.participante')]: t('plan.semCadastro'),
+          [t('plan.col.cpf')]: '',
+          [t('plan.col.email')]: '',
+          [t('plan.col.telefone')]: '',
+          [t('plan.col.aprovacao')]: '',
+          [t('plan.col.dataCadastro')]: '',
         });
       } else {
         participants.forEach(p => {
-          const approval = getApprovalLabel(p.approvalStatus);
+          const approval = getApprovalLabel(p.approvalStatus, t);
           participantRows.push({
-            'Stand': stand.name,
-            'Código Stand': stand.code,
-            'Responsável Stand': stand.responsibleName || '',
-            'Nome Participante': p.name,
-            'CPF': p.cpf,
-            'Email': p.email || '',
-            'Telefone': p.phone || '',
-            'Status Aprovação': approval.label,
-            'Data Cadastro': new Date(p.createdAt).toLocaleDateString('pt-BR'),
+            [t('plan.col.stand')]: stand.name,
+            [t('plan.col.codigoStand')]: stand.code,
+            [t('plan.col.respStand')]: stand.responsibleName || '',
+            [t('plan.col.participante')]: p.name,
+            [t('plan.col.cpf')]: p.cpf,
+            [t('plan.col.email')]: p.email || '',
+            [t('plan.col.telefone')]: p.phone || '',
+            [t('plan.col.aprovacao')]: approval.label,
+            [t('plan.col.dataCadastro')]: fmt.data(p.createdAt),
           });
         });
       }
@@ -342,20 +348,20 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       { wch: 25 }, { wch: 15 }, { wch: 25 }, { wch: 30 }, { wch: 15 },
       { wch: 30 }, { wch: 18 }, { wch: 14 }, { wch: 15 }
     ];
-    XLSX.utils.book_append_sheet(wb, wsParticipants, 'Participantes por Stand');
+    XLSX.utils.book_append_sheet(wb, wsParticipants, t('plan.abaParticipantes'));
 
     // Aba 3: Stands sem cadastro (para cobrança)
     const emptySummary = reportStands
       .filter(s => (s.currentCount ?? 0) === 0)
       .map(s => ({
-        'Stand': s.name,
-        'Código': s.code,
-        'Localização': s.location || '',
-        'Responsável': s.responsibleName || '',
-        'Email Responsável': s.responsibleEmail || '',
-        'Telefone Responsável': s.responsiblePhone || '',
-        'Limite de Vagas': s.maxRegistrations,
-        'Observação': 'Nenhum participante cadastrado',
+        [t('plan.col.stand')]: s.name,
+        [t('plan.col.codigo')]: s.code,
+        [t('plan.col.localizacao')]: s.location || '',
+        [t('plan.col.responsavel')]: s.responsibleName || '',
+        [t('plan.col.respEmail')]: s.responsibleEmail || '',
+        [t('plan.col.respTelefone')]: s.responsiblePhone || '',
+        [t('plan.col.limiteVagas')]: s.maxRegistrations,
+        [t('plan.col.observacao')]: t('plan.nenhum'),
       }));
 
     if (emptySummary.length > 0) {
@@ -363,11 +369,11 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       wsEmpty['!cols'] = [
         { wch: 25 }, { wch: 15 }, { wch: 20 }, { wch: 25 }, { wch: 30 }, { wch: 20 }, { wch: 15 }, { wch: 30 }
       ];
-      XLSX.utils.book_append_sheet(wb, wsEmpty, 'Stands Sem Cadastro');
+      XLSX.utils.book_append_sheet(wb, wsEmpty, t('plan.abaVazios'));
     }
 
     const date = new Date().toISOString().split('T')[0];
-    XLSX.writeFile(wb, `relatorio_ocupacao_${event?.slug || 'evento'}_${date}.xlsx`);
+    XLSX.writeFile(wb, t('plan.arquivoRelatorio', { evento: String(event?.slug || 'evento'), data: String(date) }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -383,18 +389,18 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         body: JSON.stringify(formData)
       });
       if (response.ok) {
-        alert(editingStand ? 'Stand atualizado!' : 'Stand criado!');
+        alert(editingStand ? t('atualizado') : t('criado'));
         setShowForm(false);
         setEditingStand(null);
         resetForm();
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.error || 'Erro ao salvar stand');
+        alert(error.error || t('erroSalvar'));
       }
     } catch (error) {
       console.error('Error saving stand:', error);
-      alert('Erro ao salvar stand');
+      alert(t('erroSalvar'));
     }
   };
 
@@ -420,11 +426,11 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         setShowForm(true);
         setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
       } else {
-        alert('Erro ao carregar detalhes do stand');
+        alert(t('erroDetalhes'));
       }
     } catch (error) {
       console.error('Error loading stand details:', error);
-      alert('Erro ao carregar detalhes do stand');
+      alert(t('erroDetalhes'));
     }
   };
 
@@ -441,31 +447,31 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         setEditingStand(detailedStand);
       } else {
         setShowRemoved(!mostrar);
-        alert('Erro ao recarregar a lista de participantes');
+        alert(t('erroLista'));
       }
     } catch (error) {
       console.error('Error reloading stand participants:', error);
       setShowRemoved(!mostrar);
-      alert('Erro ao recarregar a lista de participantes');
+      alert(t('erroLista'));
     }
   };
 
   const handleDelete = async (standId: string) => {
-    if (!confirm('Tem certeza que deseja deletar este stand?')) return;
+    if (!confirm(t('confirmaDeletar'))) return;
     try {
       const response = await fetch(`/api/admin/eventos/${slug}/stands?id=${standId}`, {
         method: 'DELETE',
       });
       if (response.ok) {
-        alert('Stand deletado!');
+        alert(t('deletado'));
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.message || error.error || 'Erro ao deletar stand');
+        alert(error.message || error.error || t('erroDeletar'));
       }
     } catch (error) {
       console.error('Error deleting stand:', error);
-      alert('Erro ao deletar stand');
+      alert(t('erroDeletar'));
     }
   };
 
@@ -484,17 +490,17 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
   // apagar sem saber. O texto abaixo diz tudo.
   const handleDeleteParticipant = async (participant: Participant) => {
     const aviso = [
-      `APAGAR PERMANENTEMENTE o cadastro de ${participant.name}?`,
+      t('apagar.1', { nome: String(participant.name) }),
       '',
-      'Isto apaga:',
-      '· o cadastro, a foto e os documentos',
-      '· o histórico de aprovações',
-      '· TODOS os registros de entrada e saída desta pessoa no evento',
+      t('apagar.2'),
+      t('apagar.3'),
+      t('apagar.4'),
+      t('apagar.5'),
       '',
-      'Não pode ser desfeito.',
+      t('apagar.6'),
       '',
-      'Se a intenção é só liberar a vaga do stand, o caminho é o painel do',
-      'responsável ("Retirar da equipe"), que preserva esse histórico.'
+      t('apagar.7'),
+      t('apagar.8')
     ].join('\n')
     if (!confirm(aviso)) return;
     try {
@@ -509,11 +515,11 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         loadStands();
       } else {
         const error = await response.json();
-        alert(error.message || error.error || 'Erro ao excluir participante');
+        alert(error.message || error.error || t('erroExcluir'));
       }
     } catch (error) {
       console.error('Error deleting participant:', error);
-      alert('Erro ao excluir participante');
+      alert(t('erroExcluir'));
     }
   };
 
@@ -532,28 +538,29 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
   };
 
   const downloadTemplate = () => {
+    const c = colunasDoModelo(locale);
     const templateData = [
       {
-        'Código*': 'STAND001',
-        'Nome*': 'Stand Exemplo',
-        'Limite de Registros*': 5,
-        'Descrição': 'Descrição do stand',
-        'Localização': 'Pavilhão A - Setor 1',
-        'Nome do Responsável': 'João Silva',
-        'Email do Responsável': 'joao@email.com',
-        'Telefone do Responsável': '(51) 99999-9999',
-        'Ativo (S/N)': 'S'
+        [c.codigo]: 'STAND001',
+        [c.nome]: t('plan.exNome1'),
+        [c.limite]: 5,
+        [c.descricao]: t('plan.exDescricao'),
+        [c.localizacao]: t('plan.exLocal1'),
+        [c.responsavel]: t('plan.exResp'),
+        [c.email]: t('plan.exEmail'),
+        [c.telefone]: t('plan.exTelefone'),
+        [c.ativo]: 'S'
       },
       {
-        'Código*': 'STAND002',
-        'Nome*': 'Outro Stand',
-        'Limite de Registros*': 3,
-        'Descrição': '',
-        'Localização': 'Pavilhão B',
-        'Nome do Responsável': '',
-        'Email do Responsável': '',
-        'Telefone do Responsável': '',
-        'Ativo (S/N)': 'S'
+        [c.codigo]: 'STAND002',
+        [c.nome]: t('plan.exNome2'),
+        [c.limite]: 3,
+        [c.descricao]: '',
+        [c.localizacao]: t('plan.exLocal2'),
+        [c.responsavel]: '',
+        [c.email]: '',
+        [c.telefone]: '',
+        [c.ativo]: 'S'
       }
     ];
     const ws = XLSX.utils.json_to_sheet(templateData);
@@ -564,20 +571,20 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Stands');
     const instructions = [
-      { 'Instruções de Preenchimento': '' },
-      { 'Instruções de Preenchimento': '1. Campos com * são obrigatórios' },
-      { 'Instruções de Preenchimento': '2. Código deve ser único e em MAIÚSCULAS (ex: STAND001)' },
-      { 'Instruções de Preenchimento': '3. Limite de Registros deve ser um número maior que 0' },
-      { 'Instruções de Preenchimento': '4. Ativo: use S para Sim ou N para Não' },
-      { 'Instruções de Preenchimento': '5. Não altere os cabeçalhos da primeira linha' },
-      { 'Instruções de Preenchimento': '6. Apague as linhas de exemplo antes de importar' },
-      { 'Instruções de Preenchimento': '' },
-      { 'Instruções de Preenchimento': `Evento: ${event?.name}` },
+      { [t('plan.instrucoes')]: '' },
+      { [t('plan.instrucoes')]: t('plan.i1') },
+      { [t('plan.instrucoes')]: t('plan.i2') },
+      { [t('plan.instrucoes')]: t('plan.i3') },
+      { [t('plan.instrucoes')]: t('plan.i4') },
+      { [t('plan.instrucoes')]: t('plan.i5') },
+      { [t('plan.instrucoes')]: t('plan.i6') },
+      { [t('plan.instrucoes')]: '' },
+      { [t('plan.instrucoes')]: t('plan.evento', { evento: String(event?.name) }) },
     ];
     const wsInstructions = XLSX.utils.json_to_sheet(instructions);
     wsInstructions['!cols'] = [{ wch: 60 }];
-    XLSX.utils.book_append_sheet(wb, wsInstructions, 'Instruções');
-    XLSX.writeFile(wb, `template_stands_${event?.slug || 'evento'}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, wsInstructions, t('plan.abaInstrucoes'));
+    XLSX.writeFile(wb, t('plan.arquivoModelo', { evento: String(event?.slug || 'evento') }));
   };
 
   // Parse + validação (as MESMAS regras de sempre), montando o preview por linha.
@@ -586,23 +593,23 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
     const existingCodes = new Set(stands.map(s => s.code?.toUpperCase().trim()));
     return jsonData.map((row: any, index: number) => {
       const rowNum = index + 2; // +1 cabeçalho, +1 base-1
-      const code = row['Código*']?.toString().toUpperCase().trim() || '';
-      const name = row['Nome*']?.toString().trim() || '';
-      const maxRegistrations = parseInt(row['Limite de Registros*']);
+      const code = lerColuna(row, 'codigo')?.toString().toUpperCase().trim() || '';
+      const name = lerColuna(row, 'nome')?.toString().trim() || '';
+      const maxRegistrations = parseInt(lerColuna(row, 'limite'));
       let error: string | undefined;
-      if (!code) error = 'Código é obrigatório';
-      else if (!name) error = 'Nome é obrigatório';
-      else if (!maxRegistrations || maxRegistrations < 1) error = 'Limite de Registros deve ser maior que 0';
+      if (!code) error = t('val.codigo');
+      else if (!name) error = t('val.nome');
+      else if (!maxRegistrations || maxRegistrations < 1) error = t('val.limite');
       const valid = !error;
       return {
         rowNum, code, name,
         maxRegistrations: Number.isNaN(maxRegistrations) ? null : maxRegistrations,
-        isActive: row['Ativo (S/N)']?.toString().toUpperCase() !== 'N',
-        responsibleName: row['Nome do Responsável']?.toString().trim() || '',
-        responsibleEmail: row['Email do Responsável']?.toString().trim() || '',
-        responsiblePhone: row['Telefone do Responsável']?.toString().trim() || '',
-        description: row['Descrição']?.toString().trim() || '',
-        location: row['Localização']?.toString().trim() || '',
+        isActive: lerColuna(row, 'ativo')?.toString().toUpperCase() !== 'N',
+        responsibleName: lerColuna(row, 'responsavel')?.toString().trim() || '',
+        responsibleEmail: lerColuna(row, 'email')?.toString().trim() || '',
+        responsiblePhone: lerColuna(row, 'telefone')?.toString().trim() || '',
+        description: lerColuna(row, 'descricao')?.toString().trim() || '',
+        location: lerColuna(row, 'localizacao')?.toString().trim() || '',
         valid, error,
         action: valid ? (existingCodes.has(code) ? 'update' : 'create') : null,
       };
@@ -620,13 +627,13 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       const worksheet = workbook.Sheets[sheetName];
       const jsonData = XLSX.utils.sheet_to_json(worksheet);
       if (jsonData.length === 0) {
-        alert('Arquivo vazio ou formato inválido');
+        alert(t('arquivoVazio'));
         return;
       }
       setImportPreview({ fileName: file.name, rows: buildImportRows(jsonData) });
     } catch (error) {
       console.error('Error importing:', error);
-      alert('Erro ao processar arquivo Excel');
+      alert(t('erroArquivo'));
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -640,7 +647,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       responsibleName: r.responsibleName, responsibleEmail: r.responsibleEmail,
       responsiblePhone: r.responsiblePhone, isActive: r.isActive,
     }));
-    if (standsToImport.length === 0) { alert('Nenhum stand válido para importar'); return; }
+    if (standsToImport.length === 0) { alert(t('nenhumValido')); return; }
     setImporting(true);
     try {
       const response = await fetch(`/api/admin/eventos/${slug}/stands/import`, {
@@ -651,36 +658,36 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
       if (response.ok) {
         const result = await response.json();
         setImportPreview(null);
-        alert(`✅ Importação concluída!\n\n${result.created} stands criados\n${result.updated} stands atualizados`);
+        alert(t('importOk', { criados: String(result.created), atualizados: String(result.updated) }));
         loadStands();
       } else {
         const error = await response.json();
-        alert(`Erro na importação: ${error.error}`);
+        alert(t('erroImportacao', { erro: String(error.error) }));
       }
     } catch (error) {
       console.error('Error importing:', error);
-      alert('Erro ao processar importação');
+      alert(t('erroProcessar'));
     } finally {
       setImporting(false);
     }
   };
 
   const exportStands = () => {
-    if (stands.length === 0) { alert('Nenhum stand para exportar'); return; }
+    if (stands.length === 0) { alert(t('nenhumExportar')); return; }
     const exportData = stands.map(stand => ({
-      'Código': stand.code,
-      'Nome': stand.name,
-      'Limite de Registros': stand.maxRegistrations,
-      'Registros Atuais': stand.currentCount || 0,
-      'Vagas Disponíveis': stand.availableSlots || 0,
-      'Uso (%)': Math.round(stand.usagePercentage || 0),
-      'Descrição': stand.description || '',
-      'Localização': stand.location || '',
-      'Nome do Responsável': stand.responsibleName || '',
-      'Email do Responsável': stand.responsibleEmail || '',
-      'Telefone do Responsável': stand.responsiblePhone || '',
-      'Ativo': stand.isActive ? 'Sim' : 'Não',
-      'Criado em': new Date(stand.createdAt).toLocaleDateString('pt-BR')
+      [t('plan.col.codigo')]: stand.code,
+      [t('plan.col.nome')]: stand.name,
+      [t('plan.col.limiteRegistros')]: stand.maxRegistrations,
+      [t('plan.col.registrosAtuais')]: stand.currentCount || 0,
+      [t('plan.col.vagas')]: stand.availableSlots || 0,
+      [t('plan.col.uso')]: Math.round(stand.usagePercentage || 0),
+      [t('plan.col.descricao')]: stand.description || '',
+      [t('plan.col.localizacao')]: stand.location || '',
+      [t('plan.col.nomeResp')]: stand.responsibleName || '',
+      [t('plan.col.emailResp')]: stand.responsibleEmail || '',
+      [t('plan.col.telefoneResp')]: stand.responsiblePhone || '',
+      [t('plan.col.ativo')]: stand.isActive ? t('sim') : t('nao'),
+      [t('plan.col.criadoEm')]: fmt.data(stand.createdAt)
     }));
     const ws = XLSX.utils.json_to_sheet(exportData);
     ws['!cols'] = [
@@ -696,7 +703,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
   if (!event) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">Carregando evento...</p>
+        <p className="text-gray-500">{t('carregandoEvento')}</p>
       </div>
     );
   }
@@ -716,19 +723,19 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
           <div className="flex justify-between items-center mb-4">
             <div>
               <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-                <Link href="/admin/dashboard" className="hover:text-blue-600">Dashboard</Link>
+                <Link href="/admin/dashboard" className="hover:text-blue-600">{t('dashboard')}</Link>
                 <span>/</span>
                 <Link href={`/admin/eventos/${slug}`} className="hover:text-blue-600">{event.name}</Link>
                 <span>/</span>
-                <span className="text-gray-900">Stands</span>
+                <span className="text-gray-900">{t('stands')}</span>
               </div>
-              <h1 className="text-3xl font-bold text-gray-900">Stands - {event.name}</h1>
+              <h1 className="text-3xl font-bold text-gray-900">{t('tituloEvento')} {event.name}</h1>
               <p className="text-gray-600 mt-1">
-                {reportMode ? 'Relatório de ocupação por stand' : 'Configure limites de registros por stand para este evento'}
+                {reportMode ? t('relatorioTexto') : t('configureTexto')}
               </p>
             </div>
             <Link href={`/admin/eventos/${slug}`} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
-              Voltar
+              {t('voltar')}
             </Link>
           </div>
 
@@ -736,23 +743,23 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
           {stats && (
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">
               <div className="bg-blue-50 p-4 rounded-lg">
-                <p className="text-sm text-blue-600 font-medium">Total de Stands</p>
+                <p className="text-sm text-blue-600 font-medium">{t('cards.total')}</p>
                 <p className="text-3xl font-bold text-blue-900">{stats.total}</p>
               </div>
               <div className="bg-green-50 p-4 rounded-lg">
-                <p className="text-sm text-green-600 font-medium">Stands Ativos</p>
+                <p className="text-sm text-green-600 font-medium">{t('cards.ativos')}</p>
                 <p className="text-3xl font-bold text-green-900">{stats.active}</p>
               </div>
               <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                <p className="text-sm text-gray-600 font-medium">Sem Cadastro</p>
+                <p className="text-sm text-gray-600 font-medium">{t('cards.semCadastro')}</p>
                 <p className="text-3xl font-bold text-gray-700">{stats.withoutRegistrations ?? 0}</p>
               </div>
               <div className="bg-red-50 p-4 rounded-lg">
-                <p className="text-sm text-red-600 font-medium">Stands Cheios</p>
+                <p className="text-sm text-red-600 font-medium">{t('cards.cheios')}</p>
                 <p className="text-3xl font-bold text-red-900">{stats.full}</p>
               </div>
               <div className="bg-purple-50 p-4 rounded-lg">
-                <p className="text-sm text-purple-600 font-medium">Total Cadastros</p>
+                <p className="text-sm text-purple-600 font-medium">{t('cards.cadastros')}</p>
                 <p className="text-3xl font-bold text-purple-900">
                   {stands.reduce((sum, s) => sum + (s.currentCount || 0), 0)}
                 </p>
@@ -769,13 +776,13 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                 onClick={() => { resetForm(); setEditingStand(null); setShowForm(!showForm); }}
                 className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
               >
-                {showForm ? 'Cancelar' : '+ Novo Stand'}
+                {showForm ? t('cancelar') : t('novoMais')}
               </button>
               <button onClick={downloadTemplate} className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium">
-                📥 Baixar Template Excel
+                {t('baixarTemplate')}
               </button>
               <label className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium cursor-pointer">
-                📤 Importar Excel
+                {t('importarExcel')}
                 <input ref={fileInputRef} type="file" accept=".xlsx,.xls" onChange={handleImport} className="hidden" />
               </label>
 
@@ -788,29 +795,29 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                   <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
                     <div className="bg-white rounded-lg shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col">
                       <div className="px-6 py-4 border-b">
-                        <h2 className="text-lg font-bold text-gray-900">Pré-visualização da importação</h2>
+                        <h2 className="text-lg font-bold text-gray-900">{t('previa.titulo')}</h2>
                         <p className="text-sm text-gray-600 mt-1">
-                          Arquivo: <strong>{importPreview.fileName}</strong> · Nada foi gravado ainda — confira antes de confirmar.
+                          {t('previa.arquivo')} <strong>{importPreview.fileName}</strong> {t('previa.nada')}
                         </p>
                         <div className="flex flex-wrap gap-3 mt-2 text-sm">
-                          <span className="text-green-700">✓ Válidas: <strong>{validRows.length}</strong></span>
-                          <span className="text-blue-700">🆕 Novos (CREATE): <strong>{creates}</strong></span>
-                          <span className="text-amber-700">♻️ Sobrescritas (UPDATE): <strong>{updates}</strong></span>
-                          {invalid > 0 && <span className="text-red-700">✗ Com erro: <strong>{invalid}</strong></span>}
+                          <span className="text-green-700">{t('previa.validas')} <strong>{validRows.length}</strong></span>
+                          <span className="text-blue-700">{t('previa.novos')} <strong>{creates}</strong></span>
+                          <span className="text-amber-700">{t('previa.sobrescritas')} <strong>{updates}</strong></span>
+                          {invalid > 0 && <span className="text-red-700">{t('previa.comErro')} <strong>{invalid}</strong></span>}
                         </div>
                       </div>
                       <div className="overflow-auto p-4 flex-1">
                         <table className="w-full text-sm border-collapse">
                           <thead>
                             <tr className="text-left text-gray-600 border-b">
-                              <th className="py-2 px-2">Linha</th>
-                              <th className="py-2 px-2">Ação</th>
-                              <th className="py-2 px-2">Código</th>
-                              <th className="py-2 px-2">Nome</th>
-                              <th className="py-2 px-2">Limite</th>
-                              <th className="py-2 px-2">Ativo</th>
-                              <th className="py-2 px-2">Email do Responsável</th>
-                              <th className="py-2 px-2">Status</th>
+                              <th className="py-2 px-2">{t('previa.linha')}</th>
+                              <th className="py-2 px-2">{t('previa.acao')}</th>
+                              <th className="py-2 px-2">{t('col.codigo')}</th>
+                              <th className="py-2 px-2">{t('col.nome')}</th>
+                              <th className="py-2 px-2">{t('col.limite')}</th>
+                              <th className="py-2 px-2">{t('ativo')}</th>
+                              <th className="py-2 px-2">{t('form.respEmail')}</th>
+                              <th className="py-2 px-2">{t('col.status')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -818,22 +825,22 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                               <tr key={r.rowNum} className={`border-b ${r.valid ? '' : 'bg-red-50'}`}>
                                 <td className="py-2 px-2 text-gray-500">{r.rowNum}</td>
                                 <td className="py-2 px-2">
-                                  {r.action === 'create' && <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-xs font-medium">CREATE</span>}
-                                  {r.action === 'update' && <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">UPDATE ⚠</span>}
+                                  {r.action === 'create' && <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-xs font-medium">{t('previa.create')}</span>}
+                                  {r.action === 'update' && <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">{t('previa.update')}</span>}
                                   {!r.action && <span className="text-gray-400">—</span>}
                                 </td>
-                                <td className="py-2 px-2 font-mono">{r.code || <span className="text-red-500 italic">vazio</span>}</td>
-                                <td className="py-2 px-2">{r.name || <span className="text-red-500 italic">vazio</span>}</td>
+                                <td className="py-2 px-2 font-mono">{r.code || <span className="text-red-500 italic">{t('previa.vazio')}</span>}</td>
+                                <td className="py-2 px-2">{r.name || <span className="text-red-500 italic">{t('previa.vazio')}</span>}</td>
                                 <td className="py-2 px-2">{r.maxRegistrations ?? <span className="text-red-500 italic">—</span>}</td>
-                                <td className="py-2 px-2">{r.isActive ? 'Sim' : 'Não'}</td>
+                                <td className="py-2 px-2">{r.isActive ? t('sim') : t('nao')}</td>
                                 <td className="py-2 px-2">
                                   {r.responsibleEmail
                                     ? <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-medium border border-teal-200">{r.responsibleEmail}</span>
-                                    : <span className="text-gray-400 italic">sem email</span>}
+                                    : <span className="text-gray-400 italic">{t('previa.semEmail')}</span>}
                                 </td>
                                 <td className="py-2 px-2">
                                   {r.valid
-                                    ? <span className="text-green-600">✓ válida</span>
+                                    ? <span className="text-green-600">{t('previa.valida')}</span>
                                     : <span className="text-red-600">✗ {r.error}</span>}
                                 </td>
                               </tr>
@@ -843,16 +850,16 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                       </div>
                       <div className="px-6 py-4 border-t flex items-center justify-between gap-3 bg-gray-50">
                         <p className="text-xs text-gray-500 max-w-md">
-                          ⚠ UPDATE sobrescreve um stand existente com o mesmo código. Confira os e-mails (canal do link de gestão). Nenhum e-mail é enviado nesta etapa.
+                          {t('previa.aviso')}
                         </p>
                         <div className="flex gap-2 shrink-0">
                           <button onClick={() => setImportPreview(null)} disabled={importing}
                             className="px-5 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:opacity-50">
-                            Cancelar
+                            {t('cancelar')}
                           </button>
                           <button onClick={confirmImport} disabled={importing || validRows.length === 0}
                             className="px-5 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50">
-                            {importing ? 'Importando…' : `Confirmar importação (${validRows.length})`}
+                            {importing ? t('importandoReticencias') : t('previa.confirmar', { n: String(validRows.length) })}
                           </button>
                         </div>
                       </div>
@@ -862,7 +869,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
               })()}
               {stands.length > 0 && (
                 <button onClick={exportStands} className="px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium">
-                  📊 Exportar Stands
+                  {t('exportarStands')}
                 </button>
               )}
             </>
@@ -877,7 +884,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                   : 'bg-indigo-600 text-white hover:bg-indigo-700'
               }`}
             >
-              {reportMode ? '← Voltar para Gerenciar' : '📋 Relatório de Ocupação'}
+              {reportMode ? t('voltarGerenciar') : t('rel.botao')}
             </button>
           )}
 
@@ -886,7 +893,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
               onClick={exportOccupancyReport}
               className="px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium"
             >
-              📥 Exportar Relatório Excel
+              {t('rel.exportar')}
             </button>
           )}
         </div>
@@ -895,25 +902,25 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
         {reportMode && (
           <div className="bg-white rounded-lg shadow overflow-hidden">
             <div className="p-6">
-              <h2 className="text-xl font-bold mb-1">Relatório de Ocupação</h2>
+              <h2 className="text-xl font-bold mb-1">{t('rel.titulo')}</h2>
               <p className="text-sm text-gray-500 mb-4">
-                Clique em um stand para ver os participantes cadastrados. Use os filtros para localizar stands sem inscrição.
+                {t('rel.texto')}
               </p>
 
               {reportLoading ? (
                 <div className="text-center py-12">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-indigo-500 border-t-transparent mb-3"></div>
-                  <p className="text-gray-500">Carregando dados de ocupação...</p>
+                  <p className="text-gray-500">{t('rel.carregando')}</p>
                 </div>
               ) : (
                 <>
                   {/* Filter tabs */}
                   <div className="flex flex-wrap gap-2 mb-4">
                     {([
-                      { key: 'all', label: 'Todos', color: 'bg-gray-100 text-gray-700 hover:bg-gray-200' },
-                      { key: 'empty', label: 'Sem cadastro', color: 'bg-gray-100 text-gray-700 hover:bg-gray-200' },
-                      { key: 'partial', label: 'Incompletos', color: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
-                      { key: 'full', label: 'Completos', color: 'bg-red-50 text-red-700 hover:bg-red-100' },
+                      { key: 'all', label: t('rel.todos'), color: 'bg-gray-100 text-gray-700 hover:bg-gray-200' },
+                      { key: 'empty', label: t('occ.semCadastro'), color: 'bg-gray-100 text-gray-700 hover:bg-gray-200' },
+                      { key: 'partial', label: t('rel.incompletos'), color: 'bg-blue-50 text-blue-700 hover:bg-blue-100' },
+                      { key: 'full', label: t('rel.completos'), color: 'bg-red-50 text-red-700 hover:bg-red-100' },
                     ] as { key: OccupancyFilter; label: string; color: string }[]).map(f => (
                       <button
                         key={f.key}
@@ -933,23 +940,23 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                   </div>
 
                   {filteredReportStands.length === 0 ? (
-                    <div className="text-center py-8 text-gray-400">Nenhum stand corresponde ao filtro selecionado.</div>
+                    <div className="text-center py-8 text-gray-400">{t('rel.nenhum')}</div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
                         <thead className="bg-gray-50">
                           <tr>
                             <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 w-6"></th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Stand</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Ocupação</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Responsável</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Contato</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.stand')}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.ocupacao')}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.status')}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.responsavel')}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.contato')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
                           {filteredReportStands.map(stand => {
-                            const occ = getOccupancyStatus(stand);
+                            const occ = getOccupancyStatus(stand, t);
                             const isExpanded = expandedStandId === stand.id;
                             const participants = stand.participants || [];
                             return (
@@ -989,7 +996,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                     </span>
                                   </td>
                                   <td className="px-4 py-3 text-sm text-gray-700">
-                                    {stand.responsibleName || <span className="text-gray-400 italic">Não informado</span>}
+                                    {stand.responsibleName || <span className="text-gray-400 italic">{t('rel.naoInformado')}</span>}
                                   </td>
                                   <td className="px-4 py-3 text-sm">
                                     {stand.responsibleEmail && (
@@ -1014,30 +1021,30 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                     <td colSpan={6} className="px-8 pb-4 pt-0">
                                       {participants.length === 0 ? (
                                         <div className="py-4 text-center text-gray-500 bg-white rounded-lg border border-dashed border-gray-300 mt-2">
-                                          <p className="font-medium text-gray-600">Nenhum participante cadastrado neste stand</p>
-                                          <p className="text-sm text-gray-400 mt-1">Entre em contato com o responsável para solicitar as inscrições.</p>
+                                          <p className="font-medium text-gray-600">{t('rel.semParticipantes')}</p>
+                                          <p className="text-sm text-gray-400 mt-1">{t('rel.contate')}</p>
                                         </div>
                                       ) : (
                                         <div className="mt-2 bg-white rounded-lg border border-indigo-200 overflow-hidden">
                                           <div className="px-4 py-2 bg-indigo-100 flex items-center justify-between">
                                             <span className="text-sm font-medium text-indigo-800">
-                                              {participants.length} participante{participants.length !== 1 ? 's' : ''} cadastrado{participants.length !== 1 ? 's' : ''}
+                                              {t('rel.cadastrados', { n: participants.length, total: String(participants.length) })}
                                             </span>
                                           </div>
                                           <table className="w-full">
                                             <thead className="bg-gray-50">
                                               <tr>
-                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">Nome</th>
-                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">CPF</th>
-                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">Email</th>
-                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">Telefone</th>
-                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">Aprovação</th>
-                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">Cadastro</th>
+                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">{t('col.nome')}</th>
+                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">{t('col.cpf')}</th>
+                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">{t('col.email')}</th>
+                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">{t('col.telefone')}</th>
+                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">{t('col.aprovacao')}</th>
+                                                <th className="px-4 py-2 text-left text-xs font-medium text-gray-600">{t('col.cadastro')}</th>
                                               </tr>
                                             </thead>
                                             <tbody className="divide-y divide-gray-100">
                                               {participants.map(p => {
-                                                const appr = getApprovalLabel(p.approvalStatus);
+                                                const appr = getApprovalLabel(p.approvalStatus, t);
                                                 return (
                                                   <tr key={p.id} className="hover:bg-gray-50">
                                                     <td className="px-4 py-2 text-sm text-gray-900 font-medium">{p.name}</td>
@@ -1050,7 +1057,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                                       </span>
                                                     </td>
                                                     <td className="px-4 py-2 text-xs text-gray-400">
-                                                      {new Date(p.createdAt).toLocaleDateString('pt-BR')}
+                                                      {fmt.data(p.createdAt)}
                                                     </td>
                                                   </tr>
                                                 );
@@ -1081,56 +1088,56 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
             {/* Form */}
             {showForm && (
               <div ref={formRef} className="bg-white rounded-lg shadow p-6 mb-6">
-                <h2 className="text-xl font-bold mb-4">{editingStand ? 'Editar Stand' : 'Novo Stand'}</h2>
+                <h2 className="text-xl font-bold mb-4">{editingStand ? t('editarStand') : t('novo')}</h2>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Nome do Stand *</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.nome')}</label>
                       <input type="text" required value={formData.name}
                         onChange={(e) => setFormData({...formData, name: e.target.value})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
-                        placeholder="Ex: Samsung, Apple, Stand 1" />
+                        placeholder={t('form.nomeExemplo')} />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Código do Stand *</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.codigo')}</label>
                       <input type="text" required value={formData.code}
                         onChange={(e) => setFormData({...formData, code: e.target.value.toUpperCase()})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
-                        placeholder="Ex: SAMSUNG, STAND001" disabled={!!editingStand} />
+                        placeholder={t('form.codigoExemplo')} disabled={!!editingStand} />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Limite de Registros *</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.limite')}</label>
                       <input type="number" required min="1" value={formData.maxRegistrations}
                         onChange={(e) => setFormData({...formData, maxRegistrations: parseInt(e.target.value)})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Localização</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.localizacao')}</label>
                       <input type="text" value={formData.location}
                         onChange={(e) => setFormData({...formData, location: e.target.value})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
-                        placeholder="Ex: Pavilhão A - Setor 3" />
+                        placeholder={t('form.localExemplo')} />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.descricao')}</label>
                       <textarea value={formData.description}
                         onChange={(e) => setFormData({...formData, description: e.target.value})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900" rows={2} />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Nome do Responsável</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.respNome')}</label>
                       <input type="text" value={formData.responsibleName}
                         onChange={(e) => setFormData({...formData, responsibleName: e.target.value})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Email do Responsável</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.respEmail')}</label>
                       <input type="email" value={formData.responsibleEmail}
                         onChange={(e) => setFormData({...formData, responsibleEmail: e.target.value})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Telefone do Responsável</label>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('form.respTelefone')}</label>
                       <input type="tel" value={formData.responsiblePhone}
                         onChange={(e) => setFormData({...formData, responsiblePhone: e.target.value})}
                         className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 bg-white text-gray-900" />
@@ -1139,7 +1146,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                       <input type="checkbox" id="isActive" checked={formData.isActive}
                         onChange={(e) => setFormData({...formData, isActive: e.target.checked})}
                         className="h-4 w-4 text-blue-600" />
-                      <label htmlFor="isActive" className="ml-2 text-sm text-gray-700">Stand Ativo</label>
+                      <label htmlFor="isActive" className="ml-2 text-sm text-gray-700">{t('form.ativo')}</label>
                     </div>
                   </div>
 
@@ -1150,7 +1157,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                     return (
                     <div className="mt-6 border-t pt-6">
                       <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
-                        <h3 className="text-lg font-bold">Participantes Vinculados ({cadastrados.length})</h3>
+                        <h3 className="text-lg font-bold">{t('vinculados')}{cadastrados.length})</h3>
                         {/* O filtro sozinho esconde a CAUSA de um CPF bloqueado para
                             recadastro; o toggle devolve essa informação ao admin. */}
                         <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
@@ -1160,31 +1167,31 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                             onChange={(e) => toggleRemovidos(e.target.checked)}
                             className="h-4 w-4 text-blue-600"
                           />
-                          Mostrar excluídos pelo gestor
+                          {t('mostrarRemovidos')}
                         </label>
                       </div>
 
                       {lista.length === 0 ? (
                         <p className="text-sm text-gray-500">
                           {showRemoved
-                            ? 'Nenhum participante neste stand.'
-                            : 'Nenhum participante cadastrado. Se alguém já ocupou esta vaga, marque "Mostrar excluídos pelo gestor".'}
+                            ? t('semParticipantes')
+                            : t('semParticipantesDica')}
                         </p>
                       ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full">
                           <thead className="bg-gray-50">
                             <tr>
-                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Nome</th>
-                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">CPF</th>
-                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Email</th>
-                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
-                              <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">Ações</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.nome')}</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.cpf')}</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.email')}</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.status')}</th>
+                              <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">{t('col.acoes')}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-200">
                             {lista.map(participant => {
-                              const appr = getApprovalLabel(participant.approvalStatus);
+                              const appr = getApprovalLabel(participant.approvalStatus, t);
                               const removido = participant.status === 'removed';
                               return (
                                 <tr key={participant.id} className={removido ? 'bg-gray-50/70 text-gray-500' : 'hover:bg-gray-50'}>
@@ -1195,9 +1202,9 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                     {removido ? (
                                       <span
                                         className="px-2 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700"
-                                        title={textoRemocao(participant.removal)}
+                                        title={textoRemocao(participant.removal, { t, fmt })}
                                       >
-                                        {textoRemocao(participant.removal)}
+                                        {textoRemocao(participant.removal, { t, fmt })}
                                       </span>
                                     ) : (
                                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${appr.cls}`}>{appr.label}</span>
@@ -1209,10 +1216,10 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                       onClick={() => handleDeleteParticipant(participant)}
                                       className="text-red-600 hover:text-red-800 text-sm font-medium"
                                       title={removido
-                                        ? 'Apagar de vez o registro desta pessoa'
-                                        : 'Apaga cadastro, foto, documentos, aprovações e registros de entrada/saída'}
+                                        ? t('apagarRemovidoDica')
+                                        : t('apagarDica')}
                                     >
-                                      Apagar cadastro
+                                      {t('apagarCadastro')}
                                     </button>
                                   </td>
                                 </tr>
@@ -1224,8 +1231,8 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                       )}
 
                       <p className="text-xs text-gray-500 mt-2">
-                        Para excluir o stand, remova todos os participantes cadastrados acima. A exclusão apaga permanentemente o cadastro, a foto e os documentos de cada pessoa (LGPD).
-                        {removidos.length > 0 && ' Quem já foi excluído pelo gestor não impede a exclusão do stand, mas segue com o CPF bloqueado para recadastro até ser apagado aqui.'}
+                        {t('excluirStandAviso')}
+                        {removidos.length > 0 && t('excluirStandRemovidos')}
                       </p>
                     </div>
                     );
@@ -1233,12 +1240,12 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
 
                   <div className="flex gap-3 pt-4">
                     <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
-                      {editingStand ? 'Atualizar' : 'Criar'} Stand
+                      {editingStand ? t('atualizar') : t('criar')} {t('stand')}
                     </button>
                     <button type="button"
                       onClick={() => { setShowForm(false); setEditingStand(null); resetForm(); }}
                       className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium">
-                      Cancelar
+                      {t('cancelar')}
                     </button>
                   </div>
                 </form>
@@ -1248,7 +1255,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
             {/* Stands List */}
             <div className="bg-white rounded-lg shadow overflow-hidden">
               <div className="p-6">
-                <h2 className="text-xl font-bold mb-4">Lista de Stands</h2>
+                <h2 className="text-xl font-bold mb-4">{t('lista')}</h2>
 
                 {/* Filtros da tabela — client-side, combináveis (AND). Só visual: não afetam
                     export/stats/import, que seguem na lista completa `stands`. */}
@@ -1260,7 +1267,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Buscar por nome ou local..."
+                        placeholder={t('buscar')}
                         className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                       />
                     </div>
@@ -1269,7 +1276,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                       onChange={(e) => setPavilhaoFilter(e.target.value)}
                       className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
                     >
-                      <option value="">Local: todos</option>
+                      <option value="">{t('localTodos')}</option>
                       {pavilhoes.map(([pav, count]) => (
                         <option key={pav} value={pav}>{pav} ({count})</option>
                       ))}
@@ -1279,10 +1286,10 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                       onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
                       className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
                     >
-                      <option value="all">Status: todos</option>
-                      <option value="active">Ativo</option>
-                      <option value="full">Cheio</option>
-                      <option value="no-reg">Sem cadastro</option>
+                      <option value="all">{t('statusTodos')}</option>
+                      <option value="active">{t('ativo')}</option>
+                      <option value="full">{t('cheio')}</option>
+                      <option value="no-reg">{t('occ.semCadastro')}</option>
                     </select>
                     {filtersActive && (
                       <button
@@ -1290,41 +1297,41 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                         onClick={clearFilters}
                         className="px-3 py-2 text-sm text-gray-600 hover:text-gray-900 underline"
                       >
-                        Limpar filtros
+                        {t('limparFiltros')}
                       </button>
                     )}
                     <span className="text-sm text-gray-500 ml-auto whitespace-nowrap">
-                      Mostrando <strong>{filteredStands.length}</strong> de {stands.length}
+                      {t('mostrando')} <strong>{filteredStands.length}</strong> {t('de')} {stands.length}
                     </span>
                   </div>
                 )}
 
                 {loading && stands.length === 0 ? (
-                  <div className="text-center py-8"><p className="text-gray-500">Carregando...</p></div>
+                  <div className="text-center py-8"><p className="text-gray-500">{t('carregando')}</p></div>
                 ) : stands.length === 0 ? (
                   <div className="text-center py-8">
-                    <p className="text-gray-500">Nenhum stand cadastrado para este evento</p>
-                    <p className="text-sm text-gray-400 mt-2">Clique em &quot;+ Novo Stand&quot; para criar o primeiro</p>
+                    <p className="text-gray-500">{t('nenhumNoEvento')}</p>
+                    <p className="text-sm text-gray-400 mt-2">{t('nenhumDica')}</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead className="bg-gray-50">
                         <tr>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Nome</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Código</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Uso</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Progresso</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Ocupação</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Responsável</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">Link de Acesso</th>
-                          <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">Ações</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.nome')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.codigo')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.uso')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.progresso')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.ocupacao')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.status')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.responsavel')}</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">{t('col.link')}</th>
+                          <th className="px-4 py-3 text-right text-sm font-medium text-gray-700">{t('col.acoes')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
                         {filteredStands.map(stand => {
-                          const occ = getOccupancyStatus(stand);
+                          const occ = getOccupancyStatus(stand, t);
                           return (
                             <tr key={stand.id} className="hover:bg-gray-50">
                               <td className="px-4 py-3">
@@ -1357,7 +1364,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                               </td>
                               <td className="px-4 py-3">
                                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${stand.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                                  {stand.isActive ? 'Ativo' : 'Inativo'}
+                                  {stand.isActive ? t('ativo') : t('inativo')}
                                 </span>
                               </td>
                               <td className="px-4 py-3">
@@ -1380,10 +1387,10 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                               </td>
                               <td className="px-4 py-3 text-right">
                                 <button onClick={() => handleEdit(stand)} className="text-blue-600 hover:text-blue-800 text-sm font-medium mr-3">
-                                  Editar
+                                  {t('editar')}
                                 </button>
                                 <button onClick={() => handleDelete(stand.id)} className="text-red-600 hover:text-red-800 text-sm font-medium">
-                                  Deletar
+                                  {t('deletar')}
                                 </button>
                               </td>
                             </tr>
@@ -1393,9 +1400,9 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                     </table>
                     {filteredStands.length === 0 && (
                       <div className="text-center py-10 text-gray-500 text-sm">
-                        Nenhum stand corresponde aos filtros.{' '}
+                        {t('nenhumFiltro')}{' '}
                         <button type="button" onClick={clearFilters} className="text-blue-600 hover:text-blue-800 underline">
-                          Limpar filtros
+                          {t('limparFiltros')}
                         </button>
                       </div>
                     )}

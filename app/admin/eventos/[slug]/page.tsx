@@ -13,6 +13,8 @@ import { generateCompactQRData } from '../../../../lib/qrcode/generator'
 import { EnvelopeIcon } from '@heroicons/react/24/outline'
 import { digitosDoTelefone } from '../../../../lib/participants/telefone'
 import { exibirTelefone, numeroWhatsAppEstrangeiro } from '../../../../lib/participants/telefone-internacional'
+import { useTranslations } from 'next-intl'
+import { useFormatadorData } from '../../../../lib/i18n/datas-client'
 
 /**
  * ÍCONES DESENHADOS, NÃO EMOJI.
@@ -149,6 +151,8 @@ interface Event {
 }
 
 export default function EventAdminPage() {
+  const t = useTranslations('AdminEvento')
+  const fmt = useFormatadorData()
   const params = useParams()
   const router = useRouter()
   const { data: session, status } = useSession()
@@ -481,7 +485,7 @@ export default function EventAdminPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4">⏳</div>
-          <p className="text-gray-600">Verificando autenticação...</p>
+          <p className="text-gray-600">{t('verificandoSessao')}</p>
         </div>
       </div>
     )
@@ -494,16 +498,16 @@ export default function EventAdminPage() {
         <div className="bg-white rounded-lg shadow-lg p-8 w-full max-w-md text-center">
           <div className="text-6xl mb-4">🚫</div>
           <h1 className="text-2xl font-bold text-gray-800 mb-2">
-            Acesso Negado
+            {t('negado.titulo')}
           </h1>
           <p className="text-gray-600 mb-6">
-            Você não tem permissão para acessar este evento.
+            {t('negado.texto')}
           </p>
           <button
             onClick={() => router.push('/admin/dashboard')}
             className="px-6 py-3 bg-mega-500 text-white rounded-lg font-semibold hover:bg-mega-600 transition-colors"
           >
-            Voltar ao Dashboard
+            {t('negado.voltar')}
           </button>
         </div>
       </div>
@@ -516,7 +520,7 @@ export default function EventAdminPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4">⏳</div>
-          <p className="text-gray-600">Verificando permissões...</p>
+          <p className="text-gray-600">{t('verificandoPermissoes')}</p>
         </div>
       </div>
     )
@@ -562,7 +566,7 @@ export default function EventAdminPage() {
     if (editLinkRef.current?.id === pid) return editLinkRef.current.url
     const res = await fetch(`/api/admin/participants/${pid}/edit-link`, { method: 'POST' })
     if (!res.ok) {
-      alert('Erro ao gerar o link de edição. Tente novamente.')
+      alert(t('erroLink'))
       throw new Error('edit-link failed')
     }
     const data = await res.json()
@@ -645,13 +649,13 @@ export default function EventAdminPage() {
             )
           )
           setEditingParticipant(null)
-          alert('Participante atualizado com sucesso! Log de audição registrado.')
+          alert(t('salvo'))
         } else {
-          alert('Erro ao atualizar participante')
+          alert(t('erroAtualizar'))
         }
       } catch (error) {
         console.error('Error saving participant:', error)
-        alert('Erro ao salvar alterações')
+        alert(t('erroSalvar'))
       }
     }
   }
@@ -669,12 +673,7 @@ export default function EventAdminPage() {
     // visual, não diálogo — seria atrito diário sem ganho.
     if (riscoDeFace(participant) === 'nao-validada') {
       const ok = window.confirm(
-        `ATENÇÃO — a foto de ${participant.name} NÃO passou pela validação de rosto.\n\n` +
-        'A captura foi feita com o detector fora do ar, então ninguém verificou se há ' +
-        'um rosto na imagem, nem se está enquadrado.\n\n' +
-        'Ao aprovar, esta foto vai para TODOS os terminais do evento e passa a valer ' +
-        'como credencial de acesso.\n\n' +
-        'Confira a foto antes de continuar. Deseja aprovar mesmo assim?'
+        t('confirmaSemValidacao', { nome: String(participant.name) })
       )
       if (!ok) return
     }
@@ -696,18 +695,18 @@ export default function EventAdminPage() {
             ? { ...p, approvalStatus: 'approved', approvedAt: new Date().toISOString(), approvedBy: 'admin' }
             : p)
         )
-        alert(`✅ ${participant.name} aprovado com sucesso!`)
+        alert(t('aprovadoOk', { nome: String(participant.name) }))
       } else {
-        alert(`Erro ao aprovar participante: ${data.error || data.details || response.status}`)
+        alert(t('erroAprovar', { erro: String(data.error || data.details || response.status) }))
       }
     } catch (error: any) {
       console.error('Error approving participant:', error)
-      alert(`Erro ao aprovar participante: ${error.message}`)
+      alert(t('erroAprovar', { erro: String(error.message) }))
     }
   }
 
   const handleReject = async (participant: Participant) => {
-    const reason = prompt(`Motivo da rejeição de ${participant.name}:`)
+    const reason = prompt(t('motivoRejeicao', { nome: String(participant.name) }))
     if (!reason) return
     
     try {
@@ -728,13 +727,13 @@ export default function EventAdminPage() {
             ? { ...p, approvalStatus: 'rejected', rejectionReason: reason } 
             : p)
         )
-        alert(`❌ ${participant.name} rejeitado!`)
+        alert(t('rejeitadoOk', { nome: String(participant.name) }))
       } else {
-        alert('Erro ao rejeitar participante')
+        alert(t('erroRejeitar'))
       }
     } catch (error) {
       console.error('Error rejecting participant:', error)
-      alert('Erro ao rejeitar participante')
+      alert(t('erroRejeitar'))
     }
   }
 
@@ -748,10 +747,7 @@ export default function EventAdminPage() {
    */
   const handleReativar = async (participant: Participant) => {
     const ok = window.confirm(
-      `Trazer ${participant.name} de volta para a equipe?\n\n` +
-      'Isso ocupa uma vaga do stand.\n\n' +
-      'A foto foi apagada na exclusão — a pessoa vai precisar tirar uma foto nova ' +
-      'antes de conseguir entrar no evento.'
+      t('confirmaTrazer', { nome: String(participant.name) })
     )
     if (!ok) return
     try {
@@ -760,7 +756,7 @@ export default function EventAdminPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        alert(data.message || data.error || 'Não foi possível reativar.')
+        alert(data.message || data.error || t('erroReativar'))
         return
       }
       // O link de edição vem quando falta foto: é o caminho para a pessoa
@@ -768,19 +764,19 @@ export default function EventAdminPage() {
       if (data.linkEdicao) {
         try { await navigator.clipboard.writeText(data.linkEdicao) } catch {}
         alert(
-          `${data.message}\n\nO link para ela tirar a foto foi copiado:\n${data.linkEdicao}`
+          t('reativadoLink', { mensagem: String(data.message), link: String(data.linkEdicao) })
         )
       } else {
-        alert(data.message ?? 'Reativado.')
+        alert(data.message ?? t('reativado'))
       }
       loadParticipants()
     } catch (e: any) {
-      alert(`Erro ao reativar: ${e.message}`)
+      alert(t('erroReativarMotivo', { erro: String(e.message) }))
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (confirm('Tem certeza que deseja excluir este registro? Esta ação será registrada nos logs.')) {
+    if (confirm(t('confirmaExcluir'))) {
       try {
         const response = await fetch(`/api/admin/participants/${id}`, {
           method: 'DELETE'
@@ -789,13 +785,13 @@ export default function EventAdminPage() {
         if (response.ok) {
           // Update local state
           setParticipants(prev => prev.filter(p => p.id !== id))
-          alert('Participante excluído com sucesso! Log de exclusão registrado.')
+          alert(t('excluido'))
         } else {
-          alert('Erro ao excluir participante')
+          alert(t('erroExcluir'))
         }
       } catch (error) {
         console.error('Error deleting participant:', error)
-        alert('Erro ao excluir participante')
+        alert(t('erroExcluir'))
       }
     }
   }
@@ -849,8 +845,7 @@ export default function EventAdminPage() {
         const detalhe = await res.text().catch(() => '')
         console.error('mark-credential-printed falhou', res.status, detalhe)
         alert(
-          `A etiqueta foi gerada, mas o registro de impressão NÃO foi salvo (HTTP ${res.status}).\n\n` +
-          'A lista continua mostrando "Imprimir etiqueta" para essas pessoas.'
+          t('impressaoNaoSalva', { codigo: String(res.status) })
         )
         return
       }
@@ -860,7 +855,7 @@ export default function EventAdminPage() {
       )
     } catch (e) {
       console.error('Failed to mark credentials as printed', e)
-      alert('A etiqueta foi gerada, mas o registro de impressão NÃO foi salvo (falha de rede).')
+      alert(t('impressaoNaoSalvaRede'))
     }
   }
 
@@ -868,7 +863,7 @@ export default function EventAdminPage() {
   const handlePrintCredential = async (participant: Participant) => {
     const standCode = participant.customData?.standCode || participant.customData?.estande || 'N/A'
     const standName = (participant as any).standName || standCode
-    const eventName = event?.name || 'Evento'
+    const eventName = event?.name || t('evento')
 
     // Generate QR Code
     let qrCodeDataUrl = ''
@@ -881,7 +876,7 @@ export default function EventAdminPage() {
     // Create print window with credential
     const printWindow = window.open('', '_blank', 'width=500,height=300')
     if (!printWindow) {
-      alert('Por favor, permita popups para imprimir a credencial')
+      alert(t('popupUma'))
       return
     }
 
@@ -890,7 +885,7 @@ export default function EventAdminPage() {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Credencial - ${participant.name}</title>
+        <title>${t('credencial')} - ${participant.name}</title>
         <style>
           @page {
             size: 54mm 25mm;
@@ -1037,7 +1032,7 @@ export default function EventAdminPage() {
         targets.map(p => generateParticipantQRCode(p).catch(() => ''))
       )
 
-      const eventName = event?.name || 'Evento'
+      const eventName = event?.name || t('evento')
 
       const credentialBlocks = targets.map((participant, i) => {
         const standCode = participant.customData?.standCode || participant.customData?.estande || 'N/A'
@@ -1063,7 +1058,7 @@ export default function EventAdminPage() {
 
       const printWindow = window.open('', '_blank', 'width=600,height=800')
       if (!printWindow) {
-        alert('Por favor, permita popups para imprimir as credenciais')
+        alert(t('popupVarias'))
         return
       }
 
@@ -1071,7 +1066,7 @@ export default function EventAdminPage() {
         <!DOCTYPE html>
         <html>
         <head>
-          <title>Credenciais - ${eventName}</title>
+          <title>${t('credenciais')} - ${eventName}</title>
           <style>
             @page { size: 54mm 25mm; margin: 0; }
             * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1170,7 +1165,7 @@ export default function EventAdminPage() {
       const { jsPDF } = await import('jspdf')
       const QRCode = (await import('qrcode')).default
 
-      const evName = event?.name || 'Evento'
+      const evName = event?.name || t('evento')
       const evCode = event?.code || ''
 
       const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [100, 40] })
@@ -1231,7 +1226,7 @@ export default function EventAdminPage() {
       markAsPrinted(participantIds)
     } catch (err) {
       console.error('Erro ao gerar PDF:', err)
-      alert('Erro ao gerar PDF de etiquetas.')
+      alert(t('erroPdf'))
     } finally {
       setPrintingLabels(false)
     }
@@ -1247,16 +1242,16 @@ export default function EventAdminPage() {
               <MarcaMegacredenciamento className="text-base md:text-lg" darkMode={darkMode} />
               <div>
                 <h1 className={`text-xl md:text-2xl font-bold mb-1 ${darkMode ? 'text-white' : 'text-gray-800'}`}>
-                  📊 {event ? event.name : 'Painel Administrativo'}
+                  📊 {event ? event.name : t('painel')}
                 </h1>
                 <p className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                  Gerenciar participantes do evento
+                  {t('subtitulo')}
                 </p>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full lg:w-auto">
               <div className="text-left sm:text-right">
-                <div className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-500'}`}>Total de registros</div>
+                <div className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-500'}`}>{t('total')}</div>
                 <div className={`text-2xl font-bold ${darkMode ? 'text-green-400' : 'text-mega-600'}`}>{participants.length}</div>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -1267,45 +1262,45 @@ export default function EventAdminPage() {
                       ? 'bg-gray-700 text-gray-200 border-gray-600 hover:bg-gray-600'
                       : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
                   }`}
-                  title="Voltar ao Dashboard"
+                  title={t('voltarDica')}
                   aria-label="voltar-dashboard-participantes"
                 >
-                  ← <span className="hidden sm:inline ml-1">Voltar</span>
+                  ← <span className="hidden sm:inline ml-1">{t('voltar')}</span>
                 </button>
                 <a
                   href={`/api/export/participants?format=excel&eventId=${event?.id || ''}&event=${event?.code || ''}`}
                   className="inline-flex items-center px-3 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors shadow-sm"
-                  title="Exportar para Excel"
+                  title={t('excelDica')}
                 >
                   📊 <span className="hidden sm:inline ml-1">Excel</span>
                 </a>
                 <a
                   href={`/api/export/participants?format=pdf&eventId=${event?.id || ''}&event=${event?.code || ''}`}
                   className="inline-flex items-center px-3 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shadow-sm"
-                  title="Exportar para PDF"
+                  title={t('pdfDica')}
                 >
                   📄 <span className="hidden sm:inline ml-1">PDF</span>
                 </a>
                 <a
                   href={event?.id ? `/api/export/qrcodes?eventId=${event.id}&format=batch-json&includeImage=true` : '#'}
                   className="inline-flex items-center px-3 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
-                  title="Exportar QR Codes (JSON com imagens base64)"
+                  title={t('qrDica')}
                 >
-                  📱 <span className="hidden sm:inline ml-1">QR Codes</span>
+                  📱 <span className="hidden sm:inline ml-1">{t('qr')}</span>
                 </a>
                 <a
                   href={event?.id ? `/api/export/qrcodes?eventId=${event.id}&format=csv` : '#'}
                   className="inline-flex items-center px-3 py-2 text-sm bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors shadow-sm"
-                  title="Exportar QR Codes (CSV para integração)"
+                  title={t('qrCsvDica')}
                 >
                   📋 <span className="hidden sm:inline ml-1">QR CSV</span>
                 </a>
                 <a
                   href="/admin/logs"
                   className="inline-flex items-center px-3 py-2 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors shadow-sm"
-                  title="Ver logs de auditoria"
+                  title={t('logsDica')}
                 >
-                  📋 <span className="hidden sm:inline ml-1">Logs</span>
+                  📋 <span className="hidden sm:inline ml-1">{t('logs')}</span>
                 </a>
                 {/* Pedir foto nova aos responsáveis. A prévia (GET) vem antes do
                     envio (POST), sempre: mandar e-mail em nome da organização para
@@ -1318,9 +1313,9 @@ export default function EventAdminPage() {
                   <a
                     href={`/admin/eventos/${eventSlug}/balcao`}
                     className="inline-flex items-center px-3 py-2 text-sm bg-teal-700 text-white rounded-lg hover:bg-teal-800 transition-colors shadow-sm"
-                    title="Links do balcão de recoleta facial"
+                    title={t('balcaoDica')}
                   >
-                    Balcão
+                    {t('balcao')}
                   </a>
                 )}
                 <button
@@ -1330,9 +1325,9 @@ export default function EventAdminPage() {
                       ? 'bg-yellow-500 text-gray-900 hover:bg-yellow-400'
                       : 'bg-gray-700 text-white hover:bg-gray-600'
                   }`}
-                  title={darkMode ? 'Modo Claro' : 'Modo Escuro'}
+                  title={darkMode ? t('modoClaro') : t('modoEscuro')}
                 >
-                  {darkMode ? '☀️' : '🌙'} <span className="hidden sm:inline ml-1">{darkMode ? 'Claro' : 'Escuro'}</span>
+                  {darkMode ? '☀️' : '🌙'} <span className="hidden sm:inline ml-1">{darkMode ? t('claro') : t('escuro')}</span>
                 </button>
               </div>
             </div>
@@ -1344,7 +1339,7 @@ export default function EventAdminPage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
             <div className="flex-1">
               <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                🔍 Buscar por nome ou CPF
+                {t('buscar')}
               </label>
               <input
                 type="text"
@@ -1355,12 +1350,12 @@ export default function EventAdminPage() {
                     ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400'
                     : 'bg-white border-gray-300 text-gray-900'
                 }`}
-                placeholder="Digite o nome ou CPF..."
+                placeholder={t('buscarExemplo')}
               />
             </div>
             <div className="flex-1 sm:max-w-xs">
               <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                🏪 Filtrar por stand
+                {t('filtrarStand')}
               </label>
               <select
                 value={selectedStand}
@@ -1371,10 +1366,11 @@ export default function EventAdminPage() {
                     : 'bg-white border-gray-300 text-gray-900'
                 }`}
               >
-                <option value="all">Todos os stands ({participants.length})</option>
+                <option value="all">{t('todosStands')}{participants.length})</option>
                 {stands.map(stand => (
                   <option key={stand.code} value={stand.code}>
-                    {stand.name} ({stand.count})
+                    {/* 'Sem stand' é o valor do filtro: só a exibição é traduzida */}
+                    {stand.name === 'Sem stand' ? t('semStand') : stand.name} ({stand.count})
                   </option>
                 ))}
               </select>
@@ -1385,14 +1381,14 @@ export default function EventAdminPage() {
                 faceUnvalidatedOnly
                   ? 'bg-orange-100 text-orange-800 border border-orange-300'
                   : darkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-700'
-              }`} title="Mostrar só os cadastros com foto capturada sem validação automática">
+              }`} title={t('semValidacaoDica')}>
                 <input
                   type="checkbox"
                   checked={faceUnvalidatedOnly}
                   onChange={(e) => setFaceUnvalidatedOnly(e.target.checked)}
                   className="accent-orange-500"
                 />
-                ⚠ Só sem validação
+                {t('soSemValidacao')}
               </label>
             </div>
             {/* Excluídos pelo gestor do stand: fora da lista por padrão, mas
@@ -1402,14 +1398,14 @@ export default function EventAdminPage() {
                 showRemoved
                   ? 'bg-gray-200 text-gray-800 border border-gray-400'
                   : darkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-700'
-              }`} title="Mostrar também quem foi excluído pelo responsável do stand (sem foto e sem documentos)">
+              }`} title={t('removidosDica')}>
                 <input
                   type="checkbox"
                   checked={showRemoved}
                   onChange={(e) => setShowRemoved(e.target.checked)}
                   className="accent-gray-500"
                 />
-                🗑 Mostrar excluídos pelo gestor
+                {t('mostrarRemovidos')}
               </label>
             </div>
             <button
@@ -1424,9 +1420,9 @@ export default function EventAdminPage() {
                   ? 'bg-gray-700 text-gray-200 hover:bg-gray-600'
                   : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
-              title="Limpar filtros"
+              title={t('limparDica')}
             >
-              🧹 Limpar
+              {t('limpar')}
             </button>
           </div>
         </div>
@@ -1436,18 +1432,18 @@ export default function EventAdminPage() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-6 w-full sm:w-auto">
               <p className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                Mostrando <strong>{filteredParticipants.length}</strong> registros
-                {loading && <span className="ml-2 text-blue-500">🔄 Carregando...</span>}
+                {t('mostrando')} <strong>{filteredParticipants.length}</strong> {t('registros')}
+                {loading && <span className="ml-2 text-blue-500">{t('carregando')}</span>}
               </p>
               <div className="flex flex-wrap gap-3 text-xs sm:text-sm">
                 <span className="text-green-600 whitespace-nowrap">
-                  ✅ Aprovados: <strong>{filteredParticipants.filter(p => p.approvalStatus === 'approved').length}</strong>
+                  {t('aprovados')} <strong>{filteredParticipants.filter(p => p.approvalStatus === 'approved').length}</strong>
                 </span>
                 <span className="text-yellow-600 whitespace-nowrap">
-                  ⏳ Pendentes: <strong>{filteredParticipants.filter(p => !p.approvalStatus || p.approvalStatus === 'pending').length}</strong>
+                  {t('pendentes')} <strong>{filteredParticipants.filter(p => !p.approvalStatus || p.approvalStatus === 'pending').length}</strong>
                 </span>
                 <span className="text-red-600 whitespace-nowrap">
-                  ❌ Rejeitados: <strong>{filteredParticipants.filter(p => p.approvalStatus === 'rejected').length}</strong>
+                  {t('rejeitados')} <strong>{filteredParticipants.filter(p => p.approvalStatus === 'rejected').length}</strong>
                 </span>
               </div>
             </div>
@@ -1460,9 +1456,9 @@ export default function EventAdminPage() {
                   setSelectedParticipants(new Set(approvedIds))
                 }}
                 className="text-xs sm:text-sm bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 whitespace-nowrap"
-                title="Selecionar todos os aprovados visíveis"
+                title={t('selecionarDica')}
               >
-                ✅ Sel. Aprovados
+                {t('selecionar')}
               </button>
               {selectedParticipants.size > 0 && (
                 <>
@@ -1470,15 +1466,15 @@ export default function EventAdminPage() {
                     onClick={() => setSelectedParticipants(new Set())}
                     className="text-xs sm:text-sm bg-gray-400 text-white px-3 py-2 rounded hover:bg-gray-500 whitespace-nowrap"
                   >
-                    ✖ Limpar ({selectedParticipants.size})
+                    {t('limparSelecao')}{selectedParticipants.size})
                   </button>
                   <button
                     onClick={() => handlePrintLabelsPDF(Array.from(selectedParticipants))}
                     disabled={printingLabels}
                     className="text-xs sm:text-sm bg-purple-600 text-white px-3 py-2 rounded hover:bg-purple-700 whitespace-nowrap disabled:opacity-50"
-                    title="Imprimir etiquetas 100×40mm (Elgin L42 Pro)"
+                    title={t('etiquetasDica')}
                   >
-                    {printingLabels ? '⏳ Gerando PDF...' : `🏷️ Imprimir etiquetas (${selectedParticipants.size})`}
+                    {printingLabels ? t('gerandoPdf') : t('imprimirEtiquetas', { n: String(selectedParticipants.size) })}
                   </button>
                 </>
               )}
@@ -1487,19 +1483,19 @@ export default function EventAdminPage() {
                 className="text-xs sm:text-sm bg-mega-500 text-white px-3 py-2 rounded hover:bg-mega-600 whitespace-nowrap"
                 disabled={loading}
               >
-                🔄 Atualizar
+                {t('atualizar')}
               </button>
               <a
                 href={`/admin/eventos/${eventSlug}/stands`}
                 className="text-xs sm:text-sm bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 whitespace-nowrap inline-flex items-center"
               >
-                🏪 Gerenciar Stands
+                {t('gerenciarStands')}
               </a>
               <a
                 href={`/admin/eventos/${eventSlug}/terminais`}
                 className="text-xs sm:text-sm bg-slate-700 text-white px-3 py-2 rounded hover:bg-slate-800 whitespace-nowrap inline-flex items-center"
               >
-                📡 Saúde do Sync
+                {t('sync')}
               </a>
             </div>
           </div>
@@ -1532,18 +1528,18 @@ export default function EventAdminPage() {
                           setSelectedParticipants(new Set())
                         }
                       }}
-                      title="Selecionar todos"
+                      title={t('selecionarTodos')}
                     />
                   </th>
-                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Face</th>
-                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Nome</th>
-                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>CPF</th>
-                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden sm:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Status</th>
-                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden md:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Stand</th>
-                  <th className={`px-2 md:px-4 py-3 font-semibold text-xs md:text-sm text-center hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`} title="E-mail — clique no ícone para escrever"><EnvelopeIcon className="w-4 h-4 mx-auto" aria-label="E-mail" /></th>
-                  <th className={`px-2 md:px-4 py-3 font-semibold text-xs md:text-sm text-center hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`} title="Telefone — clique no ícone para abrir o WhatsApp"><IconeWhatsApp className="w-4 h-4 mx-auto" /></th>
-                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Status da face</th>
-                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Cadastrado em</th>
+                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('col.face')}</th>
+                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('col.nome')}</th>
+                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('col.cpf')}</th>
+                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden sm:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('col.status')}</th>
+                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden md:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('col.stand')}</th>
+                  <th className={`px-2 md:px-4 py-3 font-semibold text-xs md:text-sm text-center hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`} title={t('col.emailDica')}><EnvelopeIcon className="w-4 h-4 mx-auto" aria-label={t('col.email')} /></th>
+                  <th className={`px-2 md:px-4 py-3 font-semibold text-xs md:text-sm text-center hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`} title={t('col.telefoneDica')}><IconeWhatsApp className="w-4 h-4 mx-auto" /></th>
+                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('col.statusFace')}</th>
+                  <th className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>{t('col.cadastrado')}</th>
                   <th
                     /* ANCORADA a partir de sm:. No celular (<640px) ela NÃO gruda:
                        uma coluna fixa come 25-30% de uma tela de 360px, e é
@@ -1551,7 +1547,7 @@ export default function EventAdminPage() {
                        decidir. Lá a coluna já cabe, porque os botões viram emoji. */
                     className={`text-left px-2 md:px-4 py-3 font-semibold text-xs md:text-sm whitespace-nowrap sm:sticky sm:right-0 sm:z-20 sm:shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.25)] ${darkMode ? 'text-gray-300 bg-gray-700' : 'text-gray-700 bg-gray-50'}`}
                   >
-                    Ações
+                    {t('col.acoes')}
                   </th>
                 </tr>
               </thead>
@@ -1583,12 +1579,12 @@ export default function EventAdminPage() {
                             ref={refMiniatura(participant.id)}
                             onClick={() => setViewingImage(participant)}
                             className="relative group shrink-0 w-8 h-8 md:w-10 md:h-10 rounded-full overflow-hidden bg-gray-200 border-2 border-gray-200 hover:border-mega-500 transition-colors flex items-center justify-center"
-                            title={`Ver foto e detalhes de ${participant.name}`}
+                            title={t('verFotoDe', { nome: String(participant.name) })}
                           >
                             {miniaturas[participant.id] ? (
                               <img
                                 src={miniaturas[participant.id]}
-                                alt={`Foto de ${participant.name}`}
+                                alt={t('fotoDe', { nome: String(participant.name) })}
                                 width={40}
                                 height={40}
                                 decoding="async"
@@ -1604,7 +1600,7 @@ export default function EventAdminPage() {
                           <button
                             onClick={() => setViewingImage(participant)}
                             className="w-8 h-8 md:w-10 md:h-10 bg-gray-200 rounded-full flex items-center justify-center hover:bg-gray-300 transition-colors"
-                            title="Ver detalhes e documentos"
+                            title={t('verDetalhes')}
                           >
                             <span className="text-gray-400 text-xs">👤</span>
                           </button>
@@ -1625,19 +1621,19 @@ export default function EventAdminPage() {
                                 ? 'bg-red-100 text-red-700 border-red-200'
                                 : 'bg-amber-100 text-amber-800 border-amber-200'
                             }`}
-                            title={tituloRiscoDeFace(participant)}
+                            title={tituloRiscoDeFace(participant, t)}
                           >
                             {riscoDeFace(participant) === 'nao-validada'
-                              ? '⚠ Foto não validada'
+                              ? t('naoValidada')
                               : `⚠ ${participant.faceInterocularPx}px`}
                           </span>
                         )}
                         {participant.credentialPrinted && (
                           <span
                             className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-700 border border-green-200 whitespace-nowrap"
-                            title={`Impresso em ${new Date(participant.credentialPrintedAt!).toLocaleString('pt-BR')}`}
+                            title={t('impressoEm', { data: String(fmt.dataHora(participant.credentialPrintedAt)) })}
                           >
-                            🖨️ Impresso
+                            {t('impresso')}
                           </span>
                         )}
                       </div>
@@ -1650,21 +1646,21 @@ export default function EventAdminPage() {
                         // com quem falar antes de liberar o CPF.
                         <span
                           className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-700"
-                          title={textoRemocao(participant.removal)}
+                          title={textoRemocao(participant.removal, { t, fmt })}
                         >
-                          🗑 {textoRemocao(participant.removal)}
+                          🗑 {textoRemocao(participant.removal, { t, fmt })}
                         </span>
                       ) : participant.approvalStatus === 'approved' ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                          ✅ Aprovado
+                          {t('aprovado')}
                         </span>
                       ) : participant.approvalStatus === 'rejected' ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                          ❌ Rejeitado
+                          {t('rejeitado')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                          ⏳ Pendente
+                          {t('pendente')}
                         </span>
                       )}
                     </td>
@@ -1683,13 +1679,13 @@ export default function EventAdminPage() {
                         <a
                           href={`mailto:${participant.email}`}
                           className="inline-flex text-blue-600 hover:text-blue-800"
-                          title={`Escrever para ${participant.email}`}
-                          aria-label={`Escrever para ${participant.email}`}
+                          title={t('escreverPara', { email: String(participant.email) })}
+                          aria-label={t('escreverPara', { email: String(participant.email) })}
                         >
                           <EnvelopeIcon className="w-5 h-5" />
                         </a>
                       ) : (
-                        <span className={darkMode ? 'text-gray-600' : 'text-gray-300'} title="Sem e-mail cadastrado">—</span>
+                        <span className={darkMode ? 'text-gray-600' : 'text-gray-300'} title={t('semEmail')}>—</span>
                       )}
                     </td>
                     {/* Telefone como ÍCONE, mesmo tratamento do e-mail: o que se
@@ -1709,13 +1705,13 @@ export default function EventAdminPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex text-green-600 hover:text-green-800"
-                          title={`Abrir WhatsApp — ${exibirTelefone(participant.phone)}`}
-                          aria-label={`Abrir WhatsApp de ${participant.name}`}
+                          title={t('abrirWhats', { telefone: String(exibirTelefone(participant.phone)) })}
+                          aria-label={t('abrirWhatsDe', { nome: String(participant.name) })}
                         >
                           <IconeWhatsApp />
                         </a>
                       ) : (
-                        <span className={darkMode ? 'text-gray-600' : 'text-gray-300'} title="Sem telefone cadastrado">—</span>
+                        <span className={darkMode ? 'text-gray-600' : 'text-gray-300'} title={t('semTelefone')}>—</span>
                       )}
                     </td>
                     <td className={`px-2 md:px-4 py-3 text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
@@ -1735,19 +1731,19 @@ export default function EventAdminPage() {
                         // medida.
                         const sync = participant.sync
                         if (participant.temFoto === false) {
-                          return <span className="px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 font-medium" title="Não há foto no cadastro. A pessoa não entra no evento.">Sem foto</span>
+                          return <span className="px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 font-medium" title={t('face.semFotoDica')}>{t('face.semFoto')}</span>
                         }
                         if (sync && sync.falhas > 0) {
-                          return <span className="px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 font-medium" title={`O equipamento recusou esta foto em ${sync.falhas} terminal(is). Só recaptura resolve.`}>Recusada pelo equipamento</span>
+                          return <span className="px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 font-medium" title={t('face.recusadaDica', { n: String(sync.falhas) })}>{t('face.recusada')}</span>
                         }
                         if (sync && sync.desatualizadas > 0) {
-                          return <span className="px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-800" title="O terminal está com uma foto ANTERIOR à do cadastro. Aguardando reenvio.">Foto antiga no terminal</span>
+                          return <span className="px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-800" title={t('face.antigaDica')}>{t('face.antiga')}</span>
                         }
                         if (sync && sync.sincronizadas > 0) {
-                          return <span className="px-2 py-0.5 rounded text-xs bg-green-100 text-green-700" title={`Foto aceita e presente em ${sync.sincronizadas} terminal(is).`}>No terminal ({sync.sincronizadas})</span>
+                          return <span className="px-2 py-0.5 rounded text-xs bg-green-100 text-green-700" title={t('face.noTerminalDica', { n: String(sync.sincronizadas) })}>{t('face.noTerminal')}{sync.sincronizadas})</span>
                         }
                         if (sync && sync.pendentes > 0) {
-                          return <span className="px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700" title="Na fila para ir aos terminais.">Aguardando envio</span>
+                          return <span className="px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700" title={t('face.aguardandoEnvioDica')}>{t('face.aguardandoEnvio')}</span>
                         }
                         // Sem linha de sync. Os dois casos são MUITO diferentes:
                         //
@@ -1763,9 +1759,9 @@ export default function EventAdminPage() {
                         //     e para no portão. "Não enviada" existe para ser raro
                         //     e chamar atenção.
                         if (participant.approvalStatus === 'pending') {
-                          return <span className="px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-500" title="Normal: o envio aos terminais acontece na aprovação.">Aguardando aprovação</span>
+                          return <span className="px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-500" title={t('face.aguardandoAprovacaoDica')}>{t('face.aguardandoAprovacao')}</span>
                         }
-                        return <span className="px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 font-medium" title="APROVADO mas o rosto não foi enfileirado para nenhum terminal. Verificar alocação de terminal do evento e o fan-out.">Não enviada</span>
+                        return <span className="px-2 py-0.5 rounded text-xs bg-red-100 text-red-700 font-medium" title={t('face.naoEnviadaDica')}>{t('face.naoEnviada')}</span>
                       })()}
                       {/* A NOSSA validação vira informação SECUNDÁRIA: ela não
                           previu nenhuma das recusas do equipamento (47 de 47
@@ -1774,18 +1770,18 @@ export default function EventAdminPage() {
                           a única pista sobre reconhecimento AO VIVO, que os
                           dados de sync não medem. */}
                       {participant.temFoto !== false && participant.faceStatus === 'too_small' && (
-                        <span className="ml-1 px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-700" title="Rosto perto do piso da medição: o equipamento aceita, mas o reconhecimento ao vivo pode falhar.">Rosto pequeno</span>
+                        <span className="ml-1 px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-700" title={t('face.pequenoDica')}>{t('face.pequeno')}</span>
                       )}
                       {participant.temFoto !== false && participant.faceStatus === 'no_face' && (
-                        <span className="ml-1 px-2 py-0.5 rounded text-xs bg-orange-100 text-orange-700" title="O detector rodou e não encontrou rosto nesta foto.">Sem rosto</span>
+                        <span className="ml-1 px-2 py-0.5 rounded text-xs bg-orange-100 text-orange-700" title={t('face.semRostoDica')}>{t('face.semRosto')}</span>
                       )}
                       {/* [assim-mesmo] Capturado sem validação (detector morto) — tag de conferência */}
                       {participant.temFoto !== false && participant.faceUnvalidated && (
-                        <span className="ml-1 px-2 py-0.5 rounded text-xs bg-orange-100 text-orange-700" title="Foto capturada sem validação automática: ninguém verificou se há um rosto.">⚠ Sem validação</span>
+                        <span className="ml-1 px-2 py-0.5 rounded text-xs bg-orange-100 text-orange-700" title={t('face.semValidacaoDica')}>{t('face.semValidacao')}</span>
                       )}
                     </td>
                     <td className={`px-2 md:px-4 py-3 text-xs md:text-sm hidden lg:table-cell ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                      {new Date(participant.createdAt).toLocaleString('pt-BR')}
+                      {fmt.dataHora(participant.createdAt)}
                     </td>
                     <td
                       /* O fundo opaco e o group-hover não são enfeite: a célula
@@ -1818,30 +1814,30 @@ export default function EventAdminPage() {
                           <button
                             onClick={() => handleReativar(participant)}
                             className="px-2 md:px-3 py-1 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded text-xs font-medium transition-colors whitespace-nowrap"
-                            title="Trazer de volta para a equipe (ocupa uma vaga; a pessoa precisará de foto nova)"
+                            title={t('trazerDica')}
                           >
                             <span className="sm:hidden">↩</span>
-                            <span className="hidden sm:inline">↩ Trazer de volta</span>
+                            <span className="hidden sm:inline">{t('trazer')}</span>
                           </button>
                         )}
                         {participant.status !== 'removed' && participant.approvalStatus !== 'approved' && (
                           <button
                             onClick={() => handleApprove(participant)}
                             className="px-2 md:px-3 py-1 bg-green-100 text-green-700 hover:bg-green-200 rounded text-xs font-medium transition-colors whitespace-nowrap"
-                            title="Aprovar participante"
+                            title={t('aprovarDica')}
                           >
                             <span className="sm:hidden">✅</span>
-                            <span className="hidden sm:inline">✅ Aprovar</span>
+                            <span className="hidden sm:inline">{t('aprovar')}</span>
                           </button>
                         )}
                         {participant.status !== 'removed' && participant.approvalStatus !== 'rejected' && (
                           <button
                             onClick={() => handleReject(participant)}
                             className="px-2 md:px-3 py-1 bg-orange-100 text-orange-700 hover:bg-orange-200 rounded text-xs font-medium transition-colors whitespace-nowrap"
-                            title="Rejeitar participante"
+                            title={t('rejeitarDica')}
                           >
                             <span className="sm:hidden">❌</span>
-                            <span className="hidden sm:inline">❌ Rejeitar</span>
+                            <span className="hidden sm:inline">{t('rejeitar')}</span>
                           </button>
                         )}
                         <button
@@ -1853,7 +1849,7 @@ export default function EventAdminPage() {
                               ? 'bg-gray-300 text-gray-900'
                               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                           }`}
-                          title="Mais ações: editar, etiqueta, QR e excluir"
+                          title={t('maisAcoes')}
                         >
                           ⋯
                         </button>
@@ -1868,7 +1864,7 @@ export default function EventAdminPage() {
           {filteredParticipants.length === 0 && (
             <div className="text-center py-12">
               <div className="text-4xl mb-4">😔</div>
-              <p className={darkMode ? 'text-gray-300' : 'text-gray-500'}>Nenhum registro encontrado</p>
+              <p className={darkMode ? 'text-gray-300' : 'text-gray-500'}>{t('nenhumRegistro')}</p>
             </div>
           )}
         </div>
@@ -1903,7 +1899,7 @@ export default function EventAdminPage() {
                 onClick={() => { const p = menuAcoes.participant; setMenuAcoes(null); handleEdit(p) }}
                 className={classeItemMenu()}
               >
-                ✏️ Editar
+                {t('editar')}
               </button>
 
               <button
@@ -1911,10 +1907,10 @@ export default function EventAdminPage() {
                 onClick={() => { const id = menuAcoes.participant.id; setMenuAcoes(null); handlePrintLabelsPDF([id]) }}
                 className={classeItemMenu()}
                 title={menuAcoes.participant.credentialPrinted
-                  ? `Já impressa em ${new Date(menuAcoes.participant.credentialPrintedAt!).toLocaleString('pt-BR')} — clique para reimprimir`
-                  : 'Imprimir etiqueta 100×40mm'}
+                  ? t('reimprimirDica', { data: String(fmt.dataHora(menuAcoes.participant.credentialPrintedAt)) })
+                  : t('imprimirDica')}
               >
-                {menuAcoes.participant.credentialPrinted ? '✅ Reimprimir etiqueta' : '🏷️ Imprimir etiqueta'}
+                {menuAcoes.participant.credentialPrinted ? t('reimprimir') : t('imprimir')}
               </button>
 
               <a
@@ -1923,9 +1919,9 @@ export default function EventAdminPage() {
                 download
                 onClick={() => setMenuAcoes(null)}
                 className={`block ${classeItemMenu()}`}
-                title="Baixar QR Code PNG"
+                title={t('baixarQrDica')}
               >
-                📱 Baixar QR Code
+                {t('baixarQr')}
               </a>
 
               <div className={`my-1 border-t ${darkMode ? 'border-gray-700' : 'border-gray-200'}`} />
@@ -1937,7 +1933,7 @@ export default function EventAdminPage() {
                 onClick={() => { const id = menuAcoes.participant.id; setMenuAcoes(null); handleDelete(id) }}
                 className={classeItemMenu(true)}
               >
-                🗑️ Excluir
+                {t('excluir')}
               </button>
             </div>
           </>
@@ -1948,7 +1944,7 @@ export default function EventAdminPage() {
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
             <div className="bg-white text-gray-900 rounded-lg p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
               <h3 className="text-lg font-semibold text-gray-800 mb-4">
-                ✏️ Editar Participante
+                {t('edicao.titulo')}
               </h3>
 
               {/* Display participant image if available */}
@@ -1956,11 +1952,11 @@ export default function EventAdminPage() {
                 <div className="mb-4 text-center">
                   <img
                     src={fotosCheias[editingParticipant.id] || miniaturas[editingParticipant.id]}
-                    alt={`Foto de ${editingParticipant.name}`}
+                    alt={t('fotoDe', { nome: String(editingParticipant.name) })}
                     className="w-32 h-32 rounded-full object-cover mx-auto border-4 border-gray-200 shadow-lg"
                   />
                   <p className="text-sm text-gray-500 mt-2">
-                    {fotosCheias[editingParticipant.id] ? 'Foto do participante' : 'Carregando foto em tamanho cheio…'}
+                    {fotosCheias[editingParticipant.id] ? t('edicao.foto') : t('carregandoFotoCheia')}
                   </p>
                 </div>
               )}
@@ -1968,7 +1964,7 @@ export default function EventAdminPage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Nome
+                    {t('col.nome')}
                   </label>
                   <input
                     type="text"
@@ -1983,7 +1979,7 @@ export default function EventAdminPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    CPF
+                    {t('col.cpf')}
                   </label>
                   <input
                     type="text"
@@ -1998,7 +1994,7 @@ export default function EventAdminPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Stand
+                    {t('col.stand')}
                   </label>
                   <input
                     type="text"
@@ -2011,7 +2007,7 @@ export default function EventAdminPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Email
+                    {t('edicao.email')}
                   </label>
                   <input
                     type="email"
@@ -2026,7 +2022,7 @@ export default function EventAdminPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Telefone
+                    {t('edicao.telefone')}
                   </label>
                   <input
                     type="tel"
@@ -2035,7 +2031,7 @@ export default function EventAdminPage() {
                       ...editingParticipant,
                       phone: e.target.value
                     })}
-                    placeholder="(11) 99999-9999"
+                    placeholder={t('edicao.telefoneExemplo')}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-mega-500 bg-white text-gray-900"
                   />
                 </div>
@@ -2044,7 +2040,7 @@ export default function EventAdminPage() {
                 {editingParticipant.customData && Object.keys(editingParticipant.customData).some(k => !k.startsWith('__')) && (
                   <div className="col-span-1">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      📋 Campos Personalizados
+                      {t('edicao.campos')}
                     </label>
                     <div className="bg-gray-50 rounded-lg p-3 space-y-2 max-h-40 overflow-y-auto">
                       {/* [assim-mesmo] Oculta chaves reservadas (__faceUnvalidated etc.) da lista de campos */}
@@ -2084,7 +2080,7 @@ export default function EventAdminPage() {
                 {/* WhatsApp Communication Section */}
                 <div className="border-t pt-4 mt-4">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    💬 Comunicação via WhatsApp
+                    {t('wa.titulo')}
                   </label>
 
                   {/* Production URL Toggle */}
@@ -2102,66 +2098,66 @@ export default function EventAdminPage() {
                         className="w-4 h-4 text-green-600 rounded focus:ring-2 focus:ring-green-500"
                       />
                       <span className="text-xs font-medium text-gray-700">
-                        🌐 Usar domínio de produção (WhatsApp)
+                        {t('wa.producao')}
                       </span>
                     </label>
                     <p className="text-xs text-gray-500 mt-1 ml-6">
                       {(editingParticipant as any).useProductionUrl
-                        ? '✅ Links serão clicáveis no WhatsApp'
-                        : '⚠️ localhost não é clicável no WhatsApp'}
+                        ? t('wa.clicaveis')
+                        : t('wa.localhost')}
                     </p>
                   </div>
 
                   {/* Quick Message Templates */}
                   <div className="mb-3">
-                    <p className="text-xs text-gray-500 mb-2">Templates rápidos:</p>
+                    <p className="text-xs text-gray-500 mb-2">{t('wa.modelos')}</p>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
                         onClick={async () => {
-                          const eventName = event?.name || 'evento'
+                          const eventName = event?.name || t('wa.evento')
                           const updateUrl = await ensureEditLink()
-                          const message = `Olá ${editingParticipant.name.split(' ')[0]}, detectamos um problema com a foto do seu cadastro na *${eventName}*.\n\n📸 Por favor, acesse o link abaixo para enviar uma nova foto:\n\n${updateUrl}\n\nSeu cadastro será atualizado automaticamente.`
+                          const message = t('wa.msgFoto', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-blue-50 text-blue-700 rounded text-xs hover:bg-blue-100 transition-colors"
                       >
-                        📸 Nova Foto
+                        {t('wa.novaFoto')}
                       </button>
                       <button
                         type="button"
                         onClick={async () => {
-                          const eventName = event?.name || 'evento'
+                          const eventName = event?.name || t('wa.evento')
                           const updateUrl = await ensureEditLink()
-                          const message = `Olá ${editingParticipant.name.split(' ')[0]}, precisamos de um novo documento para completar seu cadastro na *${eventName}*.\n\n📄 Por favor, acesse o link abaixo para enviar:\n\n${updateUrl}\n\nSeu cadastro será atualizado automaticamente.`
+                          const message = t('wa.msgDocumento', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-green-50 text-green-700 rounded text-xs hover:bg-green-100 transition-colors"
                       >
-                        📄 Novo Documento
+                        {t('wa.novoDocumento')}
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          const eventName = event?.name || 'evento'
-                          const message = `Olá ${editingParticipant.name.split(' ')[0]}, seu cadastro na *${eventName}* foi aprovado com sucesso! ✅\n\nAguardamos você na ${eventName}!`
+                          const eventName = event?.name || t('wa.evento')
+                          const message = t('wa.msgAprovado', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-green-50 text-green-700 rounded text-xs hover:bg-green-100 transition-colors"
                       >
-                        ✅ Aprovado
+                        {t('aprovado')}
                       </button>
                       <button
                         type="button"
                         onClick={async () => {
-                          const eventName = event?.name || 'evento'
+                          const eventName = event?.name || t('wa.evento')
                           const updateUrl = await ensureEditLink()
-                          const message = `Olá ${editingParticipant.name.split(' ')[0]}, precisamos que você atualize alguns dados do seu cadastro na *${eventName}*.\n\n📝 Acesse o link abaixo:\n\n${updateUrl}\n\nObrigado!`
+                          const message = t('wa.msgDados', { nome: String(editingParticipant.name.split(' ')[0]), evento: String(eventName), link: String(updateUrl) })
                           setEditingParticipant({...editingParticipant, whatsappMessage: message})
                         }}
                         className="px-3 py-2 bg-yellow-50 text-yellow-700 rounded text-xs hover:bg-yellow-100 transition-colors"
                       >
-                        ⚠️ Atualizar Dados
+                        {t('wa.atualizarDados')}
                       </button>
                       <button
                         type="button"
@@ -2171,7 +2167,7 @@ export default function EventAdminPage() {
                         }}
                         className="px-3 py-2 bg-indigo-50 text-indigo-700 rounded text-xs hover:bg-indigo-100 transition-colors"
                       >
-                        🔗 Apenas Link
+                        {t('wa.apenasLink')}
                       </button>
                     </div>
                   </div>
@@ -2179,7 +2175,7 @@ export default function EventAdminPage() {
                   {/* Custom Message Input */}
                   <div className="mb-3">
                     <label className="block text-xs text-gray-600 mb-1">
-                      Mensagem personalizada:
+                      {t('wa.personalizada')}
                     </label>
                     <textarea
                       value={(editingParticipant as any).whatsappMessage || ''}
@@ -2189,10 +2185,10 @@ export default function EventAdminPage() {
                       } as any)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-sm bg-white text-gray-900"
                       rows={4}
-                      placeholder="Digite sua mensagem aqui..."
+                      placeholder={t('wa.digite')}
                     />
                     <p className="text-xs text-gray-500 mt-1">
-                      {(editingParticipant as any).whatsappMessage?.length || 0} caracteres
+                      {(editingParticipant as any).whatsappMessage?.length || 0} {t('wa.caracteres')}
                     </p>
                   </div>
 
@@ -2203,10 +2199,10 @@ export default function EventAdminPage() {
                       type="button"
                       onClick={() => {
                         const phone = editingParticipant.phone?.replace(/\D/g, '') || ''
-                        const message = (editingParticipant as any).whatsappMessage || `Olá ${editingParticipant.name}!`
+                        const message = (editingParticipant as any).whatsappMessage || t('wa.ola', { nome: String(editingParticipant.name) })
 
                         if (!phone) {
-                          alert('Telefone não cadastrado para este participante!')
+                          alert(t('wa.semTelefone'))
                           return
                         }
 
@@ -2228,7 +2224,7 @@ export default function EventAdminPage() {
                       disabled={!editingParticipant.phone}
                       className="w-full py-2 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
-                      <span>📱 Enviar via WhatsApp</span>
+                      <span>{t('wa.enviar')}</span>
                     </button>
 
                     {/* Direct Link Actions */}
@@ -2238,14 +2234,14 @@ export default function EventAdminPage() {
                         onClick={async () => {
                           const updateUrl = await ensureEditLink()
                           navigator.clipboard.writeText(updateUrl).then(() => {
-                            alert('✅ Link copiado! Cole no WhatsApp ou onde desejar.')
+                            alert(t('wa.copiado'))
                           }).catch(() => {
-                            alert('❌ Erro ao copiar. Tente novamente.')
+                            alert(t('wa.erroCopiar'))
                           })
                         }}
                         className="py-2 bg-blue-500 text-white rounded-lg text-xs font-semibold hover:bg-blue-600 transition-colors flex items-center justify-center gap-1"
                       >
-                        <span>📋 Copiar Link</span>
+                        <span>{t('wa.copiar')}</span>
                       </button>
                       <button
                         type="button"
@@ -2255,14 +2251,14 @@ export default function EventAdminPage() {
                         }}
                         className="py-2 bg-purple-500 text-white rounded-lg text-xs font-semibold hover:bg-purple-600 transition-colors flex items-center justify-center gap-1"
                       >
-                        <span>🔗 Abrir Link</span>
+                        <span>{t('wa.abrir')}</span>
                       </button>
                     </div>
                   </div>
 
                   {!editingParticipant.phone && (
                     <p className="text-xs text-red-500 mt-2 text-center">
-                      ⚠️ Telefone não cadastrado
+                      {t('wa.avisoSemTelefone')}
                     </p>
                   )}
                 </div>
@@ -2273,13 +2269,13 @@ export default function EventAdminPage() {
                   onClick={handleSave}
                   className="flex-1 py-2 bg-mega-500 text-white rounded-lg font-semibold hover:bg-mega-600"
                 >
-                  💾 Salvar
+                  {t('salvar')}
                 </button>
                 <button
                   onClick={() => setEditingParticipant(null)}
                   className="flex-1 py-2 bg-gray-200 text-gray-800 rounded-lg font-semibold hover:bg-gray-300"
                 >
-                  ❌ Cancelar
+                  {t('cancelar')}
                 </button>
               </div>
             </div>
@@ -2298,11 +2294,11 @@ export default function EventAdminPage() {
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h3 className="text-xl font-semibold text-gray-800 mb-2">
-                      🖼️ Imagem Facial - {viewingImage.name}
+                      {t('img.titulo')} {viewingImage.name}
                     </h3>
                     <div className="text-sm text-gray-600 space-y-1">
-                      <p><strong>CPF:</strong> {viewingImage.cpf}</p>
-                      <p><strong>Stand:</strong> {(viewingImage as any).standName || viewingImage.customData?.standCode || viewingImage.customData?.estande || '-'}</p>
+                      <p><strong>{t('img.cpf')}</strong> {viewingImage.cpf}</p>
+                      <p><strong>{t('img.stand')}</strong> {(viewingImage as any).standName || viewingImage.customData?.standCode || viewingImage.customData?.estande || '-'}</p>
                     </div>
                   </div>
                   <button
@@ -2317,17 +2313,17 @@ export default function EventAdminPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* Left Column - Facial Image */}
                   <div className="space-y-4">
-                    <h4 className="font-semibold text-gray-800">📸 Foto Facial</h4>
+                    <h4 className="font-semibold text-gray-800">{t('img.foto')}</h4>
                     {fotosCheias[viewingImage.id] || miniaturas[viewingImage.id] ? (
                       <div className="text-center">
                         <img
                           src={fotosCheias[viewingImage.id] || miniaturas[viewingImage.id]}
-                          alt={`Foto facial de ${viewingImage.name}`}
+                          alt={t('img.fotoDe', { nome: String(viewingImage.name) })}
                           className="w-full h-auto rounded-lg border border-gray-200 shadow-lg"
                           style={{ maxHeight: '400px', objectFit: 'contain' }}
                         />
                         {!fotosCheias[viewingImage.id] && (
-                          <p className="text-sm text-gray-500 mt-2">Carregando foto em tamanho cheio…</p>
+                          <p className="text-sm text-gray-500 mt-2">{t('carregandoFotoCheia')}</p>
                         )}
                       </div>
                     ) : viewingImage.temFoto !== false && viewingImage.status !== 'removed' ? (
@@ -2335,21 +2331,21 @@ export default function EventAdminPage() {
                         <div className="text-6xl font-bold text-gray-400 mb-2">
                           {viewingImage.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                         </div>
-                        <p className="text-sm text-gray-500">Carregando foto…</p>
+                        <p className="text-sm text-gray-500">{t('img.carregando')}</p>
                       </div>
                     ) : (
                       <div className="bg-purple-100 rounded-lg p-12 text-center">
                         <div className="text-6xl font-bold text-purple-600 mb-2">
                           {viewingImage.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                         </div>
-                        <p className="text-sm text-gray-500">Imagem não disponível</p>
+                        <p className="text-sm text-gray-500">{t('img.indisponivel')}</p>
                       </div>
                     )}
                   </div>
 
                   {/* Right Column - Documents */}
                   <div className="space-y-4">
-                    <h4 className="font-semibold text-gray-800">📄 Documentos Enviados</h4>
+                    <h4 className="font-semibold text-gray-800">{t('doc.titulo')}</h4>
                     {(() => {
                       // Merge documents from both fields: documents and customData
                       const docsFromField = viewingImage.documents || {}
@@ -2367,16 +2363,16 @@ export default function EventAdminPage() {
                               <div className="flex items-start justify-between mb-2">
                                 <div className="flex-1">
                                   <p className="font-medium text-gray-700">
-                                    {docType === 'rg' ? '🆔 RG (Carteira de Identidade)' : 
-                                     docType === 'cnh' ? '🚗 CNH (Carteira de Motorista)' : 
-                                     docType === 'cpf_doc' ? '📋 Documento com CPF' :
-                                     docType === 'foto_3x4' ? '📷 Foto 3x4' :
-                                     docType === 'comprovante_residencia' ? '🏠 Comprovante de Residência' :
+                                    {docType === 'rg' ? t('doc.rg') : 
+                                     docType === 'cnh' ? t('doc.cnh') : 
+                                     docType === 'cpf_doc' ? t('doc.cpf') :
+                                     docType === 'foto_3x4' ? t('doc.foto3x4') :
+                                     docType === 'comprovante_residencia' ? t('doc.residencia') :
                                      docType.toUpperCase()}
                                   </p>
                                   {docData.timestamp && (
                                     <p className="text-xs text-gray-500 mt-1">
-                                      Enviado: {new Date(docData.timestamp).toLocaleString('pt-BR')}
+                                      {t('doc.enviado')} {fmt.dataHora(docData.timestamp)}
                                     </p>
                                   )}
                                 </div>
@@ -2402,7 +2398,7 @@ export default function EventAdminPage() {
                                     }}
                                     className="px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600"
                                   >
-                                    💾 Baixar
+                                    {t('doc.baixar')}
                                   </button>
                                 )}
                               </div>
@@ -2418,15 +2414,15 @@ export default function EventAdminPage() {
                                         const url = URL.createObjectURL(blob)
                                         window.open(url, '_blank')
                                       }}
-                                      title="Clique para abrir o PDF"
+                                      title={t('doc.abrirPdfDica')}
                                     >
                                       <span className="text-4xl">📄</span>
-                                      <span className="text-sm text-red-600 font-medium">PDF — Clique para abrir</span>
+                                      <span className="text-sm text-red-600 font-medium">{t('doc.abrirPdf')}</span>
                                     </div>
                                   ) : (
                                     <img
                                       src={docData.imageData}
-                                      alt={`${docType} de ${viewingImage.name}`}
+                                      alt={t('doc.de', { documento: String(docType), nome: String(viewingImage.name) })}
                                       className="w-full h-40 object-cover rounded border cursor-pointer hover:opacity-90"
                                       onClick={() => {
                                         const win = window.open();
@@ -2434,7 +2430,7 @@ export default function EventAdminPage() {
                                           win.document.write(`<img src="${docData.imageData}" style="max-width:100%;" />`);
                                         }
                                       }}
-                                      title="Clique para ampliar"
+                                      title={t('doc.ampliar')}
                                     />
                                   )}
                                 </div>
@@ -2446,7 +2442,7 @@ export default function EventAdminPage() {
                     ) : (
                       <div className="bg-gray-100 rounded-lg p-8 text-center text-gray-500">
                         <div className="text-3xl mb-2">📭</div>
-                        <p>Nenhum documento enviado</p>
+                        <p>{t('doc.nenhum')}</p>
                       </div>
                     )
                     })()}
@@ -2459,52 +2455,52 @@ export default function EventAdminPage() {
 
                     {/* Image Info */}
                     <div className="bg-gray-50 rounded-lg p-4">
-                      <h4 className="font-semibold text-gray-800 mb-2">📊 Informações da Imagem:</h4>
+                      <h4 className="font-semibold text-gray-800 mb-2">{t('img.info')}</h4>
                       <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="font-medium text-gray-600">Status:</span>
+                          <span className="font-medium text-gray-600">{t('img.status')}</span>
                           <br />
-                          <span className="text-green-600">✅ Capturada com sucesso</span>
+                          <span className="text-green-600">{t('img.capturada')}</span>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Status da face:</span>
+                          <span className="font-medium text-gray-600">{t('img.statusFace')}</span>
                           <br />
-                          {viewingImage.faceStatus === 'valid' ? 'Válida'
-                            : viewingImage.faceStatus === 'too_small' ? 'Rosto pequeno'
-                            : viewingImage.faceStatus === 'no_face' ? 'Sem rosto'
-                            : 'Não medida'}
+                          {viewingImage.faceStatus === 'valid' ? t('img.valida')
+                            : viewingImage.faceStatus === 'too_small' ? t('face.pequeno')
+                            : viewingImage.faceStatus === 'no_face' ? t('face.semRosto')
+                            : t('img.naoMedida')}
                           {typeof viewingImage.faceInterocularPx === 'number' && viewingImage.faceInterocularPx > 0
                             ? ` (${viewingImage.faceInterocularPx}px)` : ''}
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Registrado em:</span>
+                          <span className="font-medium text-gray-600">{t('img.registrado')}</span>
                           <br />
-                          {new Date(viewingImage.createdAt).toLocaleString('pt-BR')}
+                          {fmt.dataHora(viewingImage.createdAt)}
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Consentimento:</span>
+                          <span className="font-medium text-gray-600">{t('img.consentimento')}</span>
                           <br />
-                          {viewingImage.consentAccepted ? '✅ Aceito' : '❌ Não aceito'}
+                          {viewingImage.consentAccepted ? t('img.aceito') : t('img.naoAceito')}
                         </div>
                       </div>
                     </div>
 
                     {/* Export Options */}
                     <div className="bg-mega-50 rounded-lg p-4 border border-mega-200">
-                      <h4 className="font-semibold text-mega-800 mb-2">📤 Opções de Exportação:</h4>
+                      <h4 className="font-semibold text-mega-800 mb-2">{t('img.exportar')}</h4>
                       <div className="flex flex-wrap gap-2">
                         <a
                           href={`/api/export/participants/${viewingImage.id}/image?format=binary&download=true`}
                           className="inline-flex items-center px-3 py-1 bg-mega-500 text-white text-sm rounded hover:bg-mega-600 transition-colors"
                         >
-                          💾 Download Imagem
+                          {t('img.download')}
                         </a>
                         <a
                           href={`/api/export/participants/${viewingImage.id}/image?format=metadata`}
                           target="_blank"
                           className="inline-flex items-center px-3 py-1 bg-feira-600 text-white text-sm rounded hover:bg-feira-700 transition-colors"
                         >
-                          📋 Ver Metadados (JSON)
+                          {t('img.metadados')}
                         </a>
                         <a
                           href={`/api/export/participants?format=ultrathink&include_images=true`}
@@ -2523,7 +2519,7 @@ export default function EventAdminPage() {
                     onClick={() => setViewingImage(null)}
                     className="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
                   >
-                    Fechar
+                    {t('fechar')}
                   </button>
                 </div>
               </div>
@@ -2540,13 +2536,13 @@ export default function EventAdminPage() {
               onClick={() => router.push(`/admin/eventos/${eventSlug}/fields`)}
               className="inline-flex items-center px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors"
             >
-              🔧 Gerenciar Campos e Documentos
+              {t('campos')}
             </button>
             <a
               href="/admin/logs"
               className="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
             >
-              📋 Ver Logs de Auditoria
+              {t('verLogs')}
             </a>
           </div>
         )}
