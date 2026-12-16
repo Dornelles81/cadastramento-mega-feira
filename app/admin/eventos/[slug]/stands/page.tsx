@@ -709,7 +709,9 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    // text-gray-900: o <body> do site é texto branco; sem cor própria aqui, título e
+    // célula sem classe de cor somem no fundo claro.
+    <div className="min-h-screen bg-gray-50 p-4 text-gray-900">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="bg-white rounded-lg shadow p-6 mb-6">
@@ -820,7 +822,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                 <td className="py-2 px-2">
                                   {r.action === 'create' && <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-xs font-medium">CREATE</span>}
                                   {r.action === 'update' && <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">UPDATE ⚠</span>}
-                                  {!r.action && <span className="text-gray-400">—</span>}
+                                  {!r.action && <span className="text-gray-500">—</span>}
                                 </td>
                                 <td className="py-2 px-2 font-mono">{r.code || <span className="text-red-500 italic">vazio</span>}</td>
                                 <td className="py-2 px-2">{r.name || <span className="text-red-500 italic">vazio</span>}</td>
@@ -829,7 +831,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                 <td className="py-2 px-2">
                                   {r.responsibleEmail
                                     ? <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-medium border border-teal-200">{r.responsibleEmail}</span>
-                                    : <span className="text-gray-400 italic">sem email</span>}
+                                    : <span className="text-gray-500 italic">sem email</span>}
                                 </td>
                                 <td className="py-2 px-2">
                                   {r.valid
@@ -933,7 +935,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                   </div>
 
                   {filteredReportStands.length === 0 ? (
-                    <div className="text-center py-8 text-gray-400">Nenhum stand corresponde ao filtro selecionado.</div>
+                    <div className="text-center py-8 text-gray-500">Nenhum stand corresponde ao filtro selecionado.</div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full">
@@ -959,13 +961,13 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                   className={`cursor-pointer transition-colors ${isExpanded ? 'bg-indigo-50' : 'hover:bg-gray-50'}`}
                                   onClick={() => setExpandedStandId(isExpanded ? null : stand.id)}
                                 >
-                                  <td className="px-4 py-3 text-gray-400 text-sm">
+                                  <td className="px-4 py-3 text-gray-500 text-sm">
                                     {isExpanded ? '▼' : '▶'}
                                   </td>
                                   <td className="px-4 py-3">
                                     <p className="font-medium text-gray-900">{stand.name}</p>
                                     <p className="text-xs text-gray-500 font-mono">{stand.code}</p>
-                                    {stand.location && <p className="text-xs text-gray-400">{stand.location}</p>}
+                                    {stand.location && <p className="text-xs text-gray-500">{stand.location}</p>}
                                   </td>
                                   <td className="px-4 py-3">
                                     <div className="flex items-center gap-2">
@@ -980,7 +982,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                           style={{ width: `${Math.min(stand.usagePercentage ?? 0, 100)}%` }}
                                         />
                                       </div>
-                                      <p className="text-xs text-gray-400 mt-0.5">{Math.round(stand.usagePercentage ?? 0)}%</p>
+                                      <p className="text-xs text-gray-500 mt-0.5">{Math.round(stand.usagePercentage ?? 0)}%</p>
                                     </div>
                                   </td>
                                   <td className="px-4 py-3">
@@ -989,7 +991,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                     </span>
                                   </td>
                                   <td className="px-4 py-3 text-sm text-gray-700">
-                                    {stand.responsibleName || <span className="text-gray-400 italic">Não informado</span>}
+                                    {stand.responsibleName || <span className="text-gray-500 italic">Não informado</span>}
                                   </td>
                                   <td className="px-4 py-3 text-sm">
                                     {stand.responsibleEmail && (
@@ -1003,7 +1005,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                       </a>
                                     )}
                                     {!stand.responsibleEmail && !stand.responsiblePhone && (
-                                      <span className="text-gray-400 text-xs italic">-</span>
+                                      <span className="text-gray-500 text-xs italic">-</span>
                                     )}
                                   </td>
                                 </tr>
@@ -1015,7 +1017,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                       {participants.length === 0 ? (
                                         <div className="py-4 text-center text-gray-500 bg-white rounded-lg border border-dashed border-gray-300 mt-2">
                                           <p className="font-medium text-gray-600">Nenhum participante cadastrado neste stand</p>
-                                          <p className="text-sm text-gray-400 mt-1">Entre em contato com o responsável para solicitar as inscrições.</p>
+                                          <p className="text-sm text-gray-500 mt-1">Entre em contato com o responsável para solicitar as inscrições.</p>
                                         </div>
                                       ) : (
                                         <div className="mt-2 bg-white rounded-lg border border-indigo-200 overflow-hidden">
@@ -1049,7 +1051,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                                         {appr.label}
                                                       </span>
                                                     </td>
-                                                    <td className="px-4 py-2 text-xs text-gray-400">
+                                                    <td className="px-4 py-2 text-xs text-gray-500">
                                                       {new Date(p.createdAt).toLocaleDateString('pt-BR')}
                                                     </td>
                                                   </tr>
@@ -1255,7 +1257,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                 {stands.length > 0 && (
                   <div className="flex flex-wrap items-center gap-3 mb-4">
                     <div className="relative flex-1 min-w-[220px]">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">🔍</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none">🔍</span>
                       <input
                         type="text"
                         value={searchQuery}
@@ -1304,7 +1306,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                 ) : stands.length === 0 ? (
                   <div className="text-center py-8">
                     <p className="text-gray-500">Nenhum stand cadastrado para este evento</p>
-                    <p className="text-sm text-gray-400 mt-2">Clique em &quot;+ Novo Stand&quot; para criar o primeiro</p>
+                    <p className="text-sm text-gray-500 mt-2">Clique em &quot;+ Novo Stand&quot; para criar o primeiro</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -1367,7 +1369,7 @@ export default function EventStandsPage({ params }: { params: Promise<{ slug: st
                                     {stand.responsibleEmail && <p className="text-xs text-gray-500">{stand.responsibleEmail}</p>}
                                   </div>
                                 ) : (
-                                  <span className="text-gray-400 text-sm">-</span>
+                                  <span className="text-gray-500 text-sm">-</span>
                                 )}
                               </td>
                               <td className="px-4 py-3">
