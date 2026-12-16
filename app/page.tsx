@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense, type ReactNode } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import RedirecionamentosLegados from '../components/institucional/RedirecionamentosLegados'
 import './institucional.css'
 
@@ -36,8 +36,14 @@ export const metadata: Metadata = {
 
 const negrito = { b: (c: ReactNode) => <b>{c}</b> }
 
+// Em pt o link segue sem mensagem, como sempre foi. Em es a mensagem pronta avisa
+// a equipe comercial de que o contato veio da versão em espanhol.
+const WHATSAPP = 'https://wa.me/5551992456196'
+const MENSAGEM_ES = 'Hola, vengo del sitio en español y quiero conocer Megacredenciamento.'
+
 export default async function HomePage() {
   const t = await getTranslations('Inicio')
+  const whatsapp = (await getLocale()) === 'es' ? `${WHATSAPP}?text=${encodeURIComponent(MENSAGEM_ES)}` : WHATSAPP
 
   return (
     <div className="institucional">
@@ -426,7 +432,7 @@ export default async function HomePage() {
             </p>
           </div>
           <div className="cta-acoes">
-            <a className="btn btn-cheio" href="https://wa.me/5551992456196">
+            <a className="btn btn-cheio" href={whatsapp}>
               {t('contato.whatsapp')}
             </a>
             <a className="btn btn-linha" href="mailto:megafeira@megafeira.com">

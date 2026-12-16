@@ -1,7 +1,7 @@
 {
   "Layout": {
     "title": "Megacredenciamento — control de acceso y acreditación facial para eventos",
-    "description": "Acreditación facial, boletería y estacionamiento para ferias, shows, salones y eventos masivos.",
+    "description": "Acreditación facial y control de acceso para ferias, shows, salones y eventos masivos. Boletería y estacionamiento, bajo consulta.",
     "appTitle": "Mega Feira",
     "installPrompt": "Instale esta app para una mejor experiencia",
     "install": "Instalar",
@@ -16,7 +16,7 @@
     "marcaLema": "control de acceso",
     "nav": {
       "clientes": "Clientes",
-      "grupo": "El grupo",
+      "grupo": "Servicios",
       "comoFunciona": "Cómo funciona",
       "ficha": "Ficha técnica"
     },
@@ -26,10 +26,10 @@
     },
     "hero": {
       "titulo": "Su rostro es la credencial.",
-      "texto": "Control de acceso, acreditación facial, boletería y estacionamiento para eventos de cualquier tamaño. El expositor en la entrada del predio, el público en los molinetes del show, el conductor en la playa de estacionamiento: todo en una sola operación.",
+      "texto": "Acreditación facial y control de acceso para eventos de cualquier tamaño. Cada persona se inscribe desde el celular, se toma la foto y entra con su rostro: el expositor en la entrada del predio, el público en los molinetes del show. Boletería y estacionamiento, bajo consulta.",
       "proposta": "Solicitar una propuesta",
       "verFicha": "Ver la ficha técnica",
-      "rodape": "Ferias, shows, salones de eventos y estacionamientos. Nuestro equipo instala, opera y supervisa el acceso todos los días del evento."
+      "rodape": "Ferias, shows y salones de eventos. Nuestro equipo instala, opera y supervisa el control de acceso todos los días del evento."
     },
     "terminal": {
       "rotulo": "Ejemplo de lectura en un terminal de acceso",
@@ -37,7 +37,7 @@
       "portao": "Entrada principal",
       "liberado": "Habilitado",
       "credenciado": "Acreditado",
-      "pessoa": "Marcos A. Reis",
+      "pessoa": "Marcos A. Benítez",
       "acesso": "Acceso",
       "areas": "Áreas internas",
       "validade": "Validez",
@@ -47,55 +47,55 @@
     },
     "clientes": {
       "titulo": "Algunos de nuestros clientes",
-      "intro": "Cada evento funciona a su manera: entrada de expositores, boletería, molinetes en los pabellones, playa de estacionamiento. En todos estos eventos trabajamos en el lugar, con personal y equipamiento.",
+      "intro": "Cada evento funciona a su manera: entrada de expositores, boletería, molinetes en los pabellones, playa de estacionamiento. Estos son eventos de Brasil en los que ya trabajamos en el lugar, con personal y equipamiento.",
       "expodireto": {
-        "lugar": "Expodireto Cotrijal — Não-Me-Toque, RS",
+        "lugar": "Expodireto Cotrijal — Não-Me-Toque, Brasil",
         "servico": "Acreditación y estacionamiento."
       },
       "fenasoja": {
-        "lugar": "Fenasoja — Santa Rosa, RS",
+        "lugar": "Fenasoja — Santa Rosa, Brasil",
         "servico": "Acreditación y estacionamiento."
       },
       "expofest": {
-        "lugar": "Expofest — Ijuí, RS",
+        "lugar": "Expofest — Ijuí, Brasil",
         "servico": "Acreditación facial, boletería y estacionamiento."
       },
       "feicap": {
-        "lugar": "FEICAP — Três Passos, RS",
+        "lugar": "FEICAP — Três Passos, Brasil",
         "servico": "Acreditación y estacionamiento."
       },
       "feaagri": {
-        "lugar": "FEAAGRI — Região das Missões, RS",
+        "lugar": "FEAAGRI — Región das Missões, Brasil",
         "servico": "Acreditación facial y estacionamiento."
       },
       "construsul": {
-        "lugar": "Construsul — Porto Alegre, RS",
+        "lugar": "Construsul — Porto Alegre, Brasil",
         "servico": "Estacionamiento."
       },
       "expoagas": {
-        "lugar": "Expoagas — Porto Alegre, RS",
+        "lugar": "Expoagas — Porto Alegre, Brasil",
         "servico": "Estacionamiento."
       }
     },
     "frentes": {
-      "titulo": "Cuatro áreas, un solo equipo en el lugar",
-      "intro": "Cada ingreso del evento tiene su propia operación, y todas funcionan por separado o en conjunto. Si el evento contrata más de una, el mismo equipo instala, opera y rinde cuentas.",
-      "estaPlataforma": "Esta plataforma",
+      "titulo": "Acreditación facial, nuestro servicio principal",
+      "intro": "Megacredenciamento es el servicio que llevamos a eventos fuera de Brasil. La boletería y el estacionamiento están disponibles bajo consulta.",
+      "estaPlataforma": "Servicio principal",
       "credenciamento": {
-        "papel": "Acceso de público a eventos",
-        "texto": "Acreditación facial, molinetes y portones. Define quién entra, por dónde y qué días, con el rostro en lugar de la credencial impresa y del control de documentos."
+        "papel": "Acreditación facial y control de acceso",
+        "texto": "Define quién entra, por dónde y qué días, con el rostro en lugar de la credencial impresa y del control de documentos. Funciona con terminales faciales, molinetes y portones."
       },
       "entrada": {
-        "papel": "Boletería",
-        "texto": "Venta de entradas en línea y en puerta, con entrada nominal para cada persona y liquidación al productor. Si al cliente no le conviene cambiar de boletería, nos integramos con la que ya usa."
+        "papel": "Boletería · bajo consulta",
+        "texto": "Venta de entradas en línea y en puerta, con entrada nominal para cada persona y liquidación al productor. Si usted ya usa otra boletería, la integramos con Megacredenciamento. Consulte disponibilidad para su evento."
       },
       "estacionamento": {
-        "papel": "Acceso de vehículos",
-        "texto": "Gestão de pátios em eventos de grande fluxo: cobrança, equipe de pista, emissão fiscal de cada venda e prestação de contas diária."
+        "papel": "Estacionamiento · bajo consulta",
+        "texto": "Gestión de playas de estacionamiento en eventos masivos: cobro, registro de cada venta y rendición de cuentas diaria. Consulte disponibilidad para su evento."
       },
       "feira": {
-        "papel": "Soluciones integradas para ferias y eventos",
-        "texto": "Para el evento que necesita todas las áreas trabajando juntas, con el equipamiento instalado, personal en el lugar y un único interlocutor de principio a fin."
+        "papel": "Servicios integrados · bajo consulta",
+        "texto": "Para el evento que necesita más de un servicio, con un único interlocutor de principio a fin. Consulte qué servicios están disponibles para su evento."
       }
     },
     "como": {
@@ -154,7 +154,7 @@
         "texto": "Cada aprobación, baja y paso queda registrado con autor, fecha y equipo. Cuando la organización delega la aprobación en terceros, el registro guarda a la persona real, no a un usuario genérico."
       },
       "privacidade": {
-        "titulo": "Privacidade e LGPD",
+        "titulo": "Privacidad y datos personales",
         "texto": "Consentimiento registrado en el momento de la inscripción, plantilla biométrica generada dentro del propio equipo y eliminación de los datos biométricos al cierre del evento, conservando solo el registro del consentimiento."
       },
       "acesso": {
@@ -185,13 +185,13 @@
     },
     "contato": {
       "titulo": "¿Cuál es su evento?",
-      "texto": "Cuéntenos cuántas personas asisten, cuántos puntos de acceso hay y cuántos días dura. Le respondemos con una propuesta que incluye personal, equipamiento y plazos.",
+      "texto": "Cuéntenos cuántas personas asisten, cuántos puntos de acceso hay y cuántos días dura. Le respondemos con una propuesta de acreditación y control de acceso. Si también necesita boletería o estacionamiento, consulte disponibilidad.",
       "whatsapp": "Escribir por WhatsApp",
       "email": "Enviar un correo"
     },
     "rodape": {
       "operada": "Plataforma operada por Mega Feira Tecnologia para Acessos Ltda",
-      "registro": "CNPJ 32.311.191/0001-07 — São Leopoldo, RS"
+      "registro": "CNPJ 32.311.191/0001-07 (registro fiscal de Brasil) — São Leopoldo, Brasil"
     }
   },
   "Cadastro": {

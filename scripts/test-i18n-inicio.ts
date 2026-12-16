@@ -7,24 +7,20 @@
  *    nenhum texto da página de antes ficou de fora.
  * 2. pt e es com as mesmas chaves e tags; es sem português, sem "tú/vos" e sem
  *    citar CPF ou lei brasileira.
- * 3. PENDENTES: trechos que só valem para o Brasil ficam IGUAIS ao pt até haver
- *    decisão. Ao decidir, traduza em es.json e tire a chave da lista.
+ * 3. Serviços em es: só o credenciamento facial é oferecido fora do Brasil.
+ *    Bilheteria e estacionamento são "bajo consulta", sem prometer equipe, e a
+ *    emissão fiscal não é citada. WhatsApp com mensagem pronta só em es.
  */
 import { execSync } from 'child_process'
+import { readFileSync } from 'fs'
 import pt from '../messages/pt.json'
 import es from '../messages/es.json'
 
 // Commit FIXO: o main com o PR #2, sem a tradução da página inicial.
 const BASE_ANTES = '61e96c1'
 
-const PENDENTES = [
-  'terminal.pessoa',
-  'clientes.expodireto.lugar', 'clientes.fenasoja.lugar', 'clientes.expofest.lugar', 'clientes.feicap.lugar',
-  'clientes.feaagri.lugar', 'clientes.construsul.lugar', 'clientes.expoagas.lugar',
-  'frentes.estacionamento.texto',
-  'ficha.privacidade.titulo',
-  'rodape.operada', 'rodape.registro'
-]
+// Nomes próprios do Brasil: ficam em português no es, com "Brasil" no lugar do estado.
+const NOMES_PROPRIOS = /^clientes\.\w+\.lugar$|^rodape\./
 // Marca, domínio, e-mail e medida: iguais nos dois idiomas, ficam no código.
 const FIXOS = ['mega', 'credenciamento', 'entrada', 'estacionamento', 'feira', 'megacredenciamento.com.br', 'megafeira@megafeira.com', '0,8 s']
 
@@ -60,7 +56,7 @@ ok([...p.keys()].join() === [...e.keys()].join(), `mesmas ${p.size} chaves, mesm
 const tags = (s = '') => (s.match(/<\/?[a-z]+>|\{[^}]*\}/g) || []).join(' ')
 const dif = [...p].filter(([k, v]) => tags(v) !== tags(e.get(k))).map(([k]) => k)
 ok(dif.length === 0, 'mesmas <tags>', dif)
-const decididos = [...e].filter(([k]) => !PENDENTES.includes(k)).concat(folhas(es.Layout, 'Layout'))
+const decididos = [...e].filter(([k]) => !NOMES_PROPRIOS.test(k)).concat(folhas(es.Layout, 'Layout'))
 const acha = (rx: RegExp) => decididos.filter(([, v]) => rx.test(v)).map(([k]) => k)
 const resto = acha(/[ãõç]|(?<!\p{L})(você|não|cadastro|equipe|vagas?|crachá|catracas?|bilheteria|ingresso|pátio|portão|uma|com|em|seu|sua)(?!\p{L})/iu)
 ok(resto.length === 0, 'es sem palavras do português', resto)
@@ -69,9 +65,23 @@ ok(tu.length === 0, 'es trata por "usted"', tu)
 const brasil = acha(/LGPD|13\.709|CNPJ|Rio Grande|(?<!\p{L})(CPF|RS|ley)(?!\p{L})/iu)
 ok(brasil.length === 0, 'es não cita CPF, CNPJ nem lei brasileira', brasil)
 
-console.log('\n── 3. pendentes de decisão')
-const mexidos = PENDENTES.filter((k) => !p.has(k) || p.get(k) !== e.get(k))
-ok(mexidos.length === 0, `${PENDENTES.length} trechos só do Brasil continuam iguais ao pt`, mexidos)
+const nomes = [...e].filter(([k]) => NOMES_PROPRIOS.test(k))
+ok(nomes.length === 9 && nomes.every(([, v]) => !/(?<!\p{L})RS(?!\p{L})|Misiones/u.test(v)), 'clientes e rodapé sem "RS" nem "Misiones"', nomes)
+ok(nomes.filter(([k]) => k !== 'rodape.operada').every(([, v]) => v.endsWith(', Brasil')), 'clientes e rodapé dizem "Brasil"', nomes)
+
+console.log('\n── 3. serviços em es')
+const v = (k: string) => e.get(k) || ''
+for (const s of ['entrada', 'estacionamento', 'feira']) {
+  ok(v(`frentes.${s}.papel`).endsWith('bajo consulta') && /Consulte/.test(v(`frentes.${s}.texto`)), `${s}: bajo consulta`)
+  ok(!/nuestro equipo|personal|en el lugar|fiscal|factura/i.test(v(`frentes.${s}.papel`) + v(`frentes.${s}.texto`)), `${s}: não promete equipe nem emissão fiscal`)
+}
+ok(!/fiscal|factura/i.test([...e].filter(([k]) => k !== 'rodape.registro').map(([, x]) => x).join(' ')), 'fiscal só no CNPJ do rodapé')
+for (const [k, x] of [...e, ['Layout.description', es.Layout.description]] as [string, string][]) {
+  if (/estacionamiento|boletería/i.test(x) && /^(hero|frentes\.intro|contato|Layout)/.test(k)) ok(/bajo consulta|consulte/i.test(x), `${k}: diz que é sob consulta`, x)
+}
+const agora = readFileSync('app/page.tsx', 'utf8')
+ok(fonte.includes('href="https://wa.me/5551992456196"') && agora.includes("const WHATSAPP = 'https://wa.me/5551992456196'") && /=== 'es' \? .*encodeURIComponent\(MENSAGEM_ES\).* : WHATSAPP/.test(agora),
+  'WhatsApp: mesmo número; mensagem pronta só em es')
 
 console.log(falhas === 0 ? '\nTODOS PASSARAM' : `\n${falhas} FALHA(S)`)
 process.exit(falhas === 0 ? 0 : 1)
