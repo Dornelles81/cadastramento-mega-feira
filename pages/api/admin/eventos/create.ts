@@ -3,6 +3,7 @@ import { prisma } from '../../../../lib/prisma'
 import { requireAuth, isSuperAdmin, createAuditLog } from '../../../../lib/auth'
 import { paisPadraoDe } from '../../../../lib/participants/pais-evento'
 import { divisaoValida } from '../../../../lib/event/divisoes-pais'
+import { mensagemSucessoPadrao } from '../../../../lib/event/mensagem-sucesso'
 
 /**
  * API: Criar novo evento (SUPER ADMIN apenas)
@@ -159,7 +160,7 @@ export default async function handler(
         enableQRCode: enableQRCode !== false,
         enableExport: true,
         welcomeMessage: `Bem-vindo ao cadastramento do ${name}!`,
-        successMessage: 'Cadastro realizado com sucesso! Retire sua credencial física na secretaria do parque.',
+        successMessage: mensagemSucessoPadrao(defaultCountry),
         consentText: 'Autorizo o uso da minha imagem facial para controle de acesso ao evento.',
         notifyOnRegister: true,
         notifyOnApprove: false,

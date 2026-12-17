@@ -75,7 +75,7 @@ async function main() {
     const semComentario = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     return [...semComentario.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`]*)`/g)].map((m) => m[1] ?? m[2]).filter((t) => /[a-zà-ú]{3}.* |[ãõçáéíóúê]/i.test(t))
   }
-  const todoServidor = alterados.concat('lib/auth/erros-login.ts', 'lib/whatsapp/mensagem-aprovacao.ts').map((f) => literais(deAgora(f)).join('\n')).join('\n')
+  const todoServidor = alterados.concat('lib/auth/erros-login.ts', 'lib/event/mensagem-sucesso.ts', 'lib/whatsapp/mensagem-aprovacao.ts').map((f) => literais(deAgora(f)).join('\n')).join('\n')
   const sumiram = alterados.filter((f) => !EXECUTADOS.test(f)).flatMap((f) =>
     literais(deAntes(f)).filter((t) => !t.startsWith('❌') && !todoServidor.includes(t)) // ❌ = console.log
       .map((t) => `${f}: ${t}`))

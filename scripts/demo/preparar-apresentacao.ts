@@ -160,14 +160,16 @@ async function main() {
       name: def.name, description: def.description, status: 'active', isActive: true, isPublic: true,
       startDate: INICIO, endDate: FIM, timezone: 'America/Asuncion', maxCapacity: 2000,
       venueName: 'Predio Ferial Demo', venueAddress: null,
-      // Só o feria-demo mudou de lugar; o dos stands segue como estava (decisão do usuário).
       ...(def.slug === 'feria-demo'
         ? { venueCity: 'Encarnación', venueState: 'Itapúa' }
-        : { venueCity: 'Asunción', venueState: 'PY' }),
+        : { venueCity: 'Asunción', venueState: 'Asunción' }),
       organizerName: 'Organización de la feria (demo)'
     }
+    // Nome, logo e cor são ajustados na própria demo, conforme o cliente da vez:
+    // evento que já existe os conserva (logo e cor nem entram aqui).
+    const { name: _nome, ...semNome } = dados
     const ev = await prisma.event.upsert({
-      where: { slug: def.slug }, update: dados,
+      where: { slug: def.slug }, update: semNome,
       create: { ...dados, slug: def.slug, code: def.slug.toUpperCase() }
     })
     const config = {

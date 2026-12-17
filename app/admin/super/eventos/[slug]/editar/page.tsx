@@ -4,6 +4,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter, useParams } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
 import PaisEDivisao from '../../../../../../components/admin/PaisEDivisao'
+import { mensagemSucessoPadrao } from '../../../../../../lib/event/mensagem-sucesso'
 import {
   DEFAULT_DAYS_BEFORE_START,
   registrationDeadlineLabel
@@ -166,7 +167,7 @@ export default function EditarEventoPage() {
         standApprovalEnabled: event.eventConfigs?.standApprovalEnabled === true,
         enableCheckIn: event.eventConfigs?.enableCheckIn !== undefined ? event.eventConfigs.enableCheckIn : true,
         enableQRCode: event.eventConfigs?.enableQRCode !== undefined ? event.eventConfigs.enableQRCode : true,
-        successMessage: event.eventConfigs?.successMessage || 'Cadastro realizado com sucesso! Retire sua credencial física na secretaria do parque.',
+        successMessage: event.eventConfigs?.successMessage || mensagemSucessoPadrao(event.eventConfigs?.defaultCountry),
         // SEM fallback de propósito: vazio significa "usar o texto padrão da
         // tela final", e preencher aqui gravaria um texto em eventos que não pediram.
         standSuccessMessage: event.eventConfigs?.standSuccessMessage || '',

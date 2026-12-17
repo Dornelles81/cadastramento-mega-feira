@@ -9,6 +9,7 @@ import { execSync } from 'child_process'
 import { PAISES_DO_EVENTO, divisaoValida, divisoesDe } from '../lib/event/divisoes-pais'
 import { PAISES_PADRAO } from '../lib/participants/pais-evento'
 import { buildConsentVars } from '../lib/consent'
+import { mensagemSucessoPadrao } from '../lib/event/mensagem-sucesso'
 import pt from '../messages/pt.json'
 import es from '../messages/es.json'
 
@@ -52,6 +53,12 @@ const local = (venueCity: string, venueState: string | null) => buildConsentVars
 ok(local('Esteio', 'RS') === 'Local — Esteio/RS', 'termo no Brasil: Esteio/RS')
 ok(local('Encarnación', 'Itapúa') === 'Local — Encarnación/Itapúa', 'termo no Paraguai: Encarnación/Itapúa')
 ok(local('Asunción', 'Asunción') === 'Local — Asunción', 'capital não se repete no termo')
+
+const api = execSync(`git show "${ANTES}:pages/api/admin/eventos/create.ts"`, { encoding: 'utf8' })
+const mensagemAntes = /successMessage: '([^']+)'/.exec(api)?.[1]
+ok(!!mensagemAntes && ['', null, undefined, 'XX'].every((p) => mensagemSucessoPadrao(p) === mensagemAntes), 'mensagem de sucesso no Brasil: a de sempre')
+ok(['PY', 'AR'].every((p) => mensagemSucessoPadrao(p).startsWith('¡Inscripción realizada')), 'mensagem de sucesso em PY e AR: em espanhol')
+ok(local('Asunción', 'PY') !== local('Asunción', 'Asunción'), 'termo do stand sem "Asunción/PY"')
 
 console.log(falhas === 0 ? '\nTODOS PASSARAM' : `\n${falhas} FALHA(S)`)
 process.exit(falhas === 0 ? 0 : 1)
