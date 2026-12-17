@@ -3,6 +3,7 @@ import { requireAuth, isSuperAdmin } from '../../../../lib/auth'
 import { prisma } from '../../../../lib/prisma'
 import { visibleParticipantsRelationWhere } from '../../../../lib/participants/visibility'
 import { paisPadraoDe } from '../../../../lib/participants/pais-evento'
+import { divisaoValida } from '../../../../lib/event/divisoes-pais'
 
 
 /**
@@ -156,6 +157,19 @@ export default async function handler(
         return res.status(404).json({ error: 'Evento não encontrado' })
       }
 
+      // Local: so o que MUDOU entra no update. O form manda os quatro sempre, e
+      // evento antigo (nulo, ou com valor fora da lista) tem que sair igual de um
+      // salvamento feito por outro motivo.
+      const local: Partial<Record<'venueName' | 'venueAddress' | 'venueCity' | 'venueState', string | null>> = {}
+      for (const [campo, valor] of Object.entries({ venueName, venueAddress, venueCity, venueState })) {
+        const c = campo as keyof typeof local
+        if (valor !== undefined && (valor || null) !== (existingEvent[c] || null)) local[c] = valor || null
+      }
+      const paisFinal = defaultCountry !== undefined ? defaultCountry : existingEvent.eventConfigs?.defaultCountry
+      if (!divisaoValida(paisFinal, local.venueState)) {
+        return res.status(400).json({ error: 'A divisão informada não pertence ao país do evento' })
+      }
+
       // Update event basic info
       // IMPORTANT: Add 12:00:00 to dates to avoid timezone issues
       // When dates are stored as midnight UTC, they can appear as the previous day
@@ -173,6 +187,7 @@ export default async function handler(
               : null
           }),
           ...(maxCapacity && { maxCapacity: parseInt(maxCapacity) }),
+          ...local,
           ...(status && { status }),
           ...(typeof isActive === 'boolean' && { isActive }),
           ...(typeof isPublic === 'boolean' && { isPublic }),

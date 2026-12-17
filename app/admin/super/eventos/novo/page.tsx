@@ -3,6 +3,10 @@
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
+import PaisEDivisao from '../../../../../components/admin/PaisEDivisao'
+
+// Ponto de partida do formulário: Brasil ('') e RS, como sempre foi.
+const LOCAL_INICIAL = { pais: '', divisao: 'RS' }
 
 export default function NovoEventoPage() {
   const { data: session, status } = useSession()
@@ -28,7 +32,8 @@ export default function NovoEventoPage() {
     venueName: '',
     venueAddress: '',
     venueCity: '',
-    venueState: 'RS',
+    defaultCountry: LOCAL_INICIAL.pais,
+    venueState: LOCAL_INICIAL.divisao,
     logoUrl: '',
     primaryColor: '#8B5CF6',
     secondaryColor: '#EC4899',
@@ -429,6 +434,13 @@ export default function NovoEventoPage() {
                 />
               </div>
 
+              <PaisEDivisao
+                pais={formData.defaultCountry}
+                divisao={formData.venueState}
+                inicial={LOCAL_INICIAL}
+                onChange={({ pais, divisao }) => setFormData({ ...formData, defaultCountry: pais, venueState: divisao })}
+              />
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Cidade
@@ -440,45 +452,6 @@ export default function NovoEventoPage() {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 bg-white text-gray-900"
                   placeholder="Esteio"
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Estado
-                </label>
-                <select
-                  value={formData.venueState}
-                  onChange={(e) => setFormData({ ...formData, venueState: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 bg-white text-gray-900"
-                >
-                  <option value="AC">Acre</option>
-                  <option value="AL">Alagoas</option>
-                  <option value="AP">Amapá</option>
-                  <option value="AM">Amazonas</option>
-                  <option value="BA">Bahia</option>
-                  <option value="CE">Ceará</option>
-                  <option value="DF">Distrito Federal</option>
-                  <option value="ES">Espírito Santo</option>
-                  <option value="GO">Goiás</option>
-                  <option value="MA">Maranhão</option>
-                  <option value="MT">Mato Grosso</option>
-                  <option value="MS">Mato Grosso do Sul</option>
-                  <option value="MG">Minas Gerais</option>
-                  <option value="PA">Pará</option>
-                  <option value="PB">Paraíba</option>
-                  <option value="PR">Paraná</option>
-                  <option value="PE">Pernambuco</option>
-                  <option value="PI">Piauí</option>
-                  <option value="RJ">Rio de Janeiro</option>
-                  <option value="RN">Rio Grande do Norte</option>
-                  <option value="RS">Rio Grande do Sul</option>
-                  <option value="RO">Rondônia</option>
-                  <option value="RR">Roraima</option>
-                  <option value="SC">Santa Catarina</option>
-                  <option value="SP">São Paulo</option>
-                  <option value="SE">Sergipe</option>
-                  <option value="TO">Tocantins</option>
-                </select>
               </div>
             </div>
           </div>

@@ -1,6 +1,8 @@
 import { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../../../lib/prisma'
 import { requireAuth, isSuperAdmin, createAuditLog } from '../../../../lib/auth'
+import { paisPadraoDe } from '../../../../lib/participants/pais-evento'
+import { divisaoValida } from '../../../../lib/event/divisoes-pais'
 
 /**
  * API: Criar novo evento (SUPER ADMIN apenas)
@@ -36,6 +38,8 @@ export default async function handler(
       venueAddress,
       venueCity,
       venueState,
+      // Pais padrao. Ausente, '' ou null = Brasil.
+      defaultCountry,
       primaryColor,
       secondaryColor,
       accentColor,
@@ -52,6 +56,14 @@ export default async function handler(
       return res.status(400).json({
         error: 'Campos obrigatórios: slug, name, code, startDate, endDate'
       })
+    }
+
+    // Conferidos ANTES de gravar: evento e configuracao sao duas escritas.
+    if (defaultCountry && !paisPadraoDe(defaultCountry)) {
+      return res.status(400).json({ error: 'defaultCountry inválido' })
+    }
+    if (!divisaoValida(defaultCountry, venueState)) {
+      return res.status(400).json({ error: 'A divisão informada não pertence ao país do evento' })
     }
 
     // Check if slug already exists
@@ -135,6 +147,7 @@ export default async function handler(
       data: {
         eventId: event.id,
         logoUrl: logoUrl || null,
+        defaultCountry: defaultCountry || null,
         primaryColor: primaryColor || '#8B5CF6',
         secondaryColor: secondaryColor || '#EC4899',
         accentColor: accentColor || '#F59E0B',

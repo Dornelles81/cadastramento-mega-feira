@@ -430,7 +430,8 @@
   },
   "Internacional": {
     "documento": {
-      "PY": "Cédula de Identidad"
+      "PY": "Cédula de Identidad",
+      "AR": "DNI"
     },
     "outroDocumento": "Tenho outro documento",
     "cpf": "CPF (Brasil)",

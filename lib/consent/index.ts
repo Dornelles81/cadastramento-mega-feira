@@ -295,7 +295,11 @@ export function buildConsentVars(ev: EventLike, opts?: ConsentVarsOpts, version?
   // fuso, toLocaleDateString desloca um dia (servidor UTC vs. local UTC-3).
   const fmt = (d: Date | string) =>
     new Date(d).toLocaleDateString(padroes.tagData, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
-  const cidadeUf = ev.venueCity && ev.venueState ? `${ev.venueCity}/${ev.venueState}` : null
+  // Cidade com o nome da divisão (Asunción, Córdoba): uma vez só. No Brasil a
+  // divisão é a sigla, então nunca coincide e o texto é o de sempre.
+  const cidadeUf = ev.venueCity && ev.venueState
+    ? ev.venueCity === ev.venueState ? ev.venueCity : `${ev.venueCity}/${ev.venueState}`
+    : null
   const local =
     [ev.venueName, cidadeUf || ev.venueAddress].filter(Boolean).join(' — ') || padroes.localPadrao
   return {

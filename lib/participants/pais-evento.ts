@@ -7,12 +7,14 @@
  * código do país (lib/participants/telefone-internacional.ts).
  *
  * Para abrir outro país: uma linha aqui, o rótulo do documento em
- * messages/*.json (Internacional.documento) e a opção no painel.
+ * messages/*.json (Internacional.documento) e as divisões do país em
+ * lib/event/divisoes-pais.ts, que alimentam o painel.
  */
 import type { TipoDocumento } from './documento'
 
 export const PAISES_PADRAO = {
-  PY: { documento: 'CI' as TipoDocumento, ddi: '595' as const, exemploDocumento: '1.234.567' }
+  PY: { documento: 'CI' as TipoDocumento, ddi: '595' as const, exemploDocumento: '1.234.567' },
+  AR: { documento: 'DNI' as TipoDocumento, ddi: '54' as const, exemploDocumento: '30.123.456' }
 }
 export type PaisPadrao = keyof typeof PAISES_PADRAO
 

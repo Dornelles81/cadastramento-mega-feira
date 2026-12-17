@@ -159,7 +159,11 @@ async function main() {
     const dados = {
       name: def.name, description: def.description, status: 'active', isActive: true, isPublic: true,
       startDate: INICIO, endDate: FIM, timezone: 'America/Asuncion', maxCapacity: 2000,
-      venueName: 'Predio Ferial Demo', venueCity: 'Asunción', venueState: 'PY', venueAddress: null,
+      venueName: 'Predio Ferial Demo', venueAddress: null,
+      // Só o feria-demo mudou de lugar; o dos stands segue como estava (decisão do usuário).
+      ...(def.slug === 'feria-demo'
+        ? { venueCity: 'Encarnación', venueState: 'Itapúa' }
+        : { venueCity: 'Asunción', venueState: 'PY' }),
       organizerName: 'Organización de la feria (demo)'
     }
     const ev = await prisma.event.upsert({

@@ -3,6 +3,7 @@
 import { useSession } from 'next-auth/react'
 import { useRouter, useParams } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
+import PaisEDivisao from '../../../../../../components/admin/PaisEDivisao'
 import {
   DEFAULT_DAYS_BEFORE_START,
   registrationDeadlineLabel
@@ -18,6 +19,10 @@ interface Event {
   endDate: string
   registrationDeadline?: string | null
   maxCapacity: number
+  venueName?: string | null
+  venueAddress?: string | null
+  venueCity?: string | null
+  venueState?: string | null
   status: string
   isActive: boolean
   isPublic: boolean
@@ -78,6 +83,10 @@ export default function EditarEventoPage() {
     autoApprove: false,
     allowForeignDocument: false,
     defaultCountry: '', // '' = Brasil
+    venueName: '',
+    venueAddress: '',
+    venueCity: '',
+    venueState: '',
     standApprovalEnabled: false,
     enableCheckIn: true,
     enableQRCode: true,
@@ -150,6 +159,10 @@ export default function EditarEventoPage() {
         autoApprove: event.eventConfigs?.autoApprove !== undefined ? event.eventConfigs.autoApprove : false,
         allowForeignDocument: event.eventConfigs?.allowForeignDocument === true,
         defaultCountry: event.eventConfigs?.defaultCountry || '',
+        venueName: event.venueName || '',
+        venueAddress: event.venueAddress || '',
+        venueCity: event.venueCity || '',
+        venueState: event.venueState || '',
         standApprovalEnabled: event.eventConfigs?.standApprovalEnabled === true,
         enableCheckIn: event.eventConfigs?.enableCheckIn !== undefined ? event.eventConfigs.enableCheckIn : true,
         enableQRCode: event.eventConfigs?.enableQRCode !== undefined ? event.eventConfigs.enableQRCode : true,
@@ -519,6 +532,60 @@ export default function EditarEventoPage() {
             </div>
           </div>
 
+          {/* Venue */}
+          <div className="bg-white rounded-lg shadow-sm p-6">
+            <h2 className="text-lg font-bold text-gray-800 mb-4">
+              📍 Local do Evento
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Nome do Local
+                </label>
+                <input
+                  type="text"
+                  value={formData.venueName}
+                  onChange={(e) => setFormData({ ...formData, venueName: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 bg-white text-gray-900"
+                  placeholder="Parque de Exposições"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Endereço
+                </label>
+                <input
+                  type="text"
+                  value={formData.venueAddress}
+                  onChange={(e) => setFormData({ ...formData, venueAddress: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 bg-white text-gray-900"
+                  placeholder="Av. Assis Brasil, 10000"
+                />
+              </div>
+
+              <PaisEDivisao
+                pais={formData.defaultCountry}
+                divisao={formData.venueState}
+                inicial={{ pais: event.eventConfigs?.defaultCountry || '', divisao: event.venueState || '' }}
+                onChange={({ pais, divisao }) => setFormData({ ...formData, defaultCountry: pais, venueState: divisao })}
+              />
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Cidade
+                </label>
+                <input
+                  type="text"
+                  value={formData.venueCity}
+                  onChange={(e) => setFormData({ ...formData, venueCity: e.target.value })}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 bg-white text-gray-900"
+                  placeholder="Esteio"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Customization */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">
@@ -623,23 +690,6 @@ export default function EditarEventoPage() {
                   <div className="text-sm text-gray-600">Cadastros são aprovados automaticamente</div>
                 </div>
               </label>
-
-              <div className="p-3 bg-gray-50 rounded-lg">
-                <label htmlFor="defaultCountry" className="block font-medium text-gray-800">País padrão do evento</label>
-                <p className="text-sm text-gray-600 mb-2">
-                  Paraguai: o cadastro abre em Cédula de Identidad, aceita outros documentos (CPF
-                  incluído) e o telefone permite +595, +54 e +55. Brasil: CPF e telefone com DDD.
-                </p>
-                <select
-                  id="defaultCountry"
-                  value={formData.defaultCountry}
-                  onChange={(e) => setFormData({ ...formData, defaultCountry: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900"
-                >
-                  <option value="">Brasil (padrão)</option>
-                  <option value="PY">Paraguai</option>
-                </select>
-              </div>
 
               <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
                 <input
