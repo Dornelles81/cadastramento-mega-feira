@@ -3,6 +3,19 @@
 const createNextIntlPlugin = require('next-intl/plugin')
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
+// DEMO (branch i18n-espanhol): fora do buscador. A Vercel só põe o noindex
+// automático nas URLs *.vercel.app; um domínio próprio ligado a um branch, como
+// demo.megacredenciamento.com.br, sai SEM ele e pode ser indexado.
+// Vale só em preview: em produção e localmente a lista é vazia e nada muda. Sem o
+// nome do branch (deploy pela linha de comando) também bloqueia, por segurança.
+function semIndexacaoNaDemo() {
+  if (process.env.VERCEL_ENV !== 'preview') return []
+  const branch = process.env.VERCEL_GIT_COMMIT_REF
+  if (branch && branch !== 'i18n-espanhol') return []
+  // '/:path*' inclui a home. Fica por ÚLTIMO em headers(): vence os outros.
+  return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Development optimization
@@ -84,6 +97,7 @@ const nextConfig = {
           },
         ],
       },
+      ...semIndexacaoNaDemo(),
     ]
   },
 

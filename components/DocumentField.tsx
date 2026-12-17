@@ -264,7 +264,7 @@ export default function DocumentField({
   if (mode === 'camera') {
     return (
       <div className="space-y-3">
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-white">
           {label} {required && <span className="text-red-500">*</span>}
         </label>
         
@@ -314,7 +314,7 @@ export default function DocumentField({
   if (mode === 'preview' || preview) {
     return (
       <div className="space-y-3">
-        <label className="block text-sm font-medium text-gray-700">
+        <label className="block text-sm font-medium text-white">
           {label} {required && <span className="text-red-500">*</span>}
         </label>
 
@@ -359,12 +359,12 @@ export default function DocumentField({
   // Idle mode
   return (
     <div className="space-y-3">
-      <label className="block text-sm font-medium text-gray-700">
+      <label className="block text-sm font-medium text-white">
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       
       {description && (
-        <p className="text-xs text-gray-500">{description}</p>
+        <p className="text-xs text-white/70">{description}</p>
       )}
 
       {error && (
@@ -399,7 +399,7 @@ export default function DocumentField({
         className="hidden"
       />
 
-      <div className="text-xs text-gray-500 text-center">
+      <div className="text-xs text-white/70 text-center">
         {normalizedFormats.length > 0 ? t('formats', { list: normalizedFormats.join(', ').toUpperCase() }) : ''}{t('maxSize', { max: maxSizeMB })}
       </div>
     </div>

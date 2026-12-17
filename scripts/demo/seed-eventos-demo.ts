@@ -1,23 +1,20 @@
 /**
- * Eventos de DEMONSTRAÇÃO (i18n / cliente no Paraguai) — só no banco da demo.
+ * Eventos de TESTE em português — só no banco da demo.
  *
  *   node scripts/demo.js script scripts/demo/seed-eventos-demo.ts
  *
  * Idempotente (upsert por slug). Não apaga nada. Recusa rodar se o banco não
  * for o da demo, mesmo que alguém o chame por fora do demo.js.
  *
- *   feria-demo           termo 1.0-es, aceita documento estrangeiro, e-mail e telefone
  *   feira-demo-pt        termo 1.0 (pt)
  *   feira-demo-legado    sem versão de termo (modal antigo)
  *   feira-demo-encerrada encerrada (tela de erro)
- *   feria-demo-stand     com um stand e link de cadastro (documento estrangeiro)
  *
- * Com DEMO_TOKEN_SAIDA=<arquivo>, grava ali o link de cadastro do stand —
- * nunca na tela. Sem a variável, o token do stand não é (re)gerado.
+ * Só eventos de TESTE em português. Os da apresentação (feria-demo e
+ * feria-demo-stand) vêm de scripts/demo/preparar-apresentacao.ts, e os links e a
+ * conta de administrador, de scripts/demo/gerar-acesso.ts.
  */
 import { PrismaClient } from '@prisma/client'
-import { randomBytes, createHash } from 'crypto'
-import { writeFileSync } from 'fs'
 
 function hostDe(url?: string): string {
   try { return new URL(String(url)).hostname } catch { return '' }
@@ -50,16 +47,9 @@ interface Demo {
   consentTermVersion: string | null
   allowForeignDocument: boolean
   emailEPhone: boolean
-  defaultCountry?: string // ausente = não mexe no que o painel gravou
 }
 
 const EVENTOS: Demo[] = [
-  {
-    slug: 'feria-demo', name: 'Feria Demo 2026', description: 'Evento de demostración',
-    status: 'active', startDate: new Date(hoje.getTime() - dia), endDate: new Date(hoje.getTime() + 30 * dia),
-    venueName: 'Centro de Convenciones', venueCity: 'Asunción', venueState: 'PY',
-    consentTermVersion: '1.0-es', allowForeignDocument: true, emailEPhone: true, defaultCountry: 'PY',
-  },
   {
     slug: 'feira-demo-pt', name: 'Feira Demo PT', description: 'Evento de demonstração',
     status: 'active', startDate: new Date(hoje.getTime() - dia), endDate: new Date(hoje.getTime() + 30 * dia),
@@ -78,12 +68,6 @@ const EVENTOS: Demo[] = [
     venueName: 'Pavilhão Demo', venueCity: 'Porto Alegre', venueState: 'RS',
     consentTermVersion: null, allowForeignDocument: false, emailEPhone: false,
   },
-  {
-    slug: 'feria-demo-stand', name: 'Feria Demo Stands', description: 'Inscripción por stand',
-    status: 'active', startDate: new Date(hoje.getTime() - dia), endDate: new Date(hoje.getTime() + 30 * dia),
-    venueName: 'Centro de Convenciones', venueCity: 'Asunción', venueState: 'PY',
-    consentTermVersion: '1.0-es', allowForeignDocument: true, emailEPhone: true, defaultCountry: 'PY',
-  },
 ]
 
 async function main() {
@@ -101,7 +85,6 @@ async function main() {
     const config = {
       requireConsent: true, requireFace: true, autoApprove: false,
       consentTermVersion: d.consentTermVersion, allowForeignDocument: d.allowForeignDocument,
-      ...(d.defaultCountry && { defaultCountry: d.defaultCountry }),
     }
     await prisma.eventConfig.upsert({
       where: { eventId: ev.id },
@@ -120,23 +103,6 @@ async function main() {
     console.log(`ok  ${d.slug}  (termo ${d.consentTermVersion ?? '—'}, status ${d.status})`)
   }
 
-  const saida = process.env.DEMO_TOKEN_SAIDA
-  if (saida) {
-    const ev = await prisma.event.findUniqueOrThrow({ where: { slug: 'feria-demo-stand' } })
-    const stand = (await prisma.stand.findFirst({ where: { eventId: ev.id, code: 'DEMO-01' } })) ??
-      (await prisma.stand.create({ data: { eventId: ev.id, name: 'Stand Demo', code: 'DEMO-01', maxRegistrations: 50 } }))
-    // Um link por vez: os anteriores gerados por este seed são revogados.
-    await prisma.standAccessToken.updateMany({
-      where: { standId: stand.id, createdBy: 'seed-demo', revokedAt: null },
-      data: { revokedAt: new Date() },
-    })
-    const token = randomBytes(32).toString('base64url') // mesmo formato de lib/stand-access/tokens.ts
-    await prisma.standAccessToken.create({
-      data: { standId: stand.id, tokenHash: createHash('sha256').update(token).digest('hex'), scope: 'register', createdBy: 'seed-demo' },
-    })
-    writeFileSync(saida, token)
-    console.log('ok  link de cadastro do stand gravado no arquivo indicado (token não exibido)')
-  }
 }
 
 main()
