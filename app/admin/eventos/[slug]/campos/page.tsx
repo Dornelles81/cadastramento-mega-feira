@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
+import OpcaoDocumentoEvento from '../../../../../components/admin/OpcaoDocumentoEvento'
 
 interface Event {
   id: string
@@ -217,6 +218,8 @@ export default function EventFieldsPage() {
             </button>
           </div>
         </div>
+
+        <OpcaoDocumentoEvento slug={slug} />
 
         {/* Fields List */}
         <div className="bg-white rounded-lg shadow-sm p-6">

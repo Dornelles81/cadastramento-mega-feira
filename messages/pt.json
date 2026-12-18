@@ -1404,7 +1404,8 @@
     "telefoneCelularSem9": "Número inválido: celular começa com 9 depois do DDD. Telefone fixo tem 8 dígitos depois do DDD.",
     "telefoneFaltaDigito": "Parece faltar um dígito: celular tem 9 dígitos depois do DDD (ex.: (55) 99999-9999).",
     "telefoneParaguai": "Telefone do Paraguai (+595) inválido. Ex.: 981 123456",
-    "telefoneArgentina": "Telefone da Argentina (+54) inválido. Informe área e número, sem 0 e sem 15. Ex.: 9 11 2345-6789"
+    "telefoneArgentina": "Telefone da Argentina (+54) inválido. Informe área e número, sem 0 e sem 15. Ex.: 9 11 2345-6789",
+    "documentoObrigatorio": "O documento \"{label}\" é obrigatório."
   },
   "AdminErrosApi": {
     "loginObrigatorio": "Email e senha são obrigatórios",

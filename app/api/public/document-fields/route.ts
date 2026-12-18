@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '../../../../lib/prisma'
+import { cobraObrigatorio, documentosDoFormulario } from '../../../../lib/event/documentos-cadastro'
 
 // GET active document fields for public form
 export async function GET(request: NextRequest) {
@@ -76,9 +77,15 @@ export async function GET(request: NextRequest) {
           : ['jpg', 'jpeg', 'png'])
     }))
 
+    // "Pedir documento no cadastro": desligada some tudo; ligada, a tela cobra o
+    // obrigatório. Não definida (ou sem evento): como sempre foi.
+    const opcao = eventId
+      ? (await prisma.eventConfig.findUnique({ where: { eventId }, select: { requestDocuments: true } }))?.requestDocuments
+      : null
+
     // Return with no-cache headers to prevent browser caching
     return NextResponse.json(
-      { documents: normalizedDocuments },
+      { documents: documentosDoFormulario(normalizedDocuments, opcao), cobrarObrigatorio: cobraObrigatorio(opcao) },
       {
         headers: {
           'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',

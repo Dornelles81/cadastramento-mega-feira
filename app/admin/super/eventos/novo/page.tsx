@@ -543,8 +543,8 @@ export default function NovoEventoPage() {
                   className="w-5 h-5 text-purple-600 rounded"
                 />
                 <div>
-                  <div className="font-medium text-gray-800">Exigir Documentos</div>
-                  <div className="text-sm text-gray-600">Upload de documentos é obrigatório</div>
+                  <div className="font-medium text-gray-800">Pedir documento no cadastro</div>
+                  <div className="text-sm text-gray-600">Marcada: o cadastro pede os documentos configurados nas telas Campos e Documentos e cobra o obrigatório. Desmarcada: não pede documento.</div>
                 </div>
               </label>
 

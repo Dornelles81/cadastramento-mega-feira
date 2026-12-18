@@ -127,15 +127,10 @@ async function limpar() {
 }
 
 // Mesmos campos de um evento real com stands: nome, documento e telefone. Sem
-// e-mail, sem tipo de inscrição e sem escolha de stand: o stand vem do link.
+// e-mail, sem tipo de inscrição, sem escolha de stand (vem do link) e sem foto de documento.
 async function campos(eventId: string) {
   const lista = [
     { fieldName: '_system_phone', label: 'Teléfono', type: 'tel', required: true, order: 0 },
-    // enableOCR é o que faz a IMAGEM ser gravada; sem ele só vai o nome do arquivo.
-    {
-      fieldName: 'documento_de_identidad', label: 'Foto del documento de identidad (opcional)', type: 'file', required: false, order: 3,
-      placeholder: 'Cédula de identidad o pasaporte', options: ['jpg', 'jpeg', 'png', 'pdf'], validation: { enableOCR: true, maxSize: 5 }
-    }
   ]
   await prisma.customField.deleteMany({ where: { eventId, fieldName: { notIn: lista.map((c) => c.fieldName) } } })
   for (const c of lista) {
@@ -169,6 +164,7 @@ async function main() {
     const config = {
       requireConsent: true, requireFace: true, autoApprove: false, consentTermVersion: '1.0-es',
       allowForeignDocument: true, defaultCountry: 'PY', standApprovalEnabled: def.standApproval,
+      requestDocuments: false, // como num evento real com stands: sem documento
       welcomeMessage: def.welcome, successMessage: def.success, standSuccessMessage: null
     }
     await prisma.eventConfig.upsert({ where: { eventId: ev.id }, update: config, create: { ...config, eventId: ev.id } })

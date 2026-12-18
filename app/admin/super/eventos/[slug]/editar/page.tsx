@@ -4,6 +4,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter, useParams } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
 import PaisEDivisao from '../../../../../../components/admin/PaisEDivisao'
+import { TEXTO_OPCAO_DOCUMENTO, valorDaOpcao } from '../../../../../../components/admin/OpcaoDocumentoEvento'
 import { mensagemSucessoPadrao } from '../../../../../../lib/event/mensagem-sucesso'
 import {
   DEFAULT_DAYS_BEFORE_START,
@@ -41,6 +42,7 @@ interface Event {
     autoApprove?: boolean
     allowForeignDocument?: boolean
     defaultCountry?: string | null
+    requestDocuments?: boolean | null
     standApprovalEnabled?: boolean
     enableCheckIn?: boolean
     enableQRCode?: boolean
@@ -84,6 +86,7 @@ export default function EditarEventoPage() {
     autoApprove: false,
     allowForeignDocument: false,
     defaultCountry: '', // '' = Brasil
+    requestDocuments: '' as '' | 'sim' | 'nao', // '' = não definida
     venueName: '',
     venueAddress: '',
     venueCity: '',
@@ -160,6 +163,7 @@ export default function EditarEventoPage() {
         autoApprove: event.eventConfigs?.autoApprove !== undefined ? event.eventConfigs.autoApprove : false,
         allowForeignDocument: event.eventConfigs?.allowForeignDocument === true,
         defaultCountry: event.eventConfigs?.defaultCountry || '',
+        requestDocuments: valorDaOpcao(event.eventConfigs?.requestDocuments),
         venueName: event.venueName || '',
         venueAddress: event.venueAddress || '',
         venueCity: event.venueCity || '',
@@ -219,7 +223,8 @@ export default function EditarEventoPage() {
         // volta a ser calculado (startDate - 4 dias).
         body: JSON.stringify({
           ...formData,
-          registrationDeadline: formData.registrationDeadline || null
+          registrationDeadline: formData.registrationDeadline || null,
+          requestDocuments: formData.requestDocuments === 'sim' ? true : formData.requestDocuments === 'nao' ? false : null
         })
       })
 
@@ -666,18 +671,22 @@ export default function EditarEventoPage() {
                 </div>
               </label>
 
-              <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
-                <input
-                  type="checkbox"
-                  checked={formData.requireDocuments}
-                  onChange={(e) => setFormData({ ...formData, requireDocuments: e.target.checked })}
-                  className="w-5 h-5 text-purple-600 rounded"
-                />
-                <div>
-                  <div className="font-medium text-gray-800">Exigir Documentos</div>
-                  <div className="text-sm text-gray-600">Upload de documentos é obrigatório</div>
-                </div>
-              </label>
+              <div className="p-3 bg-gray-50 rounded-lg">
+                <label htmlFor="requestDocuments" className="block font-medium text-gray-800">{TEXTO_OPCAO_DOCUMENTO.titulo}</label>
+                <p className="text-sm text-gray-600 mb-2">Vale para os campos de arquivo da tela Campos e para a tela Documentos do evento.</p>
+                <select
+                  id="requestDocuments"
+                  value={formData.requestDocuments}
+                  onChange={(e) => setFormData({ ...formData, requestDocuments: e.target.value as '' | 'sim' | 'nao' })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white text-gray-900"
+                >
+                  {(event.eventConfigs?.requestDocuments == null || formData.requestDocuments === '') && (
+                    <option value="">{TEXTO_OPCAO_DOCUMENTO.nulo}</option>
+                  )}
+                  <option value="sim">{TEXTO_OPCAO_DOCUMENTO.sim}</option>
+                  <option value="nao">{TEXTO_OPCAO_DOCUMENTO.nao}</option>
+                </select>
+              </div>
 
               <label className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100">
                 <input

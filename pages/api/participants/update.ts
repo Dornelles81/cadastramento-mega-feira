@@ -4,6 +4,7 @@ import { prepararFotoNova, propagarFotoNova } from '../../../lib/participants/fo
 import { rateLimitOrReject, getClientIp } from '../../../lib/rate-limit'
 import { validateEditToken, auditSelfUpdate } from '../../../lib/participant-edit/validate'
 import { encryptDocuments } from '../../../lib/documents'
+import { aplicarOpcaoDocumento, configuracaoDeDocumentos } from '../../../lib/event/documentos-cadastro'
 import { paisPadraoDe } from '../../../lib/participants/pais-evento'
 import { lerTelefoneEstrangeiro, prepararTelefone } from '../../../lib/participants/telefone-internacional'
 
@@ -42,7 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const existing = await prisma.participant.findUnique({
       where: { id: participantId },
-      include: { event: { select: { eventConfigs: { select: { defaultCountry: true } } } } }
+      include: { event: { select: { eventConfigs: { select: { defaultCountry: true, requestDocuments: true } } } } }
     })
     if (!existing) {
       return res.status(404).json({ error: 'Participant not found', codigo: 'participanteNaoEncontrado' })
@@ -85,10 +86,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (faceData && typeof faceData.faceInterocularPx === 'number') {
       updateData.faceInterocularPx = faceData.faceInterocularPx
     }
+    // "Pedir documento no cadastro" desligada: a edição também não grava
+    // documento novo. Ligada ou não definida: como sempre foi (a edição não
+    // reenvia o que já foi entregue, então não há o que cobrar aqui).
+    const desligada = existing.event?.eventConfigs?.requestDocuments === false
     if (customData) {
-      updateData.customData = { ...((existing.customData as any) || {}), ...customData }
+      const recebido = desligada && existing.eventId
+        ? (aplicarOpcaoDocumento(false, customData, (await configuracaoDeDocumentos(prisma, existing.eventId)).campos, []) as { customData: Record<string, any> }).customData
+        : customData
+      updateData.customData = { ...((existing.customData as any) || {}), ...recebido }
     }
-    if (documents) {
+    if (documents && !desligada) {
       // merge existentes (já cifrados) + novos (em claro) → encryptDocuments é
       // idempotente: cifra só os novos, mantém os existentes. Também migra
       // oportunisticamente docs legados em claro deste participante.

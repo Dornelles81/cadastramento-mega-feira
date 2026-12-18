@@ -95,6 +95,8 @@ export default async function handler(
         allowForeignDocument,
         // Pais padrao (documento e telefone do cadastro). '' ou null = Brasil.
         defaultCountry,
+        // "Pedir documento no cadastro": true, false ou null (nao definida).
+        requestDocuments,
         // Aprovacao pelo responsavel do stand (painel de gestao). Default false:
         // aprovar da acesso fisico, entao delegar e decisao explicita da
         // organizacao. Desligar nao mexe em aprovacoes ja feitas — so o botao
@@ -137,6 +139,10 @@ export default async function handler(
       }
       if (allowForeignDocument !== undefined && typeof allowForeignDocument !== 'boolean') {
         return res.status(400).json({ error: 'allowForeignDocument deve ser booleano' })
+      }
+
+      if (requestDocuments !== undefined && requestDocuments !== null && typeof requestDocuments !== 'boolean') {
+        return res.status(400).json({ error: 'requestDocuments deve ser booleano ou nulo' })
       }
 
       // Pais desconhecido e erro: gravado, viraria "Brasil" em silencio na leitura.
@@ -259,6 +265,7 @@ export default async function handler(
           typeof autoApprove === 'boolean' ||
           typeof allowForeignDocument === 'boolean' ||
           defaultCountry !== undefined ||
+          requestDocuments !== undefined ||
           typeof standApprovalEnabled === 'boolean' ||
           typeof enableCheckIn === 'boolean' ||
           typeof enableQRCode === 'boolean' ||
@@ -280,6 +287,7 @@ export default async function handler(
               ...(typeof autoApprove === 'boolean' && { autoApprove }),
               ...(typeof allowForeignDocument === 'boolean' && { allowForeignDocument }),
               ...(defaultCountry !== undefined && { defaultCountry: defaultCountry || null }),
+              ...(requestDocuments !== undefined && { requestDocuments }),
               ...(typeof standApprovalEnabled === 'boolean' && { standApprovalEnabled }),
               ...(typeof enableCheckIn === 'boolean' && { enableCheckIn }),
               ...(typeof enableQRCode === 'boolean' && { enableQRCode }),
@@ -305,6 +313,7 @@ export default async function handler(
               autoApprove: autoApprove !== undefined ? autoApprove : false,
               allowForeignDocument: allowForeignDocument === true,
               defaultCountry: defaultCountry || null,
+              requestDocuments: requestDocuments ?? null,
               standApprovalEnabled: standApprovalEnabled === true,
               enableCheckIn: enableCheckIn !== undefined ? enableCheckIn : true,
               enableQRCode: enableQRCode !== undefined ? enableQRCode : true,
@@ -336,6 +345,23 @@ export default async function handler(
             description:
               `"${ROTULOS[campo]}" ${novo ? 'LIGADA' : 'DESLIGADA'} no evento ` +
               `${existingEvent.slug} por ${session.user?.email ?? 'admin desconhecido'}`,
+            severity: 'WARNING'
+          }
+        })
+      }
+
+      const docAntes = existingEvent.eventConfigs?.requestDocuments ?? null
+      if (requestDocuments !== undefined && requestDocuments !== docAntes) {
+        const nome = (v: boolean | null) => (v === true ? 'Sim' : v === false ? 'Não' : 'não definida')
+        await prisma.auditLog.create({
+          data: {
+            ...auditActor,
+            action: 'EVENT_CONFIG_CHANGED',
+            previousData: { requestDocuments: docAntes },
+            newData: { requestDocuments },
+            description:
+              `"Pedir documento no cadastro" de ${existingEvent.slug} alterada de ${nome(docAntes)} para ` +
+              `${nome(requestDocuments)} por ${session.user?.email ?? 'admin desconhecido'}`,
             severity: 'WARNING'
           }
         })

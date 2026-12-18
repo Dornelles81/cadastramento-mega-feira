@@ -1404,7 +1404,8 @@
     "telefoneCelularSem9": "Número inválido: el celular empieza con 9 después del código de área (DDD). El teléfono fijo tiene 8 dígitos después del código de área.",
     "telefoneFaltaDigito": "Parece faltar un dígito: el celular tiene 9 dígitos después del código de área (DDD) (ej.: (55) 99999-9999).",
     "telefoneParaguai": "Teléfono de Paraguay (+595) inválido. Ej.: 981 123456",
-    "telefoneArgentina": "Teléfono de Argentina (+54) inválido. Ingrese código de área y número, sin 0 y sin 15. Ej.: 9 11 2345-6789"
+    "telefoneArgentina": "Teléfono de Argentina (+54) inválido. Ingrese código de área y número, sin 0 y sin 15. Ej.: 9 11 2345-6789",
+    "documentoObrigatorio": "El documento «{label}» es obligatorio."
   },
   "AdminErrosApi": {
     "loginObrigatorio": "Correo electrónico y contraseña son obligatorios",

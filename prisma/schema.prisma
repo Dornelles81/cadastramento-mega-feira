@@ -893,6 +893,9 @@ model EventConfig {
   /// documento desse país, aceita outros documentos (independe do campo acima,
   /// e vale também na página pública) e o telefone ganha seletor +595/+54/+55.
   defaultCountry String?
+  // "Pedir documento no cadastro". NULL = não definida (como sempre foi);
+  // true pede e cobra o obrigatório; false não pede. lib/event/documentos-cadastro.ts
+  requestDocuments Boolean?
 
   /// O responsável do stand pode APROVAR/REJEITAR a própria equipe pelo painel?
   /// Default FALSE: aprovar é a transição que dá acesso físico, e delegá-la é

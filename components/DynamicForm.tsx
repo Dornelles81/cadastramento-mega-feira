@@ -139,6 +139,8 @@ export default function DynamicForm({
   const [ddi, setDdi] = useState<Ddi>(() => ddiDe(initialData?.phone))
   const [fields, setFields] = useState<FormField[]>([])
   const [documentFields, setDocumentFields] = useState<DocumentFieldConfig[]>([])
+  // "Pedir documento no cadastro" ligada: o Obrigatório da tela Documentos vale.
+  const [cobrarDocumentos, setCobrarDocumentos] = useState(false)
   const [formData, setFormData] = useState<any>(semCodigoDoPais(initialData) || {})
   const [documentData, setDocumentData] = useState<any>({})
   const [loading, setLoading] = useState(true)
@@ -164,6 +166,7 @@ export default function DynamicForm({
         const data = await response.json()
         console.log('📄 Document fields loaded:', data.documents)
         setDocumentFields(data.documents || [])
+        setCobrarDocumentos(data.cobrarObrigatorio === true)
       }
     } catch (error) {
       console.error('Failed to load document fields:', error)
@@ -418,6 +421,16 @@ export default function DynamicForm({
         }
       }
     })
+
+    // Sem a opção ligada, nada aqui: é o comportamento de sempre.
+    if (cobrarDocumentos) {
+      documentFields.forEach((doc) => {
+        if (doc.required && !documentData[doc.documentType]?.imageData) {
+          newErrors[doc.documentType] = t('required', { label: doc.label })
+          isValid = false
+        }
+      })
+    }
 
     setErrors(newErrors)
     return isValid
@@ -886,6 +899,9 @@ export default function DynamicForm({
                     onChange={(data) => handleDocumentChange(docField.documentType, data)}
                     onOCRExtract={handleOCRExtract}
                   />
+                  {errors[docField.documentType] && (
+                    <p className="text-red-400 text-sm mt-1">{errors[docField.documentType]}</p>
+                  )}
                 </div>
               ))}
             </>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
+import OpcaoDocumentoEvento from '../../../../../components/admin/OpcaoDocumentoEvento'
 
 interface DocumentConfig {
   id: string
@@ -199,6 +200,8 @@ export default function EventDocumentosPage() {
             </button>
           </div>
         </div>
+
+        <OpcaoDocumentoEvento slug={eventSlug} />
 
         {/* Add Document Button */}
         {!isCreating && !editingDoc && (

@@ -155,6 +155,8 @@ export default async function handler(
         requireConsent: requireConsent !== false,
         requireFace: requireFace !== false,
         requireDocuments: requireDocuments || false,
+        // Evento novo nasce com a opção DEFINIDA (nunca nula): é a caixa da tela.
+        requestDocuments: requireDocuments === true,
         autoApprove: autoApprove || false,
         enableCheckIn: enableCheckIn !== false,
         enableQRCode: enableQRCode !== false,

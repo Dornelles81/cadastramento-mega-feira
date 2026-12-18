@@ -1,5 +1,6 @@
 import { NextApiRequest, NextApiResponse } from 'next'
 import { prisma } from '../../lib/prisma'
+import { camposDoFormulario } from '../../lib/event/documentos-cadastro'
 
 // Updated to support event-specific fields
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -133,7 +134,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     // Filter only active system fields and combine with custom fields
     const activeSystemFields = systemFields.filter(field => field.active)
-    const allFields = [...activeSystemFields, ...customFields].sort((a, b) => a.order - b.order)
+    // "Pedir documento no cadastro" desligada: o campo de arquivo não vai à tela.
+    const opcaoDocumento = eventId
+      ? (await prisma.eventConfig.findUnique({ where: { eventId }, select: { requestDocuments: true } }))?.requestDocuments
+      : null
+    const allFields = [...activeSystemFields, ...camposDoFormulario(customFields, opcaoDocumento)].sort((a, b) => a.order - b.order)
 
     // Add cache control headers to prevent browser caching
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')

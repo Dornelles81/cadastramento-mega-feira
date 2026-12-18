@@ -60,6 +60,7 @@ import { occupiedSlotsWhere } from '../stand-access/occupancy'
 import { onBecameEligible, enqueueFaceChange } from '../agent/sync-enqueue'
 import { resolveConsentStamp, ConsentVersionMismatch } from '../consent'
 import { encryptDocuments } from '../documents'
+import { aplicarOpcaoDocumento, configuracaoDeDocumentos } from '../event/documentos-cadastro'
 
 /** Campos que o participante preenche. Já validados pelo schema do chamador. */
 export interface EntradaDoCadastro {
@@ -259,7 +260,17 @@ export async function registrarCredenciado(
     faceVersion = faceVersionOf(dataUrl)
   }
 
-  const { documents, ...otherCustomData } = customData || {}
+  // "Pedir documento no cadastro": desligada descarta, ligada cobra o
+  // obrigatório. Não definida devolve o customData como veio.
+  const opcaoDocumento = event.eventConfigs?.requestDocuments
+  const docs = opcaoDocumento == null ? null : await configuracaoDeDocumentos(prisma, event.id)
+  const comDocumentos = aplicarOpcaoDocumento(opcaoDocumento, customData, docs?.campos ?? [], docs?.documentos ?? [])
+  if (!comDocumentos.ok) {
+    return { ok: false, recusa: { status: 400, body: {
+      error: 'Document required', codigo: comDocumentos.codigo, parametros: { label: comDocumentos.label }, message: comDocumentos.message
+    } } }
+  }
+  const { documents, ...otherCustomData } = comDocumentos.customData
 
   // [assim-mesmo] Captura sem validação (câmera do sistema com MediaPipe morto):
   // faceInterocularPx vem null (sentinela honesto) e faceData.faceDetected === false.
