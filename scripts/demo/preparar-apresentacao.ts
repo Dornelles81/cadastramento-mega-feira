@@ -44,8 +44,6 @@ const STANDS = [
   { codigo: 'C-01', nome: 'Nutrición Animal Vaka Rory', rubro: 'Nutrición animal', cupo: 5, pabellon: 'Pabellón C', responsable: 'Nilda Cáceres' }
 ]
 
-const CARGOS = ['Expositor', 'Comercial', 'Técnico', 'Montaje', 'Proveedor', 'Prensa', 'Visitante profesional']
-
 type Situacao = 'approved' | 'pending' | 'rejected'
 type Persona = [nombre: string, cargo: string, situacao: Situacao, stand?: string]
 
@@ -128,15 +126,11 @@ async function limpar() {
   console.log(`ok  ${n.count} cadastro(s) apagado(s) em todos os eventos da demo`)
 }
 
-async function campos(eventId: string, comExpositor: boolean) {
+// Mesmos campos de um evento real com stands: nome, documento e telefone. Sem
+// e-mail, sem tipo de inscrição e sem escolha de stand: o stand vem do link.
+async function campos(eventId: string) {
   const lista = [
-    { fieldName: '_system_email', label: 'Correo electrónico', type: 'email', required: false, order: 0 },
     { fieldName: '_system_phone', label: 'Teléfono', type: 'tel', required: true, order: 0 },
-    { fieldName: 'cargo', label: 'Función en la feria', type: 'select', required: true, order: 1, options: CARGOS },
-    // `estande` é a chave que o painel mostra na coluna Stand.
-    ...(comExpositor
-      ? [{ fieldName: 'estande', label: 'Empresa o expositor (si corresponde)', type: 'select', required: false, order: 2, options: STANDS.map((s) => s.nome) }]
-      : []),
     // enableOCR é o que faz a IMAGEM ser gravada; sem ele só vai o nome do arquivo.
     {
       fieldName: 'documento_de_identidad', label: 'Foto del documento de identidad (opcional)', type: 'file', required: false, order: 3,
@@ -179,7 +173,7 @@ async function main() {
     }
     await prisma.eventConfig.upsert({ where: { eventId: ev.id }, update: config, create: { ...config, eventId: ev.id } })
     const comStands = def.slug === 'feria-demo-stand'
-    await campos(ev.id, !comStands)
+    await campos(ev.id)
 
     const idDoStand = new Map<string, string>()
     if (comStands) {
@@ -202,7 +196,7 @@ async function main() {
     const carimbo = resolveConsentStamp({ ...ev, eventConfigs: config } as any, '1.0-es')
     const retencao = new Date(FIM.getTime() + 90 * 86400000)
     const pessoas = comStands ? EQUIPOS : PUBLICO
-    for (const [i, [nome, cargo, situacao, stand]] of pessoas.entries()) {
+    for (const [i, [nome, , situacao, stand]] of pessoas.entries()) {
       const foto = await retrato(i + e * 3)
       const criado = new Date(Date.now() - (pessoas.length - i) * 5.3 * 3600000)
       const numero = String(90100000 + e * 1000 + (i + 1) * 17)
@@ -210,11 +204,10 @@ async function main() {
         data: {
           eventId: ev.id, eventCode: ev.code, standId: comStands ? idDoStand.get(stand!) : null, name: nome,
           cpf: montarIdentidadeEstrangeira({ tipo: 'CI', pais: 'PY', numero }), documentType: 'CI', documentCountry: 'PY',
-          email: `persona${e + 1}${String(i + 1).padStart(2, '0')}@example.com`,
           faceData: encryptString(foto), faceVersion: faceVersionOf(foto),
           faceInterocularPx: 120, // desenho: valor de exemplo, para não pedir recaptura
           consentAccepted: true, consentDate: criado, ...carimbo, retentionDate: retencao, createdAt: criado,
-          customData: { cargo, ...(!comStands && stand ? { estande: stand } : {}) }
+          customData: {}
         }
       })
       if (situacao !== 'pending') {

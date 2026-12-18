@@ -5,7 +5,7 @@
  *   DEMO_ADMIN_EMAIL=<e-mail> node scripts/demo.js script scripts/demo/gerar-acesso.ts
  *
  * Cada execução TROCA a senha e os links: os anteriores deixam de valer.
- * A conta é administradora só dos dois eventos da apresentação (EVENT_ADMIN): não
+ * A conta é administradora só do evento da apresentação (EVENT_ADMIN): não
  * vê os eventos de teste nem as telas do painel que seguem em português.
  */
 import './_guarda'
@@ -42,8 +42,10 @@ async function main() {
     isActive: true, loginAttempts: 0, lockedUntil: null
   }
   const admin = await prisma.eventAdmin.upsert({ where: { email }, update: dados, create: { ...dados, email } })
-  const eventos = await prisma.event.findMany({ where: { slug: { in: ['feria-demo', 'feria-demo-stand'] } } })
-  if (eventos.length !== 2) throw new Error('Rode antes o preparar-apresentacao.ts.')
+  // Só o evento com stands: a apresentação é pelo link do stand. O feria-demo
+  // (página pública) fica fora do painel de quem apresenta.
+  const eventos = await prisma.event.findMany({ where: { slug: 'feria-demo-stand' } })
+  if (eventos.length !== 1) throw new Error('Rode antes o preparar-apresentacao.ts.')
   const tudo = {
     canView: true, canEdit: true, canApprove: true, canDelete: true, canExport: true,
     canManageStands: true, canManageAdmins: false, canRegisterAtDesk: true, isActive: true
