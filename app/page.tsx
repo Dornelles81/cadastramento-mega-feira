@@ -380,9 +380,9 @@ export default function HomePage() {
             <div className="ficha-linha">
               <dt>Auditoria</dt>
               <dd>
-                Cada aprovação, remoção e passagem fica gravada com autor, data e equipamento. Quando
-                a organização delega a aprovação a terceiros, o registro guarda a pessoa real, não um
-                usuário genérico.
+                Cada aprovação e remoção fica gravada com autor e data. As passagens registradas pela
+                leitura do QR na portaria ficam gravadas com data e hora. Quando a organização delega
+                a aprovação a terceiros, o registro guarda a pessoa real, não um usuário genérico.
               </dd>
             </div>
             <div className="ficha-linha">

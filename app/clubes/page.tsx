@@ -15,6 +15,8 @@ import './clubes.css'
  *   painel. Não escrever que ele aparece no painel nem em tempo real.
  * - Relatório ao vivo, controle por setor e integração com cadastro de sócios
  *   e bilheteria NÃO existem: ficam no "projeto sob medida".
+ * - Excel: o relatório de stands traz os cadastrados ATIVOS com a situação da
+ *   aprovação; nenhuma planilha traz os retirados como lista. Não prometer.
  * - "Suspenso" = rejeitar no painel, que tira a pessoa dos terminais pelo
  *   agente local. A biometria só é apagada quando o cadastro é retirado ou
  *   excluído.
@@ -52,7 +54,7 @@ const CENAS = [
   {
     titulo: 'Relatório para a diretoria',
     texto:
-      'Depois de cada jogo, nossa equipe entrega o relatório de acessos: quem entrou, quantas vezes e em que horários. No painel, o clube acompanha a lista de cadastrados, aprovados e retirados, com exportação para Excel. Serve para segurança, quadro social e prestação de contas.',
+      'Depois de cada jogo, nossa equipe entrega o relatório de acessos: quem entrou, quantas vezes e em que horários. No painel, o clube acompanha a lista de cadastrados, aprovados e retirados, e exporta para Excel os cadastrados com a situação da aprovação. Serve para segurança, quadro social e prestação de contas.',
   },
   {
     titulo: 'Projeto sob medida',
