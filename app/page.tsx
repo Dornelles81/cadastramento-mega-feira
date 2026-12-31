@@ -55,6 +55,7 @@ export default function HomePage() {
             <a href="#solucoes">O grupo</a>
             <a href="#como">Como funciona</a>
             <a href="#tecnica">Ficha técnica</a>
+            <a href="/clubes">Clubes</a>
           </nav>
           <div className="topo-acoes">
             <a className="btn btn-chave" href="/admin/login">
@@ -90,7 +91,8 @@ export default function HomePage() {
             </div>
             <p className="hero-rodape">
               Feiras, shows, casas de eventos e estacionamentos. Nossa equipe monta, opera e
-              acompanha o acesso durante todos os dias do evento.
+              acompanha o acesso durante todos os dias do evento. Também atendemos{' '}
+              <a href="/clubes">clubes e estádios</a>.
             </p>
           </div>
 
@@ -371,9 +373,8 @@ export default function HomePage() {
             <div className="ficha-linha">
               <dt>Integração</dt>
               <dd>
-                API para receber dados de bilheterias e sistemas de gestão que o cliente já usa. O
-                ingresso nominal vira acesso facial: o comprador recebe um link, tira a foto e chega
-                ao evento já liberado.
+                Integração com a bilheteria e com os sistemas de gestão que o cliente já usa, sob
+                consulta, desenvolvida para cada projeto.
               </dd>
             </div>
             <div className="ficha-linha">

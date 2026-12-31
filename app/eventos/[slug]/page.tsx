@@ -700,7 +700,7 @@ export default function EventoPage() {
                     <p>Para duvidas ou solicitacoes sobre seus dados:</p>
                     <p className="mt-2">
                       <strong>E-mail:</strong> megafeira@megafeira.com.br<br/>
-                      <strong>Telefone:</strong> (51) 99977-5388
+                      <strong>Telefone:</strong> +55 51 99245-6196
                     </p>
                   </section>
                   <div className="mt-6 pt-4 border-t border-white/20">
