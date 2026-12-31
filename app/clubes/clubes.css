@@ -1,0 +1,89 @@
+/* =========================================================================
+   /clubes — só o que a página tem além de app/institucional.css.
+   Tudo escopado em .clubes, para não vazar para a home nem para o app.
+   ========================================================================= */
+
+.clubes .clubes-hero{
+  position:relative;z-index:2;
+  padding:4.5rem 0 5rem;
+}
+/* "Credenciamento" é uma palavra longa: no tamanho mínimo da home (2.5rem) ela
+   passa da borda em 375 px, e o overflow:hidden do hero a cortaria calado. */
+.clubes .clubes-hero h1{max-width:18ch;font-size:clamp(1.85rem,8.4vw,4.15rem);overflow-wrap:break-word}
+.clubes .clubes-sobre{
+  margin:0 0 .9rem;
+  font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--teal-texto);font-variation-settings:"wdth" 92,"wght" 700;
+}
+.clubes .hero p.lede{font-size:1.2rem;color:var(--tinta)}
+
+/* cenas */
+.clubes .cenas{
+  list-style:none;margin:0;padding:0;counter-reset:cena;
+  display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem;
+}
+.clubes .cena{
+  counter-increment:cena;
+  background:var(--placa);border:1px solid var(--linha);
+  border-radius:var(--raio);padding:1.5rem;
+}
+.clubes .cena h3{
+  margin:0 0 .5rem;font-size:1.16rem;letter-spacing:-.015em;
+  font-variation-settings:"wdth" 108,"wght" 750;
+}
+.clubes .cena h3::before{
+  content:counter(cena) ". ";
+  color:var(--teal-texto);
+}
+.clubes .cena p{margin:0;font-size:.95rem;color:var(--tinta-fraca);max-width:52ch}
+.clubes .cena .selo-aqui{margin:0 0 .7rem}
+.clubes .cena-sob-medida{
+  grid-column:1 / -1;
+  background:var(--sol-fraco);border-style:dashed;border-color:var(--linha-forte);
+}
+
+/* três passos */
+.clubes .clubes-passos{grid-template-columns:repeat(3,1fr)}
+
+/* perguntas */
+.clubes .perguntas{
+  background:var(--placa);border:1px solid var(--linha);
+  border-radius:var(--raio);padding:.2rem 1.4rem;max-width:52rem;
+}
+.clubes .pergunta{border-bottom:1px solid var(--linha)}
+.clubes .pergunta:last-child{border-bottom:0}
+.clubes .pergunta summary{
+  cursor:pointer;list-style:none;
+  display:flex;justify-content:space-between;align-items:center;gap:1rem;
+  padding:1.05rem 0;
+  font-size:1rem;font-variation-settings:"wght" 650;
+}
+.clubes .pergunta summary::-webkit-details-marker{display:none}
+.clubes .pergunta summary::after{
+  content:"+";flex:none;
+  font-size:1.3rem;line-height:1;color:var(--teal-texto);
+}
+.clubes .pergunta[open] summary::after{content:"−"}
+.clubes .pergunta p{margin:0 0 1.1rem;color:var(--tinta-fraca);font-size:.95rem;max-width:62ch}
+
+/* WhatsApp fixo: só no celular */
+.clubes .whats-fixo{display:none}
+
+@media (max-width:900px){
+  .clubes .clubes-hero{padding:3.2rem 0 3.6rem}
+  .clubes .cenas,.clubes .clubes-passos{grid-template-columns:1fr}
+}
+
+@media (max-width:700px){
+  .clubes .whats-fixo{
+    position:fixed;z-index:50;
+    left:1rem;right:1rem;bottom:calc(.9rem + env(safe-area-inset-bottom));
+    display:flex;align-items:center;justify-content:center;gap:.5rem;
+    padding:.9rem 1rem;border-radius:999px;
+    background:var(--teal);color:#07241F;text-decoration:none;
+    font-size:1rem;font-variation-settings:"wght" 700;
+    box-shadow:0 10px 26px -10px rgba(7,36,31,.55);
+  }
+  /* espaço para o botão fixo não cobrir o rodapé */
+  .clubes footer{padding-bottom:6rem}
+}
