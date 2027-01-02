@@ -192,6 +192,8 @@ body:has(.institucional){
   font-size:.88rem;color:var(--tinta-fraca);max-width:42ch;
 }
 
+.hero-rodape a,.rodape-in a{text-decoration:underline;text-underline-offset:.2em}
+
 /* painel do terminal — o momento da página */
 .terminal{
   background:#0A1F2C;
@@ -411,8 +413,8 @@ body:has(.institucional){
   section{padding:3.4rem 0}
 }
 /* No celular o cabecalho nao comporta os dois botoes lado a lado: some o
-   "Falar com a gente", que continua existindo na chamada do fim da pagina, e
-   fica so a "Area do cliente" — a acao que nao tem outra porta de entrada. */
+   "Falar com a gente" e entra o botao redondo do WhatsApp (.whats-topo), ao
+   lado da "Area do cliente", que nao tem outra porta de entrada. */
 @media (max-width:680px){
   .topo-acoes .btn-cheio{display:none}
 }
@@ -431,6 +433,50 @@ body:has(.institucional){
   .topo .btn{padding:.5rem .7rem;font-size:.8rem}
   .topo .btn-chave svg{display:none}
   .topo .btn-chave{gap:0}
+}
+
+/* ---------- WhatsApp no celular ----------
+   Só existem onde a página os desenha (home e /clubes). O do topo entra na
+   mesma largura em que o "Falar com a gente" sai; o fixo fica no pé da tela. */
+.institucional .whats-topo,.institucional .whats-fixo{display:none}
+@media (max-width:700px){
+  .institucional .whats-fixo{
+    position:fixed;z-index:50;
+    left:1rem;right:1rem;bottom:calc(.9rem + env(safe-area-inset-bottom));
+    display:flex;align-items:center;justify-content:center;gap:.5rem;
+    padding:.9rem 1rem;border-radius:999px;
+    background:var(--teal);color:#07241F;text-decoration:none;
+    font-size:1rem;font-variation-settings:"wght" 700;
+    box-shadow:0 10px 26px -10px rgba(7,36,31,.55);
+  }
+  /* espaço para o botão fixo não cobrir o rodapé */
+  .institucional:has(.whats-fixo) footer{padding-bottom:6rem}
+}
+@media (max-width:680px){
+  .topo-in{gap:.7rem}
+  .institucional .whats-topo{
+    display:grid;place-items:center;flex:none;
+    width:2.6rem;height:2.6rem;border-radius:50%;
+    background:var(--teal);color:#07241F;
+  }
+}
+/* Até 370 px: marca, "Área do cliente" e WhatsApp juntos passavam da borda. */
+@media (max-width:370px){
+  .topo-in,.topo-acoes{gap:.3rem}
+  .marca b{font-size:.78rem}
+  .topo .btn{padding:.45rem .55rem;font-size:.76rem}
+  .institucional .whats-topo{width:2.4rem;height:2.4rem}
+}
+/* Menu da home no computador: são cinco links, e o subtítulo da marca sai para
+   o link dos clubes caber em uma linha. A /clubes tem menu curto e o mantém. */
+@media (min-width:901px){
+  .institucional:not(.clubes) .marca span{display:none}
+  .institucional:not(.clubes) .nav{gap:1.1rem}
+}
+@media (min-width:901px) and (max-width:980px){
+  .institucional:not(.clubes) .topo-in{gap:.9rem}
+  .institucional:not(.clubes) .nav{gap:.8rem}
+  .institucional:not(.clubes) .topo .btn{padding:.55rem .8rem;font-size:.85rem}
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

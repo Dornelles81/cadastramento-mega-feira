@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import RedirecionamentosLegados from '../components/institucional/RedirecionamentosLegados'
+import DadosEstruturados from '../components/institucional/DadosEstruturados'
+import { WHATSAPP_HOME, WhatsAppFixo, WhatsAppTopo } from '../components/institucional/WhatsApp'
 import './institucional.css'
 
 /**
@@ -30,9 +32,32 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
+const DADOS = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  '@id': 'https://megacredenciamento.com.br/#empresa',
+  name: 'Mega Credenciamento',
+  alternateName: 'Mega Feira',
+  legalName: 'Mega Feira Tecnologia para Acessos Ltda',
+  url: 'https://megacredenciamento.com.br/',
+  telephone: '+55 51 99245-6196',
+  email: 'dornelles@megafeira.com',
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'São Leopoldo',
+    addressRegion: 'RS',
+    addressCountry: 'BR',
+  },
+  areaServed: ['Rio Grande do Sul', 'Santa Catarina', 'Paraná'].map((name) => ({
+    '@type': 'State',
+    name,
+  })),
+}
+
 export default function HomePage() {
   return (
     <div className="institucional">
+      <DadosEstruturados dados={DADOS} />
       {/* Só os redirecionamentos legados dependem do cliente. Eles vivem num
           componente à parte que não desenha nada: `useSearchParams` dentro da
           árvore da página faria o Next.js servir HTML VAZIO
@@ -55,7 +80,7 @@ export default function HomePage() {
             <a href="#solucoes">O grupo</a>
             <a href="#como">Como funciona</a>
             <a href="#tecnica">Ficha técnica</a>
-            <a href="/clubes">Clubes</a>
+            <a href="/clubes">Facial para clubes</a>
           </nav>
           <div className="topo-acoes">
             <a className="btn btn-chave" href="/admin/login">
@@ -65,9 +90,10 @@ export default function HomePage() {
               </svg>
               Área do cliente
             </a>
-            <a className="btn btn-cheio" href="#contato">
+            <a className="btn btn-cheio" href={WHATSAPP_HOME}>
               Falar com a gente
             </a>
+            <WhatsAppTopo href={WHATSAPP_HOME} />
           </div>
         </div>
       </header>
@@ -91,12 +117,12 @@ export default function HomePage() {
             </div>
             <p className="hero-rodape">
               Feiras, shows, casas de eventos e estacionamentos. Nossa equipe monta, opera e
-              acompanha o acesso durante todos os dias do evento. Também atendemos{' '}
-              <a href="/clubes">clubes e estádios</a>.
+              acompanha o acesso durante todos os dias do evento. Também fazemos{' '}
+              <a href="/clubes">credenciamento facial para clubes</a> e estádios.
             </p>
           </div>
 
-          <div className="terminal" aria-label="Exemplo de leitura em um terminal de acesso">
+          <div className="terminal" role="img" aria-label="Exemplo de leitura em um terminal de acesso">
             <div className="terminal-topo">
               <span className="ponto">
                 <i className="led"></i> Ponto A — Terminal 1
@@ -166,7 +192,13 @@ export default function HomePage() {
                 tirou ~54 KB do documento e deixa o navegador cachear cada um. */}
             <div className="marca-item">
               <div className="placa">
-                <img src="/logos/expodireto-cotrijal.jpg" alt="Expodireto Cotrijal" />
+                <img
+                  src="/logos/expodireto-cotrijal.jpg"
+                  alt="Logotipo da Expodireto Cotrijal"
+                  width={226}
+                  height={150}
+                  loading="lazy"
+                />
               </div>
               <p className="cidade">Expodireto Cotrijal — Não-Me-Toque, RS</p>
               <p className="meta">Credenciamento e estacionamento.</p>
@@ -174,7 +206,14 @@ export default function HomePage() {
 
             <div className="marca-item">
               <div className="placa">
-                <img className="tile" src="/logos/fenasoja.jpg" alt="Fenasoja" />
+                <img
+                  className="tile"
+                  src="/logos/fenasoja.jpg"
+                  alt="Logotipo da Fenasoja"
+                  width={240}
+                  height={240}
+                  loading="lazy"
+                />
               </div>
               <p className="cidade">Fenasoja — Santa Rosa, RS</p>
               <p className="meta">Credenciamento e estacionamento.</p>
@@ -182,7 +221,13 @@ export default function HomePage() {
 
             <div className="marca-item">
               <div className="placa">
-                <img src="/logos/expofest.png" alt="Expofest" />
+                <img
+                  src="/logos/expofest.png"
+                  alt="Logotipo da Expofest"
+                  width={317}
+                  height={50}
+                  loading="lazy"
+                />
               </div>
               <p className="cidade">Expofest — Ijuí, RS</p>
               <p className="meta">Credenciamento facial, bilheteria e estacionamento.</p>
@@ -190,7 +235,13 @@ export default function HomePage() {
 
             <div className="marca-item">
               <div className="placa">
-                <img src="/logos/feicap.jpg" alt="FEICAP" />
+                <img
+                  src="/logos/feicap.jpg"
+                  alt="Logotipo da FEICAP"
+                  width={190}
+                  height={150}
+                  loading="lazy"
+                />
               </div>
               <p className="cidade">FEICAP — Três Passos, RS</p>
               <p className="meta">Credenciamento e estacionamento.</p>
@@ -198,7 +249,13 @@ export default function HomePage() {
 
             <div className="marca-item">
               <div className="placa">
-                <img src="/logos/feaagri.jpg" alt="FEAAGRI" />
+                <img
+                  src="/logos/feaagri.jpg"
+                  alt="Logotipo da FEAAGRI"
+                  width={175}
+                  height={150}
+                  loading="lazy"
+                />
               </div>
               <p className="cidade">FEAAGRI — Região das Missões, RS</p>
               <p className="meta">Credenciamento facial e estacionamento.</p>
@@ -206,7 +263,14 @@ export default function HomePage() {
 
             <div className="marca-item">
               <div className="placa">
-                <img className="tile" src="/logos/construsul.jpg" alt="Construsul" />
+                <img
+                  className="tile"
+                  src="/logos/construsul.jpg"
+                  alt="Logotipo da Construsul"
+                  width={240}
+                  height={240}
+                  loading="lazy"
+                />
               </div>
               <p className="cidade">Construsul — Porto Alegre, RS</p>
               <p className="meta">Estacionamento.</p>
@@ -214,7 +278,13 @@ export default function HomePage() {
 
             <div className="marca-item">
               <div className="placa">
-                <img src="/logos/expoagas.jpg" alt="Expoagas" />
+                <img
+                  src="/logos/expoagas.jpg"
+                  alt="Logotipo da Expoagas"
+                  width={272}
+                  height={150}
+                  loading="lazy"
+                />
               </div>
               <p className="cidade">Expoagas — Porto Alegre, RS</p>
               <p className="meta">Estacionamento.</p>
@@ -461,7 +531,7 @@ export default function HomePage() {
             </p>
           </div>
           <div className="cta-acoes">
-            <a className="btn btn-cheio" href="https://wa.me/5551992456196">
+            <a className="btn btn-cheio" href={WHATSAPP_HOME}>
               Chamar no WhatsApp
             </a>
             <a className="btn btn-linha" href="mailto:megafeira@megafeira.com">
@@ -477,6 +547,10 @@ export default function HomePage() {
             <b>megacredenciamento.com.br</b>
             <br />
             megafeira@megafeira.com
+            <br />
+            WhatsApp +55 51 99245-6196
+            <br />
+            Atendemos Rio Grande do Sul, Santa Catarina e Paraná
           </div>
           <div className="razao">
             Plataforma operada por Mega Feira Tecnologia para Acessos Ltda
@@ -485,6 +559,8 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+
+      <WhatsAppFixo href={WHATSAPP_HOME} />
     </div>
   )
 }

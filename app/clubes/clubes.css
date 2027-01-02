@@ -17,7 +17,9 @@
 }
 .clubes .hero p.lede{font-size:1.2rem;color:var(--tinta)}
 
-/* cenas */
+.clubes .clubes-sobre a{text-decoration:underline;text-underline-offset:.2em}
+
+/* cenas — cada título é um H2 (busca), com o tamanho de título de cartão */
 .clubes .cenas{
   list-style:none;margin:0;padding:0;counter-reset:cena;
   display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem;
@@ -27,11 +29,11 @@
   background:var(--placa);border:1px solid var(--linha);
   border-radius:var(--raio);padding:1.5rem;
 }
-.clubes .cena h3{
-  margin:0 0 .5rem;font-size:1.16rem;letter-spacing:-.015em;
+.clubes .cena h2{
+  margin:0 0 .5rem;font-size:1.16rem;line-height:1.55;letter-spacing:-.015em;
   font-variation-settings:"wdth" 108,"wght" 750;
 }
-.clubes .cena h3::before{
+.clubes .cena h2::before{
   content:counter(cena) ". ";
   color:var(--teal-texto);
 }
@@ -56,7 +58,10 @@
   cursor:pointer;list-style:none;
   display:flex;justify-content:space-between;align-items:center;gap:1rem;
   padding:1.05rem 0;
-  font-size:1rem;font-variation-settings:"wght" 650;
+}
+.clubes .pergunta h2{
+  margin:0;font-size:1rem;line-height:1.55;letter-spacing:normal;
+  font-variation-settings:"wght" 650;
 }
 .clubes .pergunta summary::-webkit-details-marker{display:none}
 .clubes .pergunta summary::after{
@@ -66,24 +71,7 @@
 .clubes .pergunta[open] summary::after{content:"−"}
 .clubes .pergunta p{margin:0 0 1.1rem;color:var(--tinta-fraca);font-size:.95rem;max-width:62ch}
 
-/* WhatsApp fixo: só no celular */
-.clubes .whats-fixo{display:none}
-
 @media (max-width:900px){
   .clubes .clubes-hero{padding:3.2rem 0 3.6rem}
   .clubes .cenas,.clubes .clubes-passos{grid-template-columns:1fr}
-}
-
-@media (max-width:700px){
-  .clubes .whats-fixo{
-    position:fixed;z-index:50;
-    left:1rem;right:1rem;bottom:calc(.9rem + env(safe-area-inset-bottom));
-    display:flex;align-items:center;justify-content:center;gap:.5rem;
-    padding:.9rem 1rem;border-radius:999px;
-    background:var(--teal);color:#07241F;text-decoration:none;
-    font-size:1rem;font-variation-settings:"wght" 700;
-    box-shadow:0 10px 26px -10px rgba(7,36,31,.55);
-  }
-  /* espaço para o botão fixo não cobrir o rodapé */
-  .clubes footer{padding-bottom:6rem}
 }
