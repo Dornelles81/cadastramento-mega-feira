@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import DadosEstruturados from '../../components/institucional/DadosEstruturados'
+import { WHATSAPP_CLUBES, WhatsAppFixo, WhatsAppTopo } from '../../components/institucional/WhatsApp'
 import '../institucional.css'
 import './clubes.css'
 
@@ -23,10 +25,6 @@ import './clubes.css'
  * - Sem preço, pacote, fornecedor ou modelo de equipamento, número de
  *   funcionários, nomes de clientes ou de clubes, e sem foto de pessoa.
  */
-
-const WHATSAPP = `https://wa.me/5551992456196?text=${encodeURIComponent(
-  'Olá, sou de um clube e quero saber sobre credenciamento facial'
-)}`
 
 export const metadata: Metadata = {
   title: 'Credenciamento facial para clubes e estádios | sócio sem carteirinha',
@@ -87,20 +85,45 @@ const PERGUNTAS = [
   },
 ]
 
-function IconeWhatsApp() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"
-      />
-    </svg>
-  )
+// Espelham o que está visível: as perguntas e respostas saem da mesma lista que
+// desenha a página, e a trilha é a do topo do hero.
+const DADOS = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'FAQPage',
+      '@id': 'https://megacredenciamento.com.br/clubes#perguntas',
+      inLanguage: 'pt-BR',
+      mainEntity: PERGUNTAS.map((q) => ({
+        '@type': 'Question',
+        name: q.p,
+        acceptedAnswer: { '@type': 'Answer', text: q.r },
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Início',
+          item: 'https://megacredenciamento.com.br/',
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Clubes e estádios',
+          item: 'https://megacredenciamento.com.br/clubes',
+        },
+      ],
+    },
+  ],
 }
 
 export default function ClubesPage() {
   return (
     <div className="institucional clubes">
+      <DadosEstruturados dados={DADOS} />
       <header className="topo">
         <div className="env topo-in">
           <a className="marca" href="/">
@@ -122,9 +145,10 @@ export default function ClubesPage() {
               </svg>
               Área do cliente
             </a>
-            <a className="btn btn-cheio" href={WHATSAPP}>
+            <a className="btn btn-cheio" href={WHATSAPP_CLUBES}>
               Falar com a gente
             </a>
+            <WhatsAppTopo href={WHATSAPP_CLUBES} />
           </div>
         </div>
       </header>
@@ -132,11 +156,13 @@ export default function ClubesPage() {
       <main>
         <div className="hero">
           <div className="env clubes-hero">
-            <p className="clubes-sobre">Clubes e estádios</p>
+            <nav className="clubes-sobre" aria-label="Você está em">
+              <a href="/">Início</a> <span aria-hidden="true">›</span> Clubes e estádios
+            </nav>
             <h1>Credenciamento facial para clubes e estádios</h1>
             <p className="lede">O sócio entra sem carteirinha. O clube sabe quem entrou.</p>
             <div className="hero-botoes">
-              <a className="btn btn-cheio" href={WHATSAPP}>
+              <a className="btn btn-cheio" href={WHATSAPP_CLUBES}>
                 Falar pelo WhatsApp
               </a>
               <a className="btn btn-linha" href="#como">
@@ -154,7 +180,7 @@ export default function ClubesPage() {
               {CENAS.map((c) => (
                 <li key={c.titulo} className={c.sobMedida ? 'cena cena-sob-medida' : 'cena'}>
                   {c.sobMedida && <p className="selo-aqui">Sob medida</p>}
-                  <h3>{c.titulo}</h3>
+                  <h2>{c.titulo}</h2>
                   <p>{c.texto}</p>
                 </li>
               ))}
@@ -198,7 +224,9 @@ export default function ClubesPage() {
             <div className="perguntas">
               {PERGUNTAS.map((q) => (
                 <details key={q.p} className="pergunta">
-                  <summary>{q.p}</summary>
+                  <summary>
+                    <h2>{q.p}</h2>
+                  </summary>
                   <p>{q.r}</p>
                 </details>
               ))}
@@ -216,7 +244,7 @@ export default function ClubesPage() {
               </p>
             </div>
             <div className="cta-acoes">
-              <a className="btn btn-cheio" href={WHATSAPP}>
+              <a className="btn btn-cheio" href={WHATSAPP_CLUBES}>
                 Chamar no WhatsApp
               </a>
               <a className="btn btn-linha" href="mailto:megafeira@megafeira.com">
@@ -234,6 +262,8 @@ export default function ClubesPage() {
               <b>megacredenciamento.com.br</b>
             </a>
             <br />
+            <a href="/">Credenciamento facial para feiras e eventos</a>
+            <br />
             megafeira@megafeira.com
           </div>
           <div className="razao">
@@ -244,12 +274,7 @@ export default function ClubesPage() {
         </div>
       </footer>
 
-      {/* Fixo só no celular (clubes.css). No computador, o topo e a chamada do
-          fim da página já levam ao WhatsApp. */}
-      <a className="whats-fixo" href={WHATSAPP} aria-label="Falar pelo WhatsApp">
-        <IconeWhatsApp />
-        Falar pelo WhatsApp
-      </a>
+      <WhatsAppFixo href={WHATSAPP_CLUBES} />
     </div>
   )
 }
